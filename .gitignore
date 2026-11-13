@@ -18,3 +18,6 @@ dump.rdb
 # Claude Code 的个人本地设置(权限白名单等)。同目录下的 settings.json 是
 # 团队共享配置,仍应入库 —— 所以只忽略 .local 这一份,不忽略整个 .claude/
 .claude/settings.local.json
+
+# Playwright 测试运行产物(失败截图、trace 等),每次跑测试都会重新生成
+/test-results/
