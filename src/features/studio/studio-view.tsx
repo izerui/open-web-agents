@@ -32,6 +32,7 @@ import {
   studioAgents,
   studioCounts,
 } from "./studio-model";
+import { UnfinishedDesigns } from "./unfinished-designs";
 
 const TABS: readonly [StudioTab, string][] = [
   ["mine", "我建的"],
@@ -263,6 +264,8 @@ export function StudioView({
           </div>
           <div className="ml-auto">{newButton}</div>
         </header>
+
+        {tab !== "shared" && <UnfinishedDesigns />}
 
         <div className="mb-[18px] flex flex-wrap items-center gap-2.5">
           <Tabs value={tab} onValueChange={(v) => setTab(v as StudioTab)}>

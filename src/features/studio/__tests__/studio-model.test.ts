@@ -1,7 +1,9 @@
 import {
+  type DesignRecord,
   type StudioAgent,
   blankCreateBody,
   deleteBlock,
+  designName,
   filterStudio,
   formatUpdated,
   sharedByText,
@@ -10,6 +12,7 @@ import {
   studioCounts,
   studioKind,
   studioSource,
+  unfinishedDesigns,
   validateNewAgentId,
 } from "@/features/studio/studio-model";
 import { describe, expect, it } from "vitest";
@@ -172,5 +175,38 @@ describe("blankCreateBody", () => {
     expect(body).toMatchObject({ id: "my-x", description: "做事" });
     expect(body).not.toHaveProperty("icon");
     expect(body.config.systemPrompt).toContain("做事");
+  });
+});
+
+describe("unfinishedDesigns:工作室「未完成的设计」", () => {
+  const r = (id: string, extra: Partial<DesignRecord> = {}): DesignRecord => ({
+    id,
+    createdAt: 100,
+    draftName: null,
+    draftDescription: null,
+    runCount: 1,
+    lastActiveAt: 100,
+    ...extra,
+  });
+
+  it("只列还没建成智能体的设计,最近动过的在前", () => {
+    const list = unfinishedDesigns([
+      r("old", { lastActiveAt: 100 }),
+      r("built", { designTargetAgentId: "a1", lastActiveAt: 900 }),
+      r("new", { lastActiveAt: 500 }),
+    ]);
+    expect(list.map((x) => x.id)).toEqual(["new", "old"]);
+  });
+
+  it("建了设计会话却一句没聊、草稿也没名字的(点开就放下了)不列", () => {
+    expect(unfinishedDesigns([r("empty", { runCount: 0 })])).toEqual([]);
+    expect(
+      unfinishedDesigns([r("named", { runCount: 0, draftName: "报销助手" })]).map((x) => x.id),
+    ).toEqual(["named"]);
+  });
+
+  it("名字:草稿名,没有就写「未命名的设计」", () => {
+    expect(designName(r("a", { draftName: "报销助手" }))).toBe("报销助手");
+    expect(designName(r("a"))).toBe("未命名的设计");
   });
 });

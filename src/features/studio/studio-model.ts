@@ -190,3 +190,29 @@ export function blankCreateBody(input: {
     config: { systemPrompt },
   };
 }
+
+/** 设计记录(GET /api/agents/design 的一条,见 DesignRecordSummary) */
+export interface DesignRecord {
+  id: string;
+  title?: string;
+  createdAt: number;
+  designTargetAgentId?: string;
+  draftName: string | null;
+  draftDescription: string | null;
+  runCount: number;
+  lastActiveAt: number;
+}
+
+/**
+ * 工作室「未完成的设计」:还没建成智能体的设计记录,最近动过的在前。
+ * 建了设计会话却一句没聊、草稿也没名字的(点开就放下了)不列,免得一堆空记录。
+ */
+export function unfinishedDesigns(records: readonly DesignRecord[]): DesignRecord[] {
+  return records
+    .filter((r) => !r.designTargetAgentId && (r.runCount > 0 || r.draftName))
+    .sort((a, b) => b.lastActiveAt - a.lastActiveAt);
+}
+
+export function designName(r: DesignRecord): string {
+  return r.draftName ?? "未命名的设计";
+}

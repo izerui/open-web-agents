@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import { getContainer } from "@/lib/container";
 import { agentAccessLevel } from "@/lib/modules/access/domain/principal";
-import { draftOf, mcpBaselineOf } from "@/lib/modules/agent/domain/design";
+import { designRecordSummary, draftOf, mcpBaselineOf } from "@/lib/modules/agent/domain/design";
 import { contentHash, snapshotOf } from "@/lib/modules/agent/domain/release";
 import { DESIGN_EXECUTOR_ID } from "@/lib/modules/agent/domain/system-agent";
 import { workspacePathFor } from "@/lib/modules/session/domain/workspace";
@@ -14,15 +14,15 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const { subject } = await designCaller(req);
-    const { sessions } = getContainer();
+    const { sessions, runs } = getContainer();
     const list = await sessions.list({ ownerId: subject.userId, sources: ["design"] });
+    // 轮数与最近活动只是列表上的附加信息:聚合失败就退回创建时间,不拖垮列表
+    const stats = await runs
+      .statsBySessions(list.map((s) => s.id))
+      .catch(() => new Map<string, { runs: number; lastRunAt: number; active: number }>());
+    // 不带设计状态本身(整份草稿),只给列表要用的名字与说明摘要
     return Response.json({
-      sessions: list.map(({ id, title, createdAt, designTargetAgentId }) => ({
-        id,
-        title,
-        createdAt,
-        designTargetAgentId,
-      })),
+      sessions: list.map((s) => designRecordSummary(s, stats.get(s.id))),
     });
   } catch (err) {
     return designError(err);

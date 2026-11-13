@@ -57,6 +57,8 @@ export type DesignRecord = {
   title?: string;
   createdAt?: number;
   designTargetAgentId?: string;
+  /** 设计草稿里的智能体名(还没起名为 null) */
+  draftName?: string | null;
 };
 
 export interface TrialRun {

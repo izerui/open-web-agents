@@ -308,3 +308,48 @@ export function designSnapshot(snapshot: AgentSnapshot): AgentSnapshot {
     config: safeCfg as AgentConfig,
   };
 }
+
+/** 设计记录列表里的一条:工作室「未完成的设计」和构建页「设计记录」下拉都用它 */
+export interface DesignRecordSummary {
+  id: string;
+  title?: string;
+  createdAt: number;
+  designTargetAgentId?: string;
+  /** 设计草稿里的智能体名(还没起名为 null) */
+  draftName: string | null;
+  /** 草稿说明,截到 40 字 */
+  draftDescription: string | null;
+  /** 和设计器聊过几轮 */
+  runCount: number;
+  lastActiveAt: number;
+}
+
+const SUMMARY_DESC_MAX = 40;
+
+export function designRecordSummary(
+  s: {
+    id: string;
+    title?: string;
+    createdAt: number;
+    designTargetAgentId?: string;
+    designState?: DesignState;
+  },
+  stat: { runs: number; lastRunAt: number } | undefined,
+): DesignRecordSummary {
+  const name = s.designState?.draft.name?.trim() ?? "";
+  const desc = s.designState?.draft.description?.trim() ?? "";
+  return {
+    id: s.id,
+    title: s.title,
+    createdAt: s.createdAt,
+    designTargetAgentId: s.designTargetAgentId,
+    draftName: name || null,
+    draftDescription: desc
+      ? desc.length > SUMMARY_DESC_MAX
+        ? `${desc.slice(0, SUMMARY_DESC_MAX)}…`
+        : desc
+      : null,
+    runCount: stat?.runs ?? 0,
+    lastActiveAt: stat?.lastRunAt ?? s.createdAt,
+  };
+}

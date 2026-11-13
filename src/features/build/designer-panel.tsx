@@ -69,12 +69,18 @@ const EXAMPLES = [
   "开场建议写 3 条常见问题",
 ];
 
-function recordLabel(r: { title?: string; createdAt?: number; id: string }) {
+function recordLabel(r: {
+  title?: string;
+  createdAt?: number;
+  id: string;
+  draftName?: string | null;
+}) {
   const d = r.createdAt ? new Date(r.createdAt) : null;
   const date = d
     ? `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
     : "";
-  return `${date} ${r.title?.replace(/^设计:/, "") ?? r.id}`.trim();
+  // 优先用草稿里的名字:新建时的标题一律是「新智能体」,好几条分不出来
+  return `${date} ${r.draftName ?? r.title?.replace(/^设计:/, "") ?? r.id}`.trim();
 }
 
 export function DesignerPanel({

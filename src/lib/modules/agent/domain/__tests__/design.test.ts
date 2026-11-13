@@ -4,6 +4,7 @@ import type { Agent } from "../../ports";
 import {
   type DesignDraft,
   designHash,
+  designRecordSummary,
   designResources,
   designSnapshot,
   draftOf,
@@ -288,5 +289,65 @@ describe("platform design drafts", () => {
       ],
     };
     expect(() => parseDesign(draft)).toThrow(/设计草稿过大.*MB/);
+  });
+});
+
+describe("designRecordSummary:设计记录列表的一条(工作室「未完成的设计」、构建页设计记录)", () => {
+  const draft = {
+    name: "  报销审核助手 ",
+    description:
+      "按公司制度初审报销单，超过 5000 元的标出来交给部门负责人审批，抬头不全的直接退回。",
+    systemPrompt: "",
+    parameters: {},
+    skillRefs: [],
+    mcpRefs: [],
+  };
+
+  it("带出草稿名、截短的说明、最近活动时间与轮数", () => {
+    expect(
+      designRecordSummary(
+        {
+          id: "d1",
+          title: "设计:新智能体",
+          createdAt: 100,
+          designState: { baseHash: null, resourceAgentIds: [], draft },
+        },
+        { runs: 3, lastRunAt: 900 },
+      ),
+    ).toEqual({
+      id: "d1",
+      title: "设计:新智能体",
+      createdAt: 100,
+      designTargetAgentId: undefined,
+      draftName: "报销审核助手",
+      draftDescription:
+        "按公司制度初审报销单，超过 5000 元的标出来交给部门负责人审批，抬头不全的直…",
+      runCount: 3,
+      lastActiveAt: 900,
+    });
+  });
+
+  it("没跑过:轮数 0、最近活动退回创建时间;草稿没名字时为 null", () => {
+    expect(
+      designRecordSummary(
+        {
+          id: "d2",
+          createdAt: 100,
+          designTargetAgentId: "a1",
+          designState: {
+            baseHash: null,
+            resourceAgentIds: [],
+            draft: { ...draft, name: " ", description: "" },
+          },
+        },
+        undefined,
+      ),
+    ).toMatchObject({
+      designTargetAgentId: "a1",
+      draftName: null,
+      draftDescription: null,
+      runCount: 0,
+      lastActiveAt: 100,
+    });
   });
 });
