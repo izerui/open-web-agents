@@ -1,6 +1,6 @@
 # 还原度修复计划（2026-11-13）
 
-依据：同目录四份 `*/FINDINGS.md`（对照图在各自目录，未入库，路径 `/Users/liuyuhua/github/open-web-agents/docs/design-demos/coze-v3/implementation/fidelity/<区域>/`）。
+依据：同目录四份 `*/FINDINGS.md`（对照图在各自目录，未入库，路径 `/Users/liuyuhua/github/open-web-agents/docs/design-demos/coze-v3/dir-2-chat-build/implementation/fidelity/<区域>/`）。
 目标：把交互、反馈、流程衔接补到原型水平。修复分四组并行，各自在独立 worktree 里做。
 
 ## 已定的取舍（各组照此执行）

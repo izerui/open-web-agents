@@ -1,12 +1,15 @@
 // 对话页第二轮还原度修复(chat N1–N4、F15、F26、explore-studio N4)的界面核对。
 // 接口全部用 page.route 模拟,不真跑模型。整组注册一个新账号,只用来过登录。
-// 截图目录:OWA_SHOT_DIR(默认 docs/design-demos/coze-v3/implementation/fidelity/chat/after2/)。
+// 截图目录:OWA_SHOT_DIR(默认 docs/design-demos/coze-v3/dir-2-chat-build/implementation/fidelity/chat/after2/)。
 import path from "node:path";
 import { type Page, type Route, expect, test } from "@playwright/test";
 
 const OUT =
   process.env.OWA_SHOT_DIR ??
-  path.join(process.cwd(), "docs/design-demos/coze-v3/implementation/fidelity/chat/after2");
+  path.join(
+    process.cwd(),
+    "docs/design-demos/coze-v3/dir-2-chat-build/implementation/fidelity/chat/after2",
+  );
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: path.join(OUT, `${name}.png`), animations: "disabled" });
 
