@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { ModelSetupNotice } from "@/features/builder/model-setup-notice";
 import { ApprovalBar } from "@/features/workbench/approval-bar";
 import { ChatThread } from "@/features/workbench/conversation";
 import type { Turn } from "@/features/workbench/types";
@@ -422,6 +423,7 @@ export function DesignerPanel({
         </div>
       </div>
       <div className={cn("shrink-0", wide && "mx-auto w-full max-w-[784px]")}>
+        <ModelSetupNotice className="mx-3 mt-2" />
         <form
           className={cn(
             "m-3 mt-1 rounded-[18px] border border-border bg-card px-3 pt-2.5 pb-2 shadow-[0_1px_2px_rgba(0,0,0,.03)]",

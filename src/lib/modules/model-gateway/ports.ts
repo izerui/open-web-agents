@@ -9,11 +9,6 @@ import type { ModelAliasMap, ModelAliases, Provider, ProviderDefinition } from "
  */
 export type ModelSlots = Record<ModelAlias, string>;
 
-export interface ModelGatewayPort {
-  /** 解析出注入给 agent 子进程的四个别名槽。 */
-  slots(): ModelSlots;
-}
-
 export class ProviderConflict extends BrandedError {
   static readonly brand = Symbol.for("owa.error.ProviderConflict");
   constructor(message = "提供者配置已变化,请刷新后重试") {
@@ -42,11 +37,6 @@ export interface ModelAliasRepo {
 }
 
 /** 一次性初始化的完成标记。只在全部步骤成功后写入,中途失败下次启动会重做。 */
-export interface BootstrapMarker {
-  isDone(key: string): Promise<boolean>;
-  markDone(key: string): Promise<void>;
-}
-
 export interface ProbeResult {
   ok: boolean;
   /** 上游 HTTP 状态码;连不上时没有 */

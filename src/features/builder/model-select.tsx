@@ -18,6 +18,8 @@ export interface PublicModel {
 export interface ModelCatalog {
   models: PublicModel[];
   aliases: Record<string, string> | null;
+  /** 一份都没读到(网络或服务出错):不能当成「平台没配模型」 */
+  failed?: boolean;
 }
 
 /**
@@ -46,7 +48,7 @@ function fetchCatalog(): Promise<ModelCatalog> {
         return current;
       },
       // 拉不到时保留上一份;一份都没有就给空目录,保存时由服务端兜底校验
-      () => current ?? { models: [], aliases: null },
+      () => current ?? { models: [], aliases: null, failed: true },
     )
     .then((c) => {
       for (const fn of listeners) fn(c);

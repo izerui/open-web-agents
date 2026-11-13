@@ -119,7 +119,8 @@ async function mock(page: Page, o: Opts = {}) {
   await page.route("**/api/agents/*/variables*", (r) =>
     r.fulfill({ json: { variables: [], values: {}, filled: false } }),
   );
-  await page.route("**/api/sessions?*", (r) =>
+  // 会话列表(/api/sessions)与归档列表(/api/sessions?archived=1)
+  await page.route(/\/api\/sessions(\?.*)?$/, (r) =>
     r.fulfill({ json: { sessions: r.request().url().includes("archived=1") ? [] : sessions } }),
   );
   await page.route("**/api/sessions/*/history", (r) =>

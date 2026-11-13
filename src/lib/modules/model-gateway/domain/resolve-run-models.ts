@@ -57,7 +57,7 @@ export interface RunModelBinding {
   pricing: RunPricing;
 }
 
-const NOT_CONFIGURED = "平台尚未完成模型配置,请联系管理员";
+const NOT_CONFIGURED = "平台还没有配置模型，请联系管理员在「管理 → 模型与提供者」里配置";
 
 export function resolveRunModels(input: ResolveRunModelsInput): RunModelBinding {
   const byId = new Map(input.models.map((m) => [m.id, m]));

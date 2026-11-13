@@ -175,7 +175,8 @@ async function mock(page: Page, o: Opts = {}) {
   await page.route("**/api/agents/*/variables*", (r) =>
     r.fulfill({ json: o.variables ?? { variables: [], values: {}, filled: false } }),
   );
-  await page.route("**/api/sessions?*", (r) =>
+  // 会话列表(/api/sessions)与归档列表(/api/sessions?archived=1)
+  await page.route(/\/api\/sessions(\?.*)?$/, (r) =>
     r.fulfill({
       json: {
         sessions: r.request().url().includes("archived=1") ? [] : (o.sessions ?? sessions),
@@ -459,7 +460,9 @@ test("F5 F27:必填变量没填", async ({ page }) => {
       filled: false,
     },
   });
+  // 只拦建会话(POST);读列表照常走上面的模拟
   await page.route("**/api/sessions", (r) => {
+    if (r.request().method() !== "POST") return r.fallback();
     runs++;
     return r.fulfill({ status: 500, json: {} });
   });

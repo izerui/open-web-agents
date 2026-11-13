@@ -6,6 +6,7 @@
 
 import { AgentAvatar } from "@/components/agent-avatar";
 import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
+import { ModelSetupNotice } from "@/features/builder/model-setup-notice";
 import { followRun } from "@/features/chat/follow-run";
 import { ApprovalBar, type PendingQuestion } from "@/features/workbench/approval-bar";
 import { Composer } from "@/features/workbench/composer";
@@ -442,6 +443,7 @@ export function TrialPanel({
         )}
       </div>
       <div className="shrink-0 pt-1">
+        <ModelSetupNotice className="mx-3 mb-2" />
         <ApprovalBar
           key={sessionId ?? "none"}
           sessionId={sessionId}

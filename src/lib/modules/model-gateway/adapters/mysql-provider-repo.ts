@@ -1,5 +1,5 @@
 import type { Db } from "@/lib/db/client";
-import { modelAliases, modelProviders, platformState } from "@/lib/db/schema";
+import { modelAliases, modelProviders } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
 import {
   type ModelAliasMap,
@@ -10,12 +10,7 @@ import {
   validateAliasMap,
   validateProvider,
 } from "../domain/provider";
-import {
-  type BootstrapMarker,
-  type ModelAliasRepo,
-  ProviderConflict,
-  type ProviderRepo,
-} from "../ports";
+import { type ModelAliasRepo, ProviderConflict, type ProviderRepo } from "../ports";
 
 type ProviderRow = typeof modelProviders.$inferSelect;
 
@@ -184,28 +179,6 @@ export class MysqlModelAliasRepo implements ModelAliasRepo {
         throw new ProviderConflict("别名映射已变化,请刷新后重试");
       }
       throw err;
-    }
-  }
-}
-
-export class MysqlBootstrapMarker implements BootstrapMarker {
-  constructor(private readonly db: Db) {}
-
-  async isDone(key: string): Promise<boolean> {
-    const rows = await this.db
-      .select({ k: platformState.k })
-      .from(platformState)
-      .where(eq(platformState.k, key))
-      .limit(1);
-    return rows.length > 0;
-  }
-
-  async markDone(key: string): Promise<void> {
-    try {
-      await this.db.insert(platformState).values({ k: key, v: "done" });
-    } catch (err) {
-      // 另一个进程同时完成了同一份初始化
-      if ((err as { code?: string }).code !== "ER_DUP_ENTRY") throw err;
     }
   }
 }

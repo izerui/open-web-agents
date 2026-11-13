@@ -15,10 +15,9 @@ function groupOf(providerId: string): string {
  * 管理员维护模型走 /api/admin/models。
  */
 export async function GET(req: Request) {
-  const { auth, capabilities, providers, modelAliases, ensureModels } = getContainer();
+  const { auth, capabilities, providers, modelAliases } = getContainer();
   try {
     await auth.resolveWeb(req);
-    await ensureModels();
     const [catalog, providerList, aliases] = await Promise.all([
       capabilities.list(),
       providers.list(),

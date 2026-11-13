@@ -54,7 +54,6 @@ describe("管理接口:模型提供者", () => {
     state.apiKey = false;
     audit.record.mockClear();
     modelAdmin = new ModelAdmin({
-      ensureModels: async () => {},
       capabilities: new InMemoryCapabilityRepo(),
       providers: new InMemoryProviderRepo(),
       aliases: new InMemoryModelAliasRepo(),

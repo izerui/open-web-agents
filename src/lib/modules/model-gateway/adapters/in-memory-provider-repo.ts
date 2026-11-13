@@ -6,12 +6,7 @@ import {
   validateAliasMap,
   validateProvider,
 } from "../domain/provider";
-import {
-  type BootstrapMarker,
-  type ModelAliasRepo,
-  ProviderConflict,
-  type ProviderRepo,
-} from "../ports";
+import { type ModelAliasRepo, ProviderConflict, type ProviderRepo } from "../ports";
 
 interface Row extends Provider {
   keyEnc: string | null;
@@ -85,17 +80,5 @@ export class InMemoryModelAliasRepo implements ModelAliasRepo {
     }
     this.current = { ...map, version: (this.current?.version ?? 0) + 1, updatedAt: Date.now() };
     return structuredClone(this.current);
-  }
-}
-
-export class InMemoryBootstrapMarker implements BootstrapMarker {
-  private readonly done = new Set<string>();
-
-  async isDone(key: string): Promise<boolean> {
-    return this.done.has(key);
-  }
-
-  async markDone(key: string): Promise<void> {
-    this.done.add(key);
   }
 }

@@ -105,18 +105,14 @@ import { MysqlMarketStats } from "@/lib/modules/market/adapters/mysql-market-sta
 import type { MarketStatsSource } from "@/lib/modules/market/domain/stats";
 import type { ListingRequestRepo } from "@/lib/modules/market/listing-request-ports";
 import { AnthropicHttpProbe } from "@/lib/modules/model-gateway/adapters/anthropic-probe";
-import { EnvModelGateway } from "@/lib/modules/model-gateway/adapters/env-gateway";
 import {
-  MysqlBootstrapMarker,
   MysqlModelAliasRepo,
   MysqlProviderRepo,
 } from "@/lib/modules/model-gateway/adapters/mysql-provider-repo";
-import { bootstrapProviders } from "@/lib/modules/model-gateway/application/bootstrap";
 import { loadModelCatalogView } from "@/lib/modules/model-gateway/application/catalog-view";
 import { ModelAdmin } from "@/lib/modules/model-gateway/application/model-admin";
 import { ModelResolver } from "@/lib/modules/model-gateway/application/model-resolver";
 import type { ModelAliasRepo, ProviderRepo } from "@/lib/modules/model-gateway/ports";
-import type { ModelGatewayPort } from "@/lib/modules/model-gateway/ports";
 import { FsCostOutbox } from "@/lib/modules/run/adapters/fs-cost-outbox";
 import { MysqlRunQuery } from "@/lib/modules/run/adapters/mysql-run-query";
 import { MysqlRunRepo } from "@/lib/modules/run/adapters/mysql-run-repo";
@@ -153,7 +149,6 @@ export interface Container {
   releaseEvals: ReleaseEvals;
   bus: BusPort;
   engine: EnginePort;
-  gateway: ModelGatewayPort;
   storage: StoragePort;
   /** 读 SDK 落盘的会话过程记录,供历史回放。 */
   transcript: TranscriptPort;
@@ -223,8 +218,6 @@ export interface Container {
   modelCatalogView: () => Promise<ModelCatalogView>;
   /** 按运行记录的价目版本取当时的价格(版本不可变,带缓存) */
   pricedModels: PricedModels;
-  /** 等环境变量收编为"平台默认"提供者完成;失败时下次调用重试。读模型配置前先 await。 */
-  ensureModels: () => Promise<void>;
   billing: BillingRepo;
   runCharging: RunCharging;
   runCharges: RunChargeQuery;
@@ -279,14 +272,6 @@ function build(): Container {
   const env = loadEnv();
   const { db, pool } = createDb(env.databaseUrl);
   const probeDatabase = databaseProbe(db);
-
-  const gateway = new EnvModelGateway({
-    base: env.models.base,
-    fable: env.models.fable,
-    opus: env.models.opus,
-    sonnet: env.models.sonnet,
-    haiku: env.models.haiku,
-  });
 
   const sessions = new MysqlSessionRepo(db);
   const agents = new MysqlAgentRepo(db);
@@ -368,27 +353,9 @@ function build(): Container {
   const groupRepo = new MysqlGroupRepo(db);
   const users = new MysqlUserRepo(db);
   const secrets = new SecretBox(env.secretKey);
-  let modelsReady: Promise<void> | null = null;
-  const ensureModels = () => {
-    modelsReady ??= bootstrapProviders({
-      providers,
-      aliases: modelAliases,
-      capabilities,
-      marker: new MysqlBootstrapMarker(db),
-      encrypt: (plain) => secrets.encrypt(plain),
-      mask: (plain) => maskSecret(plain),
-      env: { baseUrl: env.defaultBaseUrl, apiKey: env.defaultApiKey, slots: gateway.slots() },
-      warn: (message) => console.warn(`[models] ${message}`),
-    }).catch((err) => {
-      modelsReady = null;
-      throw err;
-    });
-    return modelsReady;
-  };
   const modelCatalogView = () =>
-    loadModelCatalogView({ ensureModels, capabilities, providers, aliases: modelAliases });
+    loadModelCatalogView({ capabilities, providers, aliases: modelAliases });
   const modelAdmin = new ModelAdmin({
-    ensureModels,
     capabilities,
     providers,
     aliases: modelAliases,
@@ -399,7 +366,6 @@ function build(): Container {
     mask: (plain) => maskSecret(plain),
   });
   const modelResolver = new ModelResolver({
-    ensureModels,
     capabilities,
     providers,
     aliases: modelAliases,
@@ -422,9 +388,6 @@ function build(): Container {
   const packages = new MysqlPackageRepo(db);
   void seedDefaultPackages(packages).catch((err) =>
     console.error("[packages] 默认套餐初始化失败:", err instanceof Error ? err.message : err),
-  );
-  void ensureModels().catch((err) =>
-    console.error("[models] 平台默认提供者初始化失败,首次使用模型时会重试:", err),
   );
   const variableRepo = new MysqlVariableRepo(db, secrets);
   const authService = new AuthService({
@@ -695,7 +658,6 @@ function build(): Container {
     releaseEvals,
     bus,
     engine,
-    gateway,
     storage,
     transcript,
     approval,
@@ -740,7 +702,6 @@ function build(): Container {
     pricedModels,
     modelAdmin,
     modelCatalogView,
-    ensureModels,
     billing: new MysqlBillingRepo(db),
     runCharging,
     runCharges: new MysqlRunChargeQuery(db),

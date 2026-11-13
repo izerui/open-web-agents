@@ -4,7 +4,6 @@ import { isModelAlias } from "@/lib/shared";
 import type { ModelAliasRepo, ProviderRepo } from "../ports";
 
 export interface CatalogViewDeps {
-  ensureModels: () => Promise<void>;
   capabilities: CapabilityRepo;
   providers: ProviderRepo;
   aliases: ModelAliasRepo;
@@ -12,7 +11,6 @@ export interface CatalogViewDeps {
 
 /** 给配置校验与调用受理用的只读模型目录:别名按当前映射解析,来源用提供者 id(调用方只当不透明值)。 */
 export async function loadModelCatalogView(deps: CatalogViewDeps): Promise<ModelCatalogView> {
-  await deps.ensureModels();
   const [models, providers, aliases] = await Promise.all([
     deps.capabilities.list(true),
     deps.providers.list(),

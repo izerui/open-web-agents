@@ -11,15 +11,6 @@ const schema = z.object({
   OWA_DATABASE_URL: z.string().startsWith("mysql://"),
   OWA_REDIS_URL: z.string().startsWith("redis://"),
   OWA_DATA_DIR: z.string().default("./data"),
-  OWA_ANTHROPIC_BASE_URL: z.string().default("https://api.anthropic.com"),
-  OWA_ANTHROPIC_API_KEY: z.string().default(""),
-  // 别名槽 → 真实 modelId。未单独配置的槽回退到 OWA_MODEL(单模型部署);
-  // 两者都没配则用各别名的官方模型 id(见 env-gateway.ts)
-  OWA_MODEL: z.string().default(""),
-  OWA_MODEL_FABLE: z.string().default(""),
-  OWA_MODEL_OPUS: z.string().default(""),
-  OWA_MODEL_SONNET: z.string().default(""),
-  OWA_MODEL_HAIKU: z.string().default(""),
   // 会话签名与用户密钥加密的主密钥。生产必须显式设置;未设时用开发默认值并在启动时告警
   OWA_SESSION_SECRET: z.string().default(""),
   OWA_SECRET_KEY: z.string().default(""),
@@ -93,11 +84,6 @@ export interface Env {
   redisUrl: string;
   /** 绝对路径 */
   dataDir: string;
-  /** 平台默认凭证:用户/会话/请求都没配时的兜底 */
-  defaultBaseUrl: string;
-  defaultApiKey: string;
-  /** 别名槽的真实 modelId 配置 */
-  models: { base: string; fable: string; opus: string; sonnet: string; haiku: string };
   /** 登录会话签名密钥 */
   sessionSecret: string;
   /** 用户凭证加密主密钥 */
@@ -127,15 +113,6 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
     databaseUrl: p.OWA_DATABASE_URL,
     redisUrl: p.OWA_REDIS_URL,
     dataDir: path.resolve(p.OWA_DATA_DIR),
-    defaultBaseUrl: p.OWA_ANTHROPIC_BASE_URL,
-    defaultApiKey: p.OWA_ANTHROPIC_API_KEY,
-    models: {
-      base: p.OWA_MODEL,
-      fable: p.OWA_MODEL_FABLE,
-      opus: p.OWA_MODEL_OPUS,
-      sonnet: p.OWA_MODEL_SONNET,
-      haiku: p.OWA_MODEL_HAIKU,
-    },
     // 开发默认值:能跑起来,但生产必须显式配置(见 loadEnv 的告警)
     sessionSecret: p.OWA_SESSION_SECRET || "dev-insecure-session-secret",
     secretKey: p.OWA_SECRET_KEY || "dev-insecure-secret-key",
@@ -178,8 +155,38 @@ function realpathBestEffort(dir: string): string {
   }
 }
 
+/**
+ * 已不再生效的模型接入变量。
+ *
+ * 模型提供者、模型与别名映射只在「管理 → 模型与提供者」里配置(存数据库,Key 加密)。
+ * 早先这几个变量会在首次启动时被收编成「平台默认」提供者,之后再改却不生效 —— 改了以为生效、
+ * 实际还在用库里的旧 Key,排查很费劲。现在完全不读它们;还配着的,启动时提醒一次。
+ */
+const LEGACY_MODEL_VARS = [
+  "OWA_ANTHROPIC_BASE_URL",
+  "OWA_ANTHROPIC_API_KEY",
+  "OWA_MODEL",
+  "OWA_MODEL_FABLE",
+  "OWA_MODEL_OPUS",
+  "OWA_MODEL_SONNET",
+  "OWA_MODEL_HAIKU",
+] as const;
+
+export function ignoredModelVars(raw: Record<string, string | undefined>): string[] {
+  return LEGACY_MODEL_VARS.filter((k) => (raw[k] ?? "").trim() !== "");
+}
+
+let warnedLegacyModelVars = false;
+
 export function loadEnv(): Env {
   const env = parseEnv(process.env);
+  const ignored = ignoredModelVars(process.env);
+  if (ignored.length && !warnedLegacyModelVars) {
+    warnedLegacyModelVars = true;
+    console.warn(
+      `[owa] 这些环境变量已不再生效,已忽略:${ignored.join("、")}。模型提供者、模型与 Key 请在「管理 → 模型与提供者」里配置。`,
+    );
+  }
   env.dataDir = realpathBestEffort(env.dataDir);
   /**
    * 生产环境缺密钥【直接拒绝启动】,不再只是告警。

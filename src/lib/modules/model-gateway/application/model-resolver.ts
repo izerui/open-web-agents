@@ -12,7 +12,6 @@ import {
 import type { ModelAliasRepo, ProviderRepo } from "../ports";
 
 export interface ModelResolverDeps {
-  ensureModels: () => Promise<void>;
   capabilities: CapabilityRepo;
   providers: ProviderRepo;
   aliases: ModelAliasRepo;
@@ -36,7 +35,6 @@ export class ModelResolver {
 
   /** 只解析绑定(受理时用):不碰凭证。模型不可用照样抛 ModelUnavailable。 */
   async bind(req: ResolveRequest): Promise<RunModelBinding> {
-    await this.deps.ensureModels();
     const [models, providers, aliases] = await Promise.all([
       this.deps.capabilities.list(true),
       this.deps.providers.list(),
@@ -57,7 +55,11 @@ export class ModelResolver {
       ? await this.bindPinned(pinned as Parameters<typeof resolvePinnedModels>[0]["pricing"])
       : await this.bind(req);
     const stored = await this.deps.providers.keyEnc(binding.providerId);
-    if (!stored) throw new ModelUnavailable("not_configured", "平台尚未完成模型配置,请联系管理员");
+    if (!stored)
+      throw new ModelUnavailable(
+        "not_configured",
+        "平台还没有配置模型，请联系管理员在「管理 → 模型与提供者」里配置",
+      );
     // 解不开(主密钥换过或密文损坏)必须报错:静默当成空 Key 只会让上游返回难以排查的 401
     const key = this.deps.decrypt(stored);
     if (!key) throw new Error("模型提供者凭证无法解密(主密钥可能已更换),请管理员重新填写 Key");
@@ -67,7 +69,6 @@ export class ModelResolver {
   private async bindPinned(
     pricing: Parameters<typeof resolvePinnedModels>[0]["pricing"],
   ): Promise<RunModelBinding> {
-    await this.deps.ensureModels();
     const [models, providers] = await Promise.all([
       this.deps.capabilities.list(true),
       this.deps.providers.list(),

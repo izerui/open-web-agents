@@ -23,22 +23,8 @@ describe("ModelResolver", () => {
     await expect(resolve({ main: "sonnet" })).rejects.toThrow(/无法解密/);
   });
 
-  it("先等初始化完成;初始化失败时向上抛出", async () => {
-    const resolver = new ModelResolver({
-      ensureModels: async () => {
-        throw new Error("数据库不可用");
-      },
-      capabilities: new InMemoryCapabilityRepo(),
-      providers: new InMemoryProviderRepo(),
-      aliases: new InMemoryModelAliasRepo(),
-      decrypt: () => "k",
-    });
-    await expect(resolver.resolve({ main: "sonnet" })).rejects.toThrow(/数据库不可用/);
-  });
-
   it("没有任何配置:平台未配置", async () => {
     const resolver = new ModelResolver({
-      ensureModels: async () => {},
       capabilities: new InMemoryCapabilityRepo(),
       providers: new InMemoryProviderRepo(),
       aliases: new InMemoryModelAliasRepo(),

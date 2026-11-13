@@ -22,12 +22,15 @@
 
 ```bash
 pnpm install
-cp .env.example .env.local        # 填 OWA_ANTHROPIC_API_KEY 等
+cp .env.example .env.local        # 填数据库、Redis 与两把主密钥
 pnpm db:migrate                   # 建表
 pnpm dev                          # http://localhost:5678
 ```
 
 首次打开会引导注册 —— **第一个注册的用户自动成为 admin**(并发注册也只有一个),自托管无需额外的初始化脚本。
+**然后先配模型**:管理员到「管理 → 模型与提供者」(`/admin/models`)添加提供者(Base URL 与 Key)和模型,
+再在「默认路由」里设好 fable / opus / sonnet / haiku 各用哪个模型。没配之前,对话页、设计器和试聊会提示「平台还没有配置模型」。
+模型接入只在这个页面配置(存数据库,Key 加密),不读环境变量。
 内置智能体(通用助手、AI 智能体设计师)可以由管理员修改;改过的不会被平台升级覆盖,没改过的随版本自动升级。
 早于修改跟踪的部署:内容与当前内置定义一致的从此开始跟踪;不一致的(无从判断是否被改过)保留现有内容并在日志里提示。
 
@@ -229,15 +232,15 @@ const bus = new RedisBus(env.redisUrl); // 曾是 InMemoryBus
 
 ## 配置
 
-全部环境变量以 `OWA_` 前缀。完整列表见 `.env.example`,以下是要点:
+全部环境变量以 `OWA_` 前缀。完整列表见 `.env.example`,以下是要点。
+模型提供者、模型与 Key **不在环境变量里**,在「管理 → 模型与提供者」配置;旧版本用过的
+`OWA_ANTHROPIC_BASE_URL` / `OWA_ANTHROPIC_API_KEY` / `OWA_MODEL*` 已不再读取,还配着的启动时会提示一次。
 
 | 变量                                                  | 说明                                         |
 |-----------------------------------------------------|--------------------------------------------|
 | `OWA_DATABASE_URL`                                  | MySQL 连接串                                  |
 | `OWA_REDIS_URL`                                     | Redis 连接串                                  |
 | `OWA_DATA_DIR`                                      | 会话工作空间根目录(**会被解析成绝对路径**)                   |
-| `OWA_ANTHROPIC_BASE_URL` / `_API_KEY`               | **仅首次启动时**用来生成"平台默认"模型提供者(Key 加密入库;之后若该提供者还没有 Key 会补写一次)。之后模型凭证在「平台管理 → 模型提供者」维护,改环境变量不再影响运行 |
-| `OWA_MODEL` 与 `OWA_MODEL_{OPUS,SONNET,HAIKU,FABLE}` | **仅首次启动时**用来生成"平台默认"下的模型与别名映射(单独配置的槽 > `OWA_MODEL` > 官方模型 id)。之后在「模型提供者」页维护(别名当前指向哪个模型也在那里看,`/api/health` 不再列出模型) |
 | `OWA_SESSION_SECRET`                                | 登录会话签名。**生产未设置会拒绝启动**                      |
 | `OWA_SECRET_KEY`                                    | 签名密钥等敏感配置的加密主密钥。**生产未设置会拒绝启动**                   |
 | `OWA_AUTH_REQUIRED`                                 | 是否要求登录,默认 1;仅本地开发可设 0                      |
@@ -275,10 +278,11 @@ API Key 会话是签发那把 key 的账号。AI 编辑也归发起账号。花�
 ```bash
 export OWA_SESSION_SECRET=$(openssl rand -base64 32)
 export OWA_SECRET_KEY=$(openssl rand -base64 32)
-export OWA_ANTHROPIC_API_KEY=...
 docker compose up -d
 docker compose up -d --scale worker=4   # worker 无本地状态,可直接扩
 ```
+
+起来后先注册第一个账号(自动成为管理员),再到「管理 → 模型与提供者」配好模型。
 
 拓扑:`web`(收请求、发 SSE)+ `worker`(跑 agent)+ MySQL + Redis。
 web 与 worker **用同一个镜像**,只是启动命令不同。迁移由 `migrate` 服务单独跑一次 ——

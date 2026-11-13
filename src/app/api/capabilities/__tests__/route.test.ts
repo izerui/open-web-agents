@@ -14,7 +14,6 @@ vi.mock("@/lib/container", () => ({
     capabilities,
     providers,
     modelAliases,
-    ensureModels: async () => {},
     auth: { resolveWeb: async () => ({ type: "web", userId: "user" }) },
   }),
 }));

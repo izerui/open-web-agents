@@ -2,6 +2,7 @@
 
 import { AgentAvatar } from "@/components/agent-avatar";
 import { AppShell } from "@/components/shell/app-shell";
+import { ModelSetupNotice } from "@/features/builder/model-setup-notice";
 import { followRun } from "@/features/chat/follow-run";
 import { fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
@@ -1538,6 +1539,7 @@ export function Workbench() {
       {bars}
       <div className="relative flex min-h-0 flex-1 flex-col">{stream}</div>
       <div ref={setComposerArea} className="shrink-0 pt-1">
+        <ModelSetupNotice className="mx-[18px] mb-2" />
         <ApprovalBar
           key={sessionId ?? "new"}
           sessionId={sessionId}

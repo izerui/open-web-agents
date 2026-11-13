@@ -111,7 +111,7 @@ describe("故障注入 / 平台凭证", () => {
     const r = await orch.execute({ sessionId: "s1", prompt: "hi" }, signal());
     expect(r.status).toBe("failed");
     expect(r.error?.kind).toBe("model_unavailable");
-    expect(r.error?.message).toContain("平台尚未完成模型配置");
+    expect(r.error?.message).toContain("平台还没有配置模型");
     expect(engine.lastCtx).toBeUndefined();
   });
 

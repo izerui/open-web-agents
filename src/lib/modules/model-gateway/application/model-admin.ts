@@ -43,7 +43,6 @@ export class ModelAdminError extends BrandedError {
 }
 
 export interface ModelAdminDeps {
-  ensureModels: () => Promise<void>;
   capabilities: CapabilityRepo;
   providers: ProviderRepo;
   aliases: ModelAliasRepo;
@@ -114,7 +113,6 @@ export class ModelAdmin {
   }
 
   async overview(): Promise<{ providers: ProviderOverview[]; aliases: ModelAliases | null }> {
-    await this.deps.ensureModels();
     const [providers, models, aliases] = await Promise.all([
       this.deps.providers.list(),
       this.deps.capabilities.list(true),
@@ -134,12 +132,10 @@ export class ModelAdmin {
   }
 
   async getProvider(id: string): Promise<Provider> {
-    await this.deps.ensureModels();
     return this.provider(id);
   }
 
   async createProvider(input: { definition?: unknown; apiKey?: unknown }, actor: string) {
-    await this.deps.ensureModels();
     const raw = (input.definition ?? {}) as Record<string, unknown>;
     const key = input.apiKey === undefined || input.apiKey === "" ? null : apiKeyOf(input.apiKey);
     const def = valid(() =>
@@ -162,7 +158,6 @@ export class ModelAdmin {
     input: { definition?: unknown; expectedVersion?: unknown },
     actor: string,
   ) {
-    await this.deps.ensureModels();
     await this.provider(id);
     const expected = versionOf(input.expectedVersion ?? null);
     if (expected === null)
@@ -172,7 +167,6 @@ export class ModelAdmin {
   }
 
   async replaceKey(id: string, apiKey: unknown, actor: string): Promise<{ keyHint: string }> {
-    await this.deps.ensureModels();
     await this.provider(id);
     const key = apiKeyOf(apiKey);
     const keyHint = this.deps.mask(key);
@@ -185,7 +179,6 @@ export class ModelAdmin {
     id: string,
     input: { modelId?: unknown; baseUrl?: unknown; apiKey?: unknown },
   ): Promise<ProbeResult> {
-    await this.deps.ensureModels();
     const p = await this.provider(id);
     if (typeof input.modelId !== "string" || !input.modelId.trim() || input.modelId.length > 200) {
       throw new ModelAdminError(400, "invalid_request", "须填写用于测试的模型标识");
@@ -207,7 +200,6 @@ export class ModelAdmin {
   }
 
   async listModels(): Promise<AdminModel[]> {
-    await this.deps.ensureModels();
     const [models, providers] = await Promise.all([
       this.deps.capabilities.list(true),
       this.deps.providers.list(),
@@ -218,7 +210,6 @@ export class ModelAdmin {
 
   /** 新模型必须按成本价录入、挂在已存在的提供者下;售价由服务端派生。 */
   async saveModel(input: { definition?: unknown; expectedVersion?: unknown }, actor: string) {
-    await this.deps.ensureModels();
     const raw = { ...(input.definition as Record<string, unknown>) };
     raw.id ??= `m-${randomUUID().slice(0, 8)}`;
     const expected = versionOf(input.expectedVersion ?? null);
@@ -251,7 +242,6 @@ export class ModelAdmin {
   }
 
   async saveAliases(input: Record<string, unknown>, actor: string): Promise<ModelAliases> {
-    await this.deps.ensureModels();
     const map = valid(() => validateAliasMap(input));
     const provider = await this.provider(map.providerId);
     if (!provider.enabled) throw new ModelAdminError(400, "invalid_request", "提供者已停用");
@@ -276,7 +266,6 @@ export class ModelAdmin {
   }
 
   async impact(target: ImpactTarget): Promise<Impact> {
-    await this.deps.ensureModels();
     if ("providerId" in target) await this.provider(target.providerId);
     else if (!(await this.deps.capabilities.get(target.capabilityId))) {
       throw new ModelAdminError(404, "not_found", "模型不存在");

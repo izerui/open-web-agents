@@ -20,7 +20,6 @@ function setup(refs: { agentId: string; refs: string[] }[] = []) {
   const capabilities = new InMemoryCapabilityRepo();
   const aliases = new InMemoryModelAliasRepo();
   const admin = new ModelAdmin({
-    ensureModels: async () => {},
     capabilities,
     providers,
     aliases,

@@ -60,12 +60,15 @@ export function platformModels(creds: { baseUrl: string; key: string }) {
     );
   })();
   const resolver = new ModelResolver({
-    ensureModels: () => ready,
     capabilities,
     providers,
     aliases,
     decrypt: (stored) => (stored.startsWith("enc:") ? stored.slice(4) : null),
   });
-  const resolveModels = (req: Parameters<ModelResolver["resolve"]>[0]) => resolver.resolve(req);
+  // 测试替身先把模型配好再解析(生产里模型由管理员在页面上配置)
+  const resolveModels = async (req: Parameters<ModelResolver["resolve"]>[0]) => {
+    await ready;
+    return resolver.resolve(req);
+  };
   return Object.assign(resolveModels, { capabilities, providers, aliases, ready });
 }

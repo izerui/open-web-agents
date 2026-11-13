@@ -39,7 +39,6 @@ describe("POST /api/admin/models 启用时价格须完整", () => {
   beforeEach(async () => {
     audit.record.mockClear();
     modelAdmin = new ModelAdmin({
-      ensureModels: async () => {},
       capabilities: new InMemoryCapabilityRepo(),
       providers: new InMemoryProviderRepo(),
       aliases: new InMemoryModelAliasRepo(),

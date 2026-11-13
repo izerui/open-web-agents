@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadEnv, parseEnv } from "@/lib/env";
+import { ignoredModelVars, loadEnv, parseEnv } from "@/lib/env";
 import { afterEach, describe, expect, it } from "vitest";
 
 const base = {
@@ -42,10 +42,23 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...base, OWA_ALLOW_STDIO_MCP: "true" }).allowStdioMcp).toBe(true);
     expect(parseEnv({ ...base, OWA_ALLOW_STDIO_MCP: "0" }).allowStdioMcp).toBe(false);
   });
+});
 
-  it("平台默认凭证有兜底", () => {
-    expect(parseEnv(base).defaultBaseUrl).toBe("https://api.anthropic.com");
-    expect(parseEnv({ ...base, OWA_ANTHROPIC_API_KEY: "sk-x" }).defaultApiKey).toBe("sk-x");
+describe("ignoredModelVars:模型接入只在「管理 → 模型与提供者」配置,旧的环境变量不再生效", () => {
+  it("没配旧变量时不提醒", () => {
+    expect(ignoredModelVars(base)).toEqual([]);
+    expect(ignoredModelVars({ ...base, OWA_MODEL: "" })).toEqual([]);
+  });
+
+  it("配了的列出来,启动时提醒(免得以为改了就生效)", () => {
+    expect(
+      ignoredModelVars({
+        ...base,
+        OWA_ANTHROPIC_BASE_URL: "https://gw.example",
+        OWA_ANTHROPIC_API_KEY: "sk-x",
+        OWA_MODEL_OPUS: "m",
+      }),
+    ).toEqual(["OWA_ANTHROPIC_BASE_URL", "OWA_ANTHROPIC_API_KEY", "OWA_MODEL_OPUS"]);
   });
 });
 
