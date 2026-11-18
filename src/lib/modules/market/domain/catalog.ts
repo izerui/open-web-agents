@@ -16,9 +16,11 @@ export function validCategory(value: unknown): value is string {
 /** 显式白名单:市场使用权不暴露定义、技能正文、工具连接或回调地址。 */
 export function marketSummary(
   agent: Agent,
-  published: AgentSnapshot & { createdAt?: number; note?: string },
+  /** 市场条目给市场版本(审核通过的那一版);管理视图给当前发布版 */
+  published: AgentSnapshot & { version?: number; createdAt?: number; note?: string },
   stats: MarketStats = EMPTY_MARKET_STATS,
 ) {
+  const version = published.version ?? agent.publishedVersion;
   return {
     id: agent.id,
     name: published.name,
@@ -26,7 +28,10 @@ export function marketSummary(
     icon: published.icon,
     marketListed: agent.marketListed === true,
     category: agent.marketCategory ?? "general",
-    publishedVersion: agent.publishedVersion,
+    /** 这份摘要对应的版本(市场条目即市场版本) */
+    publishedVersion: version,
+    /** 上架审核通过的版本;未上架为 null。管理视图据此看出作者有没有待审的新版 */
+    marketVersion: agent.marketVersion ?? null,
     /** 当前发布版本的发布时间(ms)与版本说明;「最新」排序与详情的版本说明用 */
     publishedAt: published.createdAt ?? null,
     versionNote: published.note ?? null,
@@ -41,7 +46,7 @@ export function marketSummary(
       outputSchema: published.config.outputSchema,
     },
     published: {
-      version: agent.publishedVersion,
+      version,
       inputSchema: published.config.inputSchema,
       outputSchema: published.config.outputSchema,
     },

@@ -1,7 +1,7 @@
 // 在已有会话里"受理一轮新运行"的统一关卡:对话(sessions/run)、分支重跑(branch)都走这里。鉴权与权限复查由各入口按自己的凭证完成,之后统一:
 //
 //   会话存在且未删除 → 计费账号 → API Key 调用限流 → 输入规范化与限长
-//   → 输入契约(API Key 建的会话)
+//   → 输入契约(API Key 建的会话的第一轮)
 //
 // 余额与月度上限不在这里查:冻结和运行记录要在同一事务里落库,统一在入队时做(见 enqueue.ts)。
 //
@@ -52,6 +52,8 @@ export interface AdmissionDeps {
   >;
   /** 会话锁定版本(或草稿)的 inputSchema;没有返回 undefined */
   inputSchemaOf(session: Session): Promise<JsonSchema | undefined>;
+  /** 会话里是否已经受理过运行(第一轮之后不再套输入契约) */
+  hasPriorRun(session: Session): Promise<boolean>;
   validateInput(schema: JsonSchema, value: unknown): { ok: boolean; errors?: string[] };
 }
 
@@ -115,18 +117,24 @@ export class RunAdmission {
 
   /**
    * 输入规范化与契约校验。
-   * API Key 建的会话(source=api)按会话锁定版本的 inputSchema 校验 —— 与 invoke 同一份契约;
-   * 网页对话是人在聊天,输入就是自然语言,不套接口契约。
+   * 规则:输入契约只管「发起」那一轮,之后的轮次可以用自然语言接着聊 ——
+   * - API Key 建的会话(source=api):第一轮按会话锁定版本的 inputSchema 校验,与 invoke 同一份契约;
+   *   会话里已经受理过运行后不再校验;
+   * - invoke 建的会话:发起那一轮已在 invoke 里校验过,续跑同样不再校验;
+   * - 网页对话是人在聊天,输入就是自然语言,不套接口契约。
    */
   private async normalizeInput(session: Session, req: AdmissionRequest): Promise<string> {
-    const schema = session.source === "api" ? await this.deps.inputSchemaOf(session) : undefined;
+    const schema =
+      session.source === "api" && !(await this.deps.hasPriorRun(session))
+        ? await this.deps.inputSchemaOf(session)
+        : undefined;
 
     if (schema) {
       if (req.input === undefined || typeof req.input === "string") {
         throw new AdmissionRejected(
           400,
           "input_invalid",
-          "该智能体声明了 inputSchema:用 API Key 在会话里运行时,须传符合它的对象 input",
+          "该智能体声明了 inputSchema:用 API Key 在会话里发起第一轮时,须传符合它的对象 input;之后的轮次可以用自然语言",
         );
       }
       const v = this.deps.validateInput(schema, req.input);

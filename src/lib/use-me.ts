@@ -13,8 +13,6 @@ export interface MeUser {
 
 export interface Me {
   authenticated: boolean;
-  /** 平台是否强制登录。关掉时(本地开发)后端会发一个匿名 admin,此时"登出"没有意义。 */
-  authRequired?: boolean;
   user?: MeUser;
 }
 
@@ -113,20 +111,9 @@ export function useMe(): { me: Me | null; loading: boolean } {
   return { me, loading };
 }
 
-/**
- * 界面上该不该按管理员对待。
- *
- * 【为什么本地模式也算】关掉登录要求时(OWA_AUTH_REQUIRED=0),后端发的是一个
- * 匿名 admin(access/application/authorize.ts),`?scope=all` 对它放行,
- * 页面守卫 requireAdmin 也直接放行。前端若只认 `user.role`,就会出现
- * "接口愿意给你全平台数据、界面却不给你入口"的错位。
- *
- * 【为什么要抽出来】这个判断在用户菜单和设置区侧栏各要用一次。
- * 同一条规则写两遍,迟早有一处漏掉本地模式这个分支。
- */
+/** 界面上该不该按管理员对待(用户菜单、设置区侧栏、模型未配置提示等共用这一条) */
 export function isAdminView(me: Me | null): boolean {
-  if (!me) return false;
-  return me.user ? me.user.role === "admin" : me.authRequired === false;
+  return me?.user?.role === "admin";
 }
 
 /**

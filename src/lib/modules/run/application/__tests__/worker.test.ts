@@ -227,6 +227,36 @@ describe("RunWorker.reclaim", () => {
     expect(engine.seenPrompts).toEqual([]);
   });
 
+  it("排队超时:创建后超过上限还没开始执行的判失败,立即按 0 结清并通知等待方;新排队的不动", async () => {
+    const finalized: RunFinalized[] = [];
+    const settled: [string, boolean][] = [];
+    // worker 的时钟比真实时间快 31 分钟:刚建的运行在它看来已排队 31 分钟
+    const { repo, worker } = await setup(new FakeEngine(), () => Date.now() + 31 * 60_000, {
+      onFinalized: (i) => {
+        finalized.push(i);
+      },
+      settleCharge: async (runId, opts) => {
+        settled.push([runId, opts.final]);
+      },
+    });
+    await repo.createWithPrompt("r1", "s1", "go");
+    expect(await worker.expireQueued()).toBe(1);
+    expect((await repo.get("r1"))?.state).toBe("failed");
+    expect(settled).toEqual([["r1", true]]);
+    expect(finalized.map((f) => [f.runId, f.state, f.result.error?.kind])).toEqual([
+      ["r1", "failed", "queue_timeout"],
+    ]);
+    // 回收循环里也会做这一步;已判过的不会重复
+    await worker.reclaim();
+    expect(finalized).toHaveLength(1);
+
+    // 时钟正常时刚建的运行不算超时
+    const fresh = await setup(new FakeEngine(), () => Date.now());
+    await fresh.repo.createWithPrompt("r2", "s1", "go");
+    expect(await fresh.worker.expireQueued()).toBe(0);
+    expect((await fresh.repo.get("r2"))?.state).toBe("pending");
+  });
+
   it("不回收租约仍有效的任务", async () => {
     let clock = 1000;
     const { repo, worker } = await setup(new FakeEngine(), () => clock);

@@ -40,7 +40,6 @@ import { categoryLabel, reviewCategory } from "./listing-review";
 
 type ManagedAgent = MarketAgent & {
   ownerEmail?: string;
-  isPublic: boolean;
   pendingRequestId?: string;
 };
 
@@ -50,7 +49,6 @@ type UnpublishedAgent = {
   name: string;
   icon?: string;
   ownerEmail?: string;
-  isPublic: boolean;
 };
 
 type RequestRow = ListingRequest & {
@@ -61,7 +59,8 @@ type RequestRow = ListingRequest & {
   ownerEmail?: string;
   publishedVersion?: number;
   marketListed: boolean;
-  isPublic?: boolean;
+  /** 市场上现在的版本;有它即已上架智能体的更新审核 */
+  marketVersion?: number | null;
   /** 智能体当前的市场类别;没有为 null */
   agentCategory?: string | null;
   deleted: boolean;
@@ -123,7 +122,6 @@ function evalBadge(r: RequestRow) {
 
 /**
  * 平台管理 · 市场上架（原 /admin/market）+「上架申请」审核队列（A13）。
- * 公开 ≠ 上架：公开只是所有账号只读可见，上架才出现在探索页。
  */
 export function MarketAdmin() {
   const [tab, setTab] = useTabParam<Tab>(TABS, "agents");
@@ -161,7 +159,7 @@ export function MarketAdmin() {
   return (
     <AdminPage
       title="市场上架"
-      subtitle={`${loaded ? `${listed} 个已上架，${items.length - listed} 个已发布未上架。` : ""}公开只是对所有账号只读可见，上架才会出现在探索页`}
+      subtitle={`${loaded ? `${listed} 个已上架，${items.length - listed} 个已发布未上架。` : ""}上架后出现在探索页，所有者也才能把它分享给指定的人`}
       actions={
         <Button asChild variant="outline">
           <Link href="/" target="_blank">
@@ -358,7 +356,7 @@ function AgentsTab({
             <caption className="sr-only">已发布智能体与上架状态</caption>
             <thead>
               <tr>
-                {["智能体", "所有者", "发布版", "公开", "类别", "状态"].map((h) => (
+                {["智能体", "所有者", "发布版", "类别", "状态"].map((h) => (
                   <th key={h} scope="col" className={TH}>
                     {h}
                   </th>
@@ -396,13 +394,15 @@ function AgentsTab({
                   <td className={cn(TD, "break-all")}>
                     {item.ownerEmail ?? <span className="text-muted-foreground">平台内置</span>}
                   </td>
-                  <td className={TD}>v{item.publishedVersion}</td>
                   <td className={TD}>
-                    {item.isPublic ? (
-                      <Badge variant="outline">已公开</Badge>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">仅授权可见</span>
-                    )}
+                    v{item.publishedVersion}
+                    {item.marketListed &&
+                      item.marketVersion != null &&
+                      item.marketVersion !== item.publishedVersion && (
+                        <div className="text-xs whitespace-nowrap text-muted-foreground">
+                          市场上是 v{item.marketVersion}
+                        </div>
+                      )}
                   </td>
                   <td className={TD}>
                     <NativeSelect
@@ -439,7 +439,7 @@ function AgentsTab({
                           confirm.ask({
                             title: `下架「${item.name}」？`,
                             description:
-                              "下架后探索页不再展示，用户也不能再从市场「立即使用」或克隆。已经在用的会话、已签发的 API Key 和所有者自己的使用不受影响；「公开」设置保持不变。",
+                              "下架后探索页不再展示，用户也不能再从市场「立即使用」或克隆，分享给别人的也随之失效（重新上架后恢复）。所有者自己的使用不受影响。",
                             confirmLabel: "下架",
                             destructive: true,
                             onConfirm: () => save(item, false, item.category),
@@ -473,13 +473,6 @@ function AgentsTab({
                   </td>
                   <td className={cn(TD, "break-all")}>{item.ownerEmail ?? "—"}</td>
                   <td className={TD}>未发布</td>
-                  <td className={TD}>
-                    {item.isPublic ? (
-                      <Badge variant="outline">已公开</Badge>
-                    ) : (
-                      <span className="text-xs">仅授权可见</span>
-                    )}
-                  </td>
                   <td className={TD}>—</td>
                   <td className={TD}>
                     <Badge variant="warning">未发布</Badge>
@@ -618,31 +611,23 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
                     )}
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       <Badge variant="outline">{categoryLabel(r)}</Badge>
-                      <Badge variant="outline">{r.isPublic ? "已公开" : "未公开"}</Badge>
                       {r.publishedVersion !== undefined && r.publishedVersion !== r.version && (
                         <Badge variant="outline">当前发布版已是 v{r.publishedVersion}</Badge>
                       )}
-                      {r.marketListed && <Badge variant="success">已在市场上</Badge>}
+                      {r.marketVersion != null && (
+                        <Badge variant="warning">更新审核：市场上是 v{r.marketVersion}</Badge>
+                      )}
                       {r.deleted && <Badge variant="destructive">智能体已删除</Badge>}
                       {evalBadge(r)}
-                      {r.marketListed ? (
-                        <Link
-                          href={`/market/${encodeURIComponent(r.agentId)}`}
-                          target="_blank"
-                          className="ml-1 text-xs underline underline-offset-2"
+                      {/* 一律按申请的那一版预览:更新审核时市场详情页上还是旧版 */}
+                      {!r.deleted && (
+                        <button
+                          type="button"
+                          className="ml-1 min-h-8 text-xs underline underline-offset-2"
+                          onClick={() => setPreviewing(r)}
                         >
                           预览详情页
-                        </Link>
-                      ) : (
-                        !r.deleted && (
-                          <button
-                            type="button"
-                            className="ml-1 min-h-8 text-xs underline underline-offset-2"
-                            onClick={() => setPreviewing(r)}
-                          >
-                            预览详情页
-                          </button>
-                        )
+                        </button>
                       )}
                     </div>
                   </div>
@@ -671,21 +656,30 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
                             disabled={busy !== null || r.deleted}
                             onClick={() =>
                               confirm.ask({
-                                title: `通过并上架「${r.agentName}」？`,
-                                description: `上架到「${categoryName(category)}」。所有者之后发布新版本时，市场自动跟随新的发布版。`,
-                                confirmLabel: "通过并上架",
+                                title:
+                                  r.marketVersion != null
+                                    ? `通过并把「${r.agentName}」更新到 v${r.version}？`
+                                    : `通过并上架「${r.agentName}」？`,
+                                description: `${
+                                  r.marketVersion != null
+                                    ? `市场上的 v${r.marketVersion} 换成 v${r.version}`
+                                    : `上架 v${r.version}`
+                                }，类别「${categoryName(category)}」。所有者之后发布的新版本要再提交审核，通过后市场才会更新。`,
+                                confirmLabel: r.marketVersion != null ? "通过并更新" : "通过并上架",
                                 onConfirm: async () => {
                                   await decide(
                                     r,
                                     { action: "approve", category },
-                                    `已上架到${categoryName(category)}`,
+                                    r.marketVersion != null
+                                      ? `市场已更新到 v${r.version}`
+                                      : `已上架到${categoryName(category)}`,
                                   );
                                 },
                               })
                             }
                           >
                             <Check className="size-3.5" />
-                            通过并上架
+                            {r.marketVersion != null ? "通过并更新" : "通过并上架"}
                           </Button>
                           <Button
                             size="sm"
@@ -759,7 +753,7 @@ function PreviewDialog({
         <DialogHeader>
           <DialogTitle>预览详情页</DialogTitle>
           <DialogDescription>
-            通过后，探索页和市场详情页会这样展示「{row.agentName}」（发布版 v{row.version}）。
+            通过后，探索页和市场详情页会这样展示「{row.agentName}」（v{row.version}）。
           </DialogDescription>
         </DialogHeader>
         <div className="rounded-2xl border border-border p-5">

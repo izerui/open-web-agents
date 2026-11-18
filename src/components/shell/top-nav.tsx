@@ -2,13 +2,14 @@
 
 import { Kbd } from "@/components/ui/kbd";
 import { navFor, spaceOf } from "@/lib/nav/routes";
-import { useMe } from "@/lib/use-me";
+import { isAdminView, useMe } from "@/lib/use-me";
 import { cn } from "@/lib/utils";
 import { Coins, Menu, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark } from "./brand-mark";
 import { MeMenu } from "./me-menu";
+import { PendingBadge, useAdminPending } from "./use-admin-pending";
 import { useBalance } from "./use-balance";
 
 const PILL =
@@ -25,8 +26,8 @@ export function TopNav({
   const pathname = usePathname();
   const { me } = useMe();
   const current = spaceOf(pathname);
-  // 关闭登录的本地模式接口返回 authenticated:false,但后端按匿名 admin 放行,积分照样能读
-  const balance = useBalance(Boolean(me?.authenticated || me?.authRequired === false));
+  const balance = useBalance(Boolean(me?.authenticated));
+  const pending = useAdminPending(isAdminView(me));
 
   return (
     <header className="flex h-[60px] shrink-0 items-center gap-7 border-b border-border bg-background px-7 max-md:gap-2 max-md:px-3">
@@ -54,6 +55,7 @@ export function TopNav({
             )}
           >
             {s.label}
+            {s.key === "admin" && <PendingBadge n={pending} label="个充值订单待确认" />}
           </Link>
         ))}
       </nav>

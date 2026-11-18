@@ -23,7 +23,7 @@ import { LayoutGrid, Loader2, Plus, Search, Sparkles, Store } from "lucide-react
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { cloneAgent } from "./readonly-drawer";
+import { cloneAgent } from "./clone-agent";
 import { type NewMode, blankCreateBody, validateNewAgentId } from "./studio-model";
 
 const MODES: readonly { key: NewMode; icon: typeof Plus; title: string; desc: string }[] = [
@@ -273,7 +273,13 @@ export function NewAgentDialog({
       if (!cloneSel) return setError("先选一个要克隆的智能体");
       void run(async () => {
         const copy = await cloneAgent(cloneSel);
-        toast.success(cloneDoneText(market?.find((m) => m.id === cloneSel)?.name, copy.name));
+        toast.success(
+          cloneDoneText(
+            market?.find((m) => m.id === cloneSel)?.name,
+            copy.name,
+            copy.variablesToFill,
+          ),
+        );
         router.push(agentHref({ id: copy.id }));
       });
       return;

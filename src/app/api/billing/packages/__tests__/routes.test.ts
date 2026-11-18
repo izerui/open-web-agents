@@ -12,8 +12,17 @@ const state = vi.hoisted(() => ({
 }));
 let billing = new InMemoryBillingRepo();
 let packages = new InMemoryPackageRepo(billing);
+const collected = vi.hoisted(() => [] as string[]);
+
 vi.mock("@/lib/container", () => ({
   getContainer: () => ({
+    // 到账后收回欠款(这里只记下调用,补扣本身由 RunCharging 的测试覆盖)
+    runCharging: {
+      collectDebts: async (accountId: string) => {
+        collected.push(accountId);
+        return 0;
+      },
+    },
     billing,
     packages,
     audit: {
@@ -178,6 +187,8 @@ describe("package order HTTP contracts", () => {
     expect((await again.json()).replayed).toBe(true);
     expect((await billing.balance("alice")).availableMicroCredits).toBe("100000000");
     expect((await billing.ledger("alice")).items).toHaveLength(1);
+    // 确认到账后立刻去收回欠款
+    expect(collected).toContain("alice");
     state.admin = false;
     expect((await action(id, { action: "cancel" })).status).toBe(409);
   });

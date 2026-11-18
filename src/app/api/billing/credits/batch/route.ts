@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: Request) {
   try {
-    const { auth, billing, users, audit } = getContainer();
+    const { auth, billing, users, audit, runCharging } = getContainer();
     const principal = await auth.resolveWeb(req);
     auth.assertCanAdministerPlatform(principal);
     const actor = await auth.subjectOf(principal);
@@ -40,7 +40,12 @@ export async function POST(req: Request) {
         const u = await users.findByEmail(email);
         return u ? { id: u.id, email: u.email, disabled: u.disabled } : null;
       },
-      credit: (input) => billing.credit(input),
+      credit: async (input) => {
+        const r = await billing.credit(input);
+        // 到账后立刻收回之前运行的欠款(能扣多少扣多少),不让用户等清扫才能继续用。失败不影响到账,清扫兜底
+        await runCharging.collectDebts(input.accountId).catch(() => {});
+        return r;
+      },
       findCredit: (accountId, key) => billing.findCredit(accountId, key),
     };
 

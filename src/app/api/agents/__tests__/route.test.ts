@@ -18,30 +18,22 @@ const state = vi.hoisted(() => ({
   taken: new Set<string>(),
   activityCalls: [] as { ids: string[]; since: number }[],
   upserts: [] as Record<string, unknown>[],
-  authRequired: true,
   users: {} as Record<string, { id: string; email: string }>,
   userGets: [] as string[],
   statsCalls: [] as string[][],
+  role: "user" as "user" | "admin",
 }));
 
 vi.mock("@/lib/container", () => ({
   getContainer: () => ({
     auth: {
-      // 本地模式下 resolveWeb 给的是匿名管理员(与 Authorizer 一致)
-      resolveWeb: async () => ({
-        type: "web",
-        userId: "me",
-        role: state.authRequired ? "user" : "admin",
-      }),
-      subjectOf: async () => ({ userId: "me", role: state.authRequired ? "user" : "admin" }),
+      resolveWeb: async () => ({ type: "web", userId: "me", role: state.role }),
+      subjectOf: async () => ({ userId: "me", role: state.role }),
       assertCanManageAgents: () => {},
     },
     env: {
       allowStdioMcp: false,
       webhookAllowPrivate: false,
-      get authRequired() {
-        return state.authRequired;
-      },
     },
     grants: {
       listForType: async () => state.grants,
@@ -64,6 +56,15 @@ vi.mock("@/lib/container", () => ({
             .map((a) => [
               a.id,
               { version: a.publishedVersion, name: a.name, config: { model: "sonnet" } },
+            ]),
+        ),
+      marketOf: async (list: { id: string; marketVersion?: number; name: string }[]) =>
+        new Map(
+          list
+            .filter((a) => a.marketVersion)
+            .map((a) => [
+              a.id,
+              { version: a.marketVersion, name: a.name, config: { model: "sonnet" } },
             ]),
         ),
       hasUnpublishedChanges: () => false,
@@ -99,10 +100,10 @@ beforeEach(() => {
   state.taken = new Set();
   state.activityCalls = [];
   state.upserts = [];
-  state.authRequired = true;
   state.users = {};
   state.userGets = [];
   state.statsCalls = [];
+  state.role = "user";
 });
 
 async function list() {
@@ -112,22 +113,22 @@ async function list() {
 }
 
 describe("GET /api/agents —— 工作室字段", () => {
-  it("标出是否本人所有,带近 7 天运行数与更新时间,一次查询取齐", async () => {
+  it("标出是否本人所有,带近 7 天运行数与更新时间;分享给我的是标了 sharedWithMe 的市场摘要", async () => {
     state.agents = [
       mk("mine", "me"),
-      mk("shared", "other"),
-      mk("listed", "author", { marketListed: true, publishedVersion: 2 }),
+      mk("shared", "other", { marketListed: true, publishedVersion: 1, marketVersion: 1 }),
+      mk("listed", "author", { marketListed: true, publishedVersion: 2, marketVersion: 2 }),
+      // 分享给我但没上架:分享不授予权限,看不到
+      mk("unlisted", "other"),
     ];
-    state.grants = [
-      {
-        id: "g1",
-        resourceType: "agent",
-        resourceId: "shared",
-        principalType: "user",
-        principalId: "me",
-        permission: "read",
-      },
-    ];
+    state.grants = ["shared", "unlisted"].map((id) => ({
+      id: `g-${id}`,
+      resourceType: "agent",
+      resourceId: id,
+      principalType: "user",
+      principalId: "me",
+      permission: "use",
+    }));
     const before = Date.now();
     const { agents } = await list();
     const by = new Map(agents.map((a) => [a.id, a]));
@@ -137,14 +138,15 @@ describe("GET /api/agents —— 工作室字段", () => {
       runs7d: 3,
       updatedAt: 1_700_000_000_000,
     });
-    expect(by.get("shared")).toMatchObject({ isOwner: false, runs7d: 4, canWrite: false });
-    // 只有市场使用权的条目是白名单摘要,不带这些字段
-    expect(by.get("listed")).toMatchObject({ canRead: false });
+    // 只有市场使用权的条目(含分享给我的)是白名单摘要,不带这些字段
+    expect(by.get("shared")).toMatchObject({ sharedWithMe: true, canRead: false, canWrite: false });
+    expect(by.get("listed")).toMatchObject({ sharedWithMe: false, canRead: false });
     expect(by.get("listed")).not.toHaveProperty("runs7d");
     expect(by.get("listed")).not.toHaveProperty("isOwner");
+    expect(by.has("unlisted")).toBe(false);
 
     expect(state.activityCalls).toHaveLength(1);
-    expect(state.activityCalls[0]?.ids).toEqual(["mine", "shared"]);
+    expect(state.activityCalls[0]?.ids).toEqual(["mine"]);
     const since = state.activityCalls[0]?.since ?? 0;
     expect(since).toBeGreaterThanOrEqual(before - 7 * DAY - 1000);
     expect(since).toBeLessThanOrEqual(Date.now() - 7 * DAY);
@@ -153,7 +155,7 @@ describe("GET /api/agents —— 工作室字段", () => {
   it("市场条目带回平均花费(与市场列表同一口径),只为市场条目查一次统计", async () => {
     state.agents = [
       mk("mine", "me"),
-      mk("listed", "author", { marketListed: true, publishedVersion: 2 }),
+      mk("listed", "author", { marketListed: true, publishedVersion: 2, marketVersion: 2 }),
     ];
     const { agents } = await list();
     const by = new Map(agents.map((a) => [a.id, a]));
@@ -168,15 +170,6 @@ describe("GET /api/agents —— 工作室字段", () => {
     expect(state.statsCalls).toEqual([]);
   });
 
-  it("本地模式(不要求登录)下匿名管理员算所有者:工作室不会把全部智能体都算成「分享给我的」", async () => {
-    state.authRequired = false;
-    state.agents = [mk("mine", "me"), mk("someone-elses", "other")];
-    const { agents } = await list();
-    const by = new Map(agents.map((a) => [a.id, a]));
-    expect(by.get("mine")).toMatchObject({ isOwner: true });
-    expect(by.get("someone-elses")).toMatchObject({ isOwner: true });
-  });
-
   it("没有可见的智能体时不查运行统计", async () => {
     const { agents } = await list();
     expect(agents).toEqual([]);
@@ -185,63 +178,47 @@ describe("GET /api/agents —— 工作室字段", () => {
 });
 
 describe("GET /api/agents —— 分享人(ownerName)", () => {
-  it("非所有者拿到所有者邮箱前缀,不含完整邮箱;所有者本人不带", async () => {
+  it("管理员看到别人的智能体:带所有者邮箱前缀,不含完整邮箱;所有者本人不带", async () => {
+    state.role = "admin";
     state.users = {
       other: { id: "other", email: "luojing@xinghe.example" },
       me: { id: "me", email: "me@xinghe.example" },
     };
-    state.agents = [mk("mine", "me"), mk("shared", "other"), mk("shared-2", "other")];
-    state.grants = ["shared", "shared-2"].map((id) => ({
-      id: `g-${id}`,
-      resourceType: "agent",
-      resourceId: id,
-      principalType: "user",
-      principalId: "me",
-      permission: "read",
-    }));
+    state.agents = [mk("mine", "me"), mk("theirs", "other"), mk("theirs-2", "other")];
     const { agents } = await list();
     const by = new Map(agents.map((a) => [a.id, a]));
-    expect(by.get("shared")?.ownerName).toBe("luojing");
-    expect(by.get("shared-2")?.ownerName).toBe("luojing");
+    expect(by.get("theirs")).toMatchObject({
+      ownerName: "luojing",
+      isOwner: false,
+      canWrite: true,
+    });
+    expect(by.get("theirs-2")?.ownerName).toBe("luojing");
     expect(by.get("mine")).not.toHaveProperty("ownerName");
     expect(JSON.stringify(agents)).not.toContain("@xinghe.example");
     // 同一所有者只查一次,本人不查
     expect(state.userGets).toEqual(["other"]);
   });
 
-  it("查不到账号(内置智能体等)时 ownerName 为 null", async () => {
-    state.agents = [mk("builtin", "system", { id: "builtin" })];
-    state.grants = [
-      {
-        id: "g",
-        resourceType: "agent",
-        resourceId: "builtin",
-        principalType: "user",
-        principalId: "me",
-        permission: "read",
-      },
-    ];
+  it("平台内置的通用智能体所有人都在列表里,只给使用所需的摘要;管理员看到完整的,查不到账号时 ownerName 为 null", async () => {
+    state.agents = [mk("default", "system", { id: "default" })];
     const { agents } = await list();
-    expect(agents[0]?.ownerName).toBeNull();
+    expect(agents[0]).toMatchObject({ id: "default", ownerId: "system", canRead: false });
+    expect(JSON.stringify(agents[0])).not.toMatch(/systemPrompt/);
+    state.role = "admin";
+    const asAdmin = await list();
+    expect(asAdmin.agents[0]).toMatchObject({ canWrite: true, ownerName: null });
   });
 
   it("只能使用的市场条目带市场作者(邮箱前缀),构建页据此写「市场智能体 · X 发布」", async () => {
     state.users = { other: { id: "other", email: "luojing@xinghe.example" } };
-    state.agents = [mk("listed", "other", { marketListed: true, publishedVersion: 2 })];
+    state.agents = [
+      mk("listed", "other", { marketListed: true, publishedVersion: 2, marketVersion: 2 }),
+    ];
     const { agents } = await list();
     expect(agents[0]?.canRead).toBe(false);
     // 作者取市场统计(与市场列表同一口径;测试替身里统计的作者固定为 "author")
     expect(agents[0]?.author).toBe("author");
     expect(JSON.stringify(agents)).not.toContain("@xinghe.example");
-  });
-
-  it("本地模式不带 ownerName,也不查账号", async () => {
-    state.authRequired = false;
-    state.users = { other: { id: "other", email: "x@y.z" } };
-    state.agents = [mk("someone-elses", "other")];
-    const { agents } = await list();
-    expect(agents[0]).not.toHaveProperty("ownerName");
-    expect(state.userGets).toEqual([]);
   });
 });
 

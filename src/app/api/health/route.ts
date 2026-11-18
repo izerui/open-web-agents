@@ -84,7 +84,7 @@ export async function GET(req: Request) {
     return Response.json({ status: "alive", uptimeSec: Math.round(process.uptime()) });
   }
 
-  const { probeDatabase, bus, env, worker } = getContainer();
+  const { probeDatabase, bus, env, worker, runs } = getContainer();
 
   const [database, redis] = await Promise.all([
     // 单一在途:这里超时只是不再等,底层那一次探测仍在,后来的探测共用它,不会在连接池里积压
@@ -119,6 +119,20 @@ export async function GET(req: Request) {
 
   const ready = database.ok && redis.ok && workerOk;
 
+  /**
+   * 排队:最早一条还在排队的运行等了多久。正常以秒计;等了好几分钟说明没有 worker 在取任务
+   * (拆进程部署时独立 worker 没起来、或全挂了),超过 30 分钟的会被判为排队超时。
+   * 【不计入 ready】web 本身照常受理请求,但运维要一眼看到队列不动了
+   */
+  const oldestMs = database.ok ? await runs.oldestQueuedAgeMs().catch(() => null) : null;
+  const queue = {
+    ok: oldestMs === null || oldestMs < 5 * 60_000,
+    oldestQueuedSec: oldestMs === null ? null : Math.round(oldestMs / 1000),
+    ...(oldestMs !== null && oldestMs >= 5 * 60_000
+      ? { hint: "有运行排队超过 5 分钟还没开始执行:检查 worker 是否在运行" }
+      : {}),
+  };
+
   return Response.json(
     {
       status: ready ? "ready" : "degraded",
@@ -128,11 +142,11 @@ export async function GET(req: Request) {
         redis,
         // running=false 表示本进程没内嵌 worker(拆进程部署),不是故障
         worker: { ok: workerOk, ...w },
+        queue,
         sandbox,
       },
       // 运维排查时最想先确认的几项配置(不含任何密钥)
       config: {
-        authRequired: env.authRequired,
         sandbox: env.sandbox,
         allowStdioMcp: env.allowStdioMcp,
         // 不列模型:这个接口不需要登录,上游模型标识与提供者只给管理员看(「模型提供者」页)

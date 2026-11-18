@@ -24,6 +24,8 @@ export type ApiErrorCode =
   | "account_limit_pending"
   /** 历史会话没有可记账的账号 */
   | "billing_account_missing"
+  /** 之前运行的积分欠款没结清 */
+  | "outstanding_debt"
   | "rate_limited"
   | "idempotency_key_invalid"
   | "idempotency_conflict"

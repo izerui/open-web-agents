@@ -81,10 +81,52 @@ describe("故障注入 / 事件总线", () => {
   });
 });
 
+/** 带资料的那一版配置:运行时只在它的知识文档清单里检索 */
+const withKnowledge = { systemPrompt: "p", model: "sonnet", knowledge: ["d1", "d2"] } as const;
+
+describe("已删除的会话", () => {
+  it("排队中的运行到执行时会话已删除:不跑引擎、不重建工作目录,按中止失败", async () => {
+    const ensureWorkspace = vi.fn(async () => {});
+    const { orch, sessions, engine } = await setup({ ensureWorkspace });
+    await sessions.update("s1", { status: "deleted" });
+    const r = await orch.execute({ sessionId: "s1", prompt: "hi" }, signal());
+    expect(r).toMatchObject({ status: "failed", error: { kind: "aborted" } });
+    expect(engine.lastCtx).toBeUndefined();
+    expect(ensureWorkspace).not.toHaveBeenCalled();
+  });
+});
+
 describe("故障注入 / 知识检索", () => {
+  it("只在这次运行锁定的那一版资料里检索;没有资料不检索", async () => {
+    const calls: (readonly string[])[] = [];
+    const { orch, engine } = await setup({
+      retrieveKnowledge: async (ids) => {
+        calls.push(ids);
+        return "【报销制度】";
+      },
+    });
+    await orch.execute(
+      {
+        sessionId: "s1",
+        prompt: "hi",
+        agentConfig: { ...withKnowledge, knowledge: [...withKnowledge.knowledge] },
+      },
+      signal(),
+    );
+    expect(calls).toEqual([["d1", "d2"]]);
+    expect(engine.lastSpec?.systemPrompt).toContain("【报销制度】");
+    await orch.execute({ sessionId: "s1", prompt: "hi" }, signal());
+    expect(calls).toHaveLength(1);
+  });
+
   it("检索挂了就当没有知识库,不牵连整轮运行", async () => {
     const { orch, engine } = await setup({ retrieveKnowledge: boom });
-    await expect(orch.execute({ sessionId: "s1", prompt: "hi" }, signal())).resolves.toMatchObject({
+    await expect(
+      orch.execute(
+        { sessionId: "s1", prompt: "hi", agentConfig: { ...withKnowledge, knowledge: ["d1"] } },
+        signal(),
+      ),
+    ).resolves.toMatchObject({
       status: "success",
     });
     // 提示词退回智能体原始配置,没有被半截的检索结果污染
@@ -97,7 +139,12 @@ describe("故障注入 / 知识检索", () => {
         throw new Error("timeout");
       },
     });
-    await expect(orch.execute({ sessionId: "s1", prompt: "hi" }, signal())).resolves.toMatchObject({
+    await expect(
+      orch.execute(
+        { sessionId: "s1", prompt: "hi", agentConfig: { ...withKnowledge, knowledge: ["d1"] } },
+        signal(),
+      ),
+    ).resolves.toMatchObject({
       status: "success",
     });
   });

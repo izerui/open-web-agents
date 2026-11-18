@@ -1,9 +1,9 @@
 // 评测与发布关联 —— 真实服务。发布门槛:草稿须有一次配置相同、用例相同、全部通过的评测,没有例外;
-// 回滚不受限。版本列表给能改的人附上草稿与各版本的评测结论,只读者拿不到。
+// 回滚不受限。版本列表给能改的人附上草稿与各版本的评测结论,只读的专用 Key 拿不到,被分享的人连版本列表都看不到。
 // e2e 屏蔽了模型,运行必然失败:"期望失败"的用例稳定通过,"期望成功"的稳定不通过。
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { type Client, newUser, passDraftEval, serverUp } from "./client";
+import { Client, newAdmin, newUser, passDraftEval, serverUp, setListed, shareTo } from "./client";
 
 type Brief = { id: string; passed: number; total: number };
 type Summary = { state: string; run?: Brief; previous?: Brief };
@@ -37,8 +37,6 @@ describe("评测与发布关联", { timeout: 60_000 }, () => {
     owner = await newUser("rel-eval");
     reader = await newUser("rel-eval-r");
     agentId = (await save("甲")).body.agent?.id ?? "";
-    const email = (await reader.get<{ user?: { email: string } }>("/api/auth")).body.user?.email;
-    await owner.post(`/api/agents/${agentId}/share`, { target: email, permission: "read" });
   });
 
   it("没有用例:不能发布(409 eval_required),版本列表标明没有用例", async () => {
@@ -144,9 +142,25 @@ describe("评测与发布关联", { timeout: 60_000 }, () => {
     expect((await versions()).body.publishedVersion).toBe(1);
   });
 
-  it("只读者看版本列表:没有评测结论", async () => {
-    const r = await versions(reader);
+  it("只读的专用 Key 看版本列表:没有评测结论;被分享的人(上架后分享给他)看不到版本列表", async () => {
+    const issued = await owner.post<{ plaintext?: string }>("/api/keys", {
+      name: "版本只读",
+      agentId,
+    });
+    expect(issued.status).toBe(201);
+    const r = await new Client("rel-eval-key").get<VersionsRes>(`/api/agents/${agentId}/versions`, {
+      "X-Api-Key": issued.body.plaintext ?? "",
+    });
     expect(r.status).toBe(200);
     expect(r.body.evals).toBeUndefined();
+
+    const { admin, restore } = await newAdmin("rel-eval-admin");
+    try {
+      await setListed(admin, agentId, true);
+    } finally {
+      await restore();
+    }
+    await shareTo(owner, agentId, reader);
+    expect((await versions(reader)).status).toBe(404);
   });
 });

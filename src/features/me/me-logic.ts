@@ -6,17 +6,16 @@ export type MeRow = { href: string; label: string; icon: LucideIcon };
 /** 「我的订单」直达积分与套餐 → 充值与订单页签里的订单表(view=orders) */
 export const ORDERS_HREF = "/account/billing?tab=packages&view=orders";
 
-/** 原型「我的」页的六个入口。本地模式(匿名管理员)没有积分账户和密码,去掉订单、流水、账号安全 */
-export function meAccountRows(local: boolean): MeRow[] {
-  const rows: (MeRow & { account?: true })[] = [
-    { href: ORDERS_HREF, label: "我的订单", icon: ReceiptText, account: true },
-    { href: "/account/billing?tab=ledger", label: "积分流水", icon: List, account: true },
+/** 原型「我的」页的六个入口 */
+export function meAccountRows(): MeRow[] {
+  return [
+    { href: ORDERS_HREF, label: "我的订单", icon: ReceiptText },
+    { href: "/account/billing?tab=ledger", label: "积分流水", icon: List },
     { href: "/account/usage", label: "用量", icon: BarChart3 },
     { href: "/account/prices", label: "模型价格", icon: Tag },
-    { href: "/account/security", label: "账号安全", icon: Lock, account: true },
+    { href: "/account/security", label: "账号安全", icon: Lock },
     { href: "/account/audit", label: "操作日志", icon: ScrollText },
   ];
-  return rows.filter((r) => !local || !r.account).map(({ account: _, ...r }) => r);
 }
 
 /** 「我的订单」右边:有待人工处理的订单时写「N 个待处理」 */

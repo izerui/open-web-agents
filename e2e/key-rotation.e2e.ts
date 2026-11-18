@@ -1,7 +1,7 @@
 // API Key 的有效期与轮换 —— 真实服务。
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { Client, newUser, serverUp } from "./client";
+import { Client, newAdmin, newUser, publishAndList, serverUp, setListed, shareTo } from "./client";
 
 type KeyRes = {
   key?: {
@@ -90,7 +90,7 @@ describe("API Key 有效期与轮换", () => {
     expect((a.body.items ?? []).length).toBeGreaterThan(0);
   });
 
-  it("绑定的智能体分享已被撤销:不能借轮换延续权限(403),旧 Key 不受影响", async () => {
+  it("绑定的智能体已下架(分享随之失效):不能借轮换延续权限(403),旧 Key 不受影响", async () => {
     const sharer = await newUser("rot-sharer");
     const shared =
       (
@@ -99,19 +99,22 @@ describe("API Key 有效期与轮换", () => {
           config: { systemPrompt: "p", model: "sonnet" },
         })
       ).body.agent?.id ?? "";
-    const email = (await owner.get<{ user?: { email: string } }>("/api/auth")).body.user?.email;
-    const g = await sharer.post<{ grant?: { id: string } }>(`/api/agents/${shared}/share`, {
-      target: email,
-      permission: "read",
-    });
-    const k = await owner.post<KeyRes>("/api/keys", { name: "借来的", agentId: shared });
-    expect(k.status).toBe(201);
-    await sharer.del(`/api/agents/${shared}/share?grantId=${g.body.grant?.id}`);
+    const { admin, restore } = await newAdmin("rot-admin");
+    try {
+      // 上架后分享给 owner,owner 签一把绑定它的 Key;随后下架,分享随之失效
+      await publishAndList(sharer, admin, shared);
+      await shareTo(sharer, shared, owner);
+      const k = await owner.post<KeyRes>("/api/keys", { name: "借来的", agentId: shared });
+      expect(k.status).toBe(201);
+      await setListed(admin, shared, false);
 
-    const r = await owner.post(`/api/keys/${k.body.key?.id}/rotate`, {});
-    expect(r.status).toBe(403);
-    // 没有签出新 Key,旧 Key 的到期时刻也没被改动
-    const list = await owner.get<{ keys?: { id: string; expiresAt?: number }[] }>("/api/keys");
-    expect(list.body.keys?.find((x) => x.id === k.body.key?.id)?.expiresAt).toBeUndefined();
+      const r = await owner.post(`/api/keys/${k.body.key?.id}/rotate`, {});
+      expect(r.status).toBe(403);
+      // 没有签出新 Key,旧 Key 的到期时刻也没被改动
+      const list = await owner.get<{ keys?: { id: string; expiresAt?: number }[] }>("/api/keys");
+      expect(list.body.keys?.find((x) => x.id === k.body.key?.id)?.expiresAt).toBeUndefined();
+    } finally {
+      await restore();
+    }
   });
 });

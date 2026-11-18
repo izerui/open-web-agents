@@ -414,6 +414,34 @@
       "when": 1794528789115,
       "tag": "0058_followup_recommend_category_source",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "5",
+      "when": 1794929347104,
+      "tag": "0059_market_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "5",
+      "when": 1794966285209,
+      "tag": "0060_agent_knowledge",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "5",
+      "when": 1794976863919,
+      "tag": "0061_platform_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "5",
+      "when": 1794980682652,
+      "tag": "0062_sharing_use_only",
+      "breakpoints": true
     }
   ]
 }

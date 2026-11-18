@@ -187,35 +187,125 @@ describe.skipIf(!databaseUrl)("market end-to-end", () => {
     ).toBe(403);
   });
 
-  it("unlisting stops new use while retaining history and independent read shares", async () => {
+  it("market users stay on the reviewed version until an update review is approved", async () => {
     const id = await listed();
+    // 作者改名、过评测、发布 v2(没审核)
+    expect(
+      (
+        await owner.post("/api/agents", {
+          id,
+          name: "Unreviewed v2",
+          config: { systemPrompt: secret, model: "sonnet" },
+        })
+      ).status,
+    ).toBe(201);
+    await passDraftEval(owner, id, { query: "v2" });
+    expect((await owner.post(`/api/agents/${id}/versions`, {})).status).toBe(201);
+
+    const detail = await customer.get<{ agent: { name: string; publishedVersion: number } }>(
+      context(id),
+    );
+    expect(detail.body.agent).toMatchObject({
+      name: "Published market research",
+      publishedVersion: 1,
+    });
+    const session = await customer.post<{ session: { agentVersion?: number } }>("/api/sessions", {
+      agentId: id,
+    });
+    expect(session.body.session.agentVersion).toBe(1);
+    // 市场用户的 Key:指定没审核的 v2 当作不存在;不指定按 v1 受理(余额不足等是后话,不会是 404)
+    const key = await customer.post<{ plaintext: string }>("/api/keys", { agentId: id, name: "m" });
+    expect(key.status).toBe(201);
+    const caller = new Client("market-customer-key");
+    const headers = { "X-Api-Key": key.body.plaintext };
+    expect(
+      (
+        await caller.post(
+          `/api/agents/${id}/invoke`,
+          { input: { query: "x" }, version: 2 },
+          headers,
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (await caller.post(`/api/agents/${id}/invoke`, { input: { query: "x" } }, headers)).status,
+    ).not.toBe(404);
+    // 克隆拿到的也是 v1
+    const clone = await customer.post<{ agent: { id: string } }>(`/api/agents/${id}/clone`, {});
+    expect(clone.status).toBe(201);
+    const cloned = await customer.get<{ agents: { id: string; name: string }[] }>("/api/agents");
+    expect(cloned.body.agents.find((a) => a.id === clone.body.agent.id)?.name).toBe(
+      "Published market research（副本）",
+    );
+
+    // 提交更新审核 → 管理员通过 → 市场换成 v2
+    const request = await owner.post<{ request: { id: string; version: number } }>(
+      `/api/agents/${id}/listing-request`,
+      {},
+    );
+    expect(request.status).toBe(201);
+    expect(request.body.request.version).toBe(2);
+    expect(
+      (
+        await admin.post(`/api/admin/market/requests/${request.body.request.id}`, {
+          action: "approve",
+        })
+      ).status,
+    ).toBe(200);
+    expect((await customer.get<{ agent: { name: string } }>(context(id))).body.agent.name).toBe(
+      "Unreviewed v2",
+    );
+    const after = await customer.post<{ session: { agentVersion?: number } }>("/api/sessions", {
+      agentId: id,
+    });
+    expect(after.body.session.agentVersion).toBe(2);
+  });
+
+  it("unlisting stops new use (shares included) while retaining history and share records; relisting restores", async () => {
+    const id = await create();
+    // 没上架不能分享
+    const early = await owner.post<{ code: string }>(`/api/agents/${id}/share`, {
+      target: (await customer.get<{ user: { email: string } }>("/api/auth")).body.user.email,
+    });
+    expect(early.status).toBe(409);
+    expect(early.body.code).toBe("not_listed");
+    expect((await admin.patch(context(id), listing)).status).toBe(200);
+    // 公开给所有账号已不存在;分享给具体账号可以
+    expect((await owner.post(`/api/agents/${id}/share`, { target: "public" })).status).toBe(400);
+    const share = await owner.post<{ grant: { id: string } }>(`/api/agents/${id}/share`, {
+      target: (await customer.get<{ user: { email: string } }>("/api/auth")).body.user.email,
+    });
+    expect(share.status).toBe(201);
+    // 分享接口只有所有者与管理员能用
+    expect((await customer.get(`/api/agents/${id}/share`)).status).toBe(404);
+    expect((await admin.get(`/api/agents/${id}/share`)).status).toBe(200);
+
     const session = await customer.post<{ session: { id: string } }>("/api/sessions", {
       agentId: id,
     });
     expect(session.status).toBe(201);
     expect((await admin.patch(context(id), { ...listing, listed: false })).status).toBe(200);
     expect((await customer.get(context(id))).status).toBe(404);
+    // 被分享也不能再用:分享随下架失效
     expect((await customer.post("/api/sessions", { agentId: id })).status).toBe(403);
     const history = await customer.get<{ sessions: { id: string }[] }>("/api/sessions");
     expect(history.body.sessions.some((item) => item.id === session.body.session.id)).toBe(true);
-    const share = await owner.post<{ grant: { id: string } }>(`/api/agents/${id}/share`, {
-      target: "public",
-      permission: "read",
-    });
-    expect(share.status).toBe(201);
+    // 分享记录保留
+    const grants = await owner.get<{ grants: { id: string }[] }>(`/api/agents/${id}/share`);
+    expect(grants.body.grants.map((g) => g.id)).toContain(share.body.grant.id);
+    // 下架期间不能新增分享
+    expect(
+      (
+        await owner.post<{ code: string }>(`/api/agents/${id}/share`, {
+          target: (await admin.get<{ user: { email: string } }>("/api/auth")).body.user.email,
+        })
+      ).status,
+    ).toBe(409);
+
+    // 重新上架:分享恢复,仍然看不到定义、不能跑草稿
     expect((await admin.patch(context(id), listing)).status).toBe(200);
-    expect((await admin.patch(context(id), { ...listing, listed: false })).status).toBe(200);
-    const grants = await owner.get<{ grants: { id: string; permission: string }[] }>(
-      `/api/agents/${id}/share`,
-    );
-    expect(grants.body.grants).toContainEqual(
-      expect.objectContaining({
-        id: share.body.grant.id,
-        permission: "read",
-      }),
-    );
     expect((await customer.post("/api/sessions", { agentId: id })).status).toBe(201);
-    expect((await customer.get(`/api/agents/${id}/versions/1`)).status).toBe(200);
+    expect((await customer.get(`/api/agents/${id}/versions/1`)).status).toBe(404);
     expect(
       (await customer.post("/api/sessions", { agentId: id, versionMode: "draft" })).status,
     ).toBe(403);

@@ -2,7 +2,7 @@
 // 以及把结果里可能带出的密钥抹掉。纯逻辑,零 IO。
 
 import type { McpDef } from "@/lib/shared";
-import { splitVariables, substituteMcpServer } from "./build-spec";
+import { splitVariables, substituteMcpServer, withFixedValues } from "./build-spec";
 import type { VariableDef } from "./config";
 import { validateAgentConfig } from "./validate-config";
 
@@ -42,9 +42,9 @@ export type McpCheckResult =
 
 const VAR_REF = /\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}/g;
 
-/** 配置里引用到的变量名(url 与 env) */
+/** 配置里引用到的变量名(url、env 与启动参数) */
 function referencedVariables(def: McpDef): string[] {
-  const texts = [def.url ?? "", ...Object.values(def.env ?? {})];
+  const texts = [def.url ?? "", ...Object.values(def.env ?? {}), ...(def.args ?? [])];
   return [...new Set(texts.flatMap((t) => [...t.matchAll(VAR_REF)].map((m) => m[1] as string)))];
 }
 
@@ -58,7 +58,7 @@ export function prepareMcpForCheck(
   defs: VariableDef[] | undefined,
   saved: Record<string, string>,
 ): { def: McpDef; secrets: string[] } | { missing: string[] } {
-  const { plain, secrets } = splitVariables(defs, saved);
+  const { plain, secrets } = splitVariables(defs, withFixedValues(defs, saved));
   const values = { ...plain, ...secrets };
   const resolved = substituteMcpServer(def, values);
   const missing = referencedVariables(resolved);

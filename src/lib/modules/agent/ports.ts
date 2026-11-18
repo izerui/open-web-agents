@@ -22,6 +22,8 @@ export interface Agent {
   /** 只由市场管理接口维护;普通保存不改变上架状态。 */
   marketListed?: boolean;
   marketCategory?: string;
+  /** 上架审核通过的版本:只凭市场使用权的人只跑这一版。只由市场管理维护,同上。 */
+  marketVersion?: number;
 }
 
 /** 发布时冻结下来的内容:名称、说明与完整配置。webhookUrl 属于运维设置,不进版本。 */
@@ -69,7 +71,7 @@ export interface AgentVersionRepo {
 export interface AgentListFilter {
   ownerId?: string;
   ids?: string[];
-  /** 与 ownerId/ids 取并集,包含已上架且已发布的智能体。 */
+  /** 与 ownerId/ids 取并集,包含已上架(有审核通过的市场版本)的智能体。 */
   includeMarket?: boolean;
   /** 管理员市场候选:所有已发布智能体。 */
   includePublished?: boolean;
@@ -96,8 +98,20 @@ export interface AgentRepo {
 
   upsert(a: Agent): Promise<Agent>;
 
-  /** 原子更新市场状态;上架要求当前已发布,不修改任何分享授权。 */
-  setMarketListing(id: string, listing: { listed: boolean; category: string }): Promise<boolean>;
+  /**
+   * 原子更新市场状态,不修改任何分享授权。上架时市场版本设为 version(不给 = 当前发布版),
+   * 该版本必须存在;下架时市场版本清空。
+   */
+  setMarketListing(
+    id: string,
+    listing: { listed: boolean; category: string; version?: number },
+  ): Promise<boolean>;
+
+  /**
+   * 设置草稿的知识文档清单(config.knowledge)。普通 upsert 不改它;
+   * 知识库写入、载入版本、克隆走这里。
+   */
+  setKnowledge(id: string, docIds: string[]): Promise<void>;
 
   /** 记下内置智能体的种子摘要。 */
   setSeedHash(id: string, hash: string): Promise<void>;

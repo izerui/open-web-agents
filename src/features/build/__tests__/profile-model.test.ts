@@ -4,6 +4,7 @@ import {
   type LoadedAgent,
   advancedError,
   advancedOf,
+  convertRowSecrets,
   draftFromAgent,
   idError,
   insertAtCursor,
@@ -11,6 +12,7 @@ import {
   orchestrationReady,
   overlayConfig,
   parseSchemaText,
+  rowSecrets,
   saveBlock,
   saveBodyOf,
   sectionFilled,
@@ -317,5 +319,74 @@ describe("insertAtCursor:插入变量插在光标处", () => {
   });
   it("没有光标信息时追加到末尾", () => {
     expect(insertAtCursor("ab", null, null, "Z")).toEqual({ text: "abZ", cursor: 3 });
+  });
+});
+
+describe("变量:固定值与「转成变量」", () => {
+  it("固定值变量往返:读进表单、保存时带回;密钥变量不带固定值", () => {
+    const loaded: LoadedAgent = {
+      ...full,
+      config: {
+        ...full.config,
+        variables: [
+          { name: "REGION", required: false, secret: false, fixedValue: "cn-hangzhou" },
+          { name: "ERP_TOKEN", required: true, secret: true },
+        ],
+      },
+    };
+    const d = draftFromAgent(loaded, uid);
+    expect(d.variables.map((v) => [v.name, v.fixed, v.fixedValue])).toEqual([
+      ["REGION", true, "cn-hangzhou"],
+      ["ERP_TOKEN", false, ""],
+    ]);
+    // 有人把密钥变量也勾成固定值:保存时不带固定值(密钥一律每人自己填)
+    const tampered = {
+      ...d,
+      variables: d.variables.map((v) => ({ ...v, fixed: true, fixedValue: "x" })),
+    };
+    const body = saveBodyOf(tampered, {
+      loadedConfig: loaded.config,
+      canManageWebhook: true,
+      isNew: false,
+    });
+    expect(body.config.variables).toEqual([
+      { name: "REGION", required: false, secret: false, fixedValue: "x" },
+      { name: "ERP_TOKEN", required: true, secret: true },
+    ]);
+  });
+
+  it("一行 MCP 写死了密钥:标出来;一键转成变量后配置里只剩引用,原值交给调用方存成作者自己的", () => {
+    const loaded: LoadedAgent = {
+      ...full,
+      config: {
+        ...full.config,
+        mcpServers: [
+          {
+            name: "gh",
+            type: "stdio",
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-github"],
+            env: { GITHUB_TOKEN: "ghp_RealAuthorToken123", LOG: "info" },
+          },
+        ],
+      },
+    };
+    const d = draftFromAgent(loaded, uid);
+    const row = d.mcpServers[0];
+    if (!row) throw new Error("missing row");
+    expect(rowSecrets(row).map((s) => s.key)).toEqual(["GITHUB_TOKEN"]);
+    const { draft, values } = convertRowSecrets(d, row.uid, uid);
+    const next = draft.mcpServers[0];
+    if (!next) throw new Error("missing row");
+    expect(JSON.parse(next.envText)).toEqual({ GITHUB_TOKEN: "{{GH_GITHUB_TOKEN}}", LOG: "info" });
+    expect(next.argsText).toBe("-y\n@modelcontextprotocol/server-github");
+    expect(rowSecrets(next)).toEqual([]);
+    expect(draft.variables.at(-1)).toMatchObject({
+      name: "GH_GITHUB_TOKEN",
+      secret: true,
+      required: true,
+      fixed: false,
+    });
+    expect(values).toEqual({ GH_GITHUB_TOKEN: "ghp_RealAuthorToken123" });
   });
 });

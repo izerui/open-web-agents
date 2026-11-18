@@ -1,7 +1,6 @@
 // 授权器的凭证状态复查:签发人停用、Key 到期之后,API Key 必须立即失效。
 
 import { Authorizer, Unauthorized } from "@/lib/modules/access/application/authorize";
-import type { Grant } from "@/lib/modules/access/domain/grants";
 import { InMemoryAgentRepo } from "@/lib/modules/agent/adapters/in-memory-agent-repo";
 import { generateApiKey, hashApiKey } from "@/lib/modules/identity/domain/api-key";
 import type { ApiKeyRecord, ApiKeyRepo } from "@/lib/modules/identity/ports";
@@ -19,17 +18,12 @@ function setup() {
     touch: async () => {},
   } as unknown as ApiKeyRepo;
   const disabled = new Set<string>();
-  const grants: Grant[] = [];
   const auth = new Authorizer({
     apiKeys,
     sessions: new InMemorySessionRepo(),
     agents: new InMemoryAgentRepo([
       { id: "mine", ownerId: "u1", name: "m", config: { systemPrompt: "p", model: "sonnet" } },
     ]),
-    grants: {
-      listForResource: async () => grants,
-    } as never,
-    authRequired: true,
     currentUser: async () => null,
     isUserActive: async (id) => !disabled.has(id),
   });

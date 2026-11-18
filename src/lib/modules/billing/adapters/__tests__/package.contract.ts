@@ -258,6 +258,37 @@ export function packageContract(name: string, make: () => PackageFixture) {
       });
     });
 
+    it("待处理超过 7 天显示为已过期、不计入待办;管理员仍可确认迟到的款;未过期的计入待办", async () => {
+      const h = await setup();
+      const before = await h.repo.countPendingOrders();
+      // 8 天前下的单
+      const realNow = Date.now();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(realNow - 8 * 24 * 3600_000);
+      const old = (await h.repo.createOrder(h.request)).order;
+      clock.mockRestore();
+      expect((await h.repo.getOrder(old.id))?.status).toBe("expired");
+      expect(
+        (await h.repo.listOrders({ accountId: h.accountId })).items.find((o) => o.id === old.id)
+          ?.status,
+      ).toBe("expired");
+      expect(await h.repo.countPendingOrders()).toBe(before);
+
+      const fresh = (await h.repo.createOrder({ ...h.request, idempotencyKey: randomUUID() }))
+        .order;
+      expect(fresh.status).toBe("pending");
+      expect(await h.repo.countPendingOrders()).toBe(before + 1);
+
+      // 迟到的款:管理员核实后确认过期订单,照常入账
+      const confirmed = await h.repo.confirmOrder(old.id, "admin", "迟到的转账已核实");
+      expect(confirmed.order.status).toBe("credited");
+      expect((await h.billing.balance(h.accountId)).availableMicroCredits).toBe(
+        h.pack.creditsMicro,
+      );
+      // 处理掉新订单后待办回到原数
+      await h.repo.confirmOrder(fresh.id, "admin", "收到");
+      expect(await h.repo.countPendingOrders()).toBe(before);
+    });
+
     it("confirmation and cancellation racing cannot both succeed", async () => {
       const h = await setup();
       const { order } = await h.repo.createOrder(h.request);

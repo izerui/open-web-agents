@@ -1,4 +1,4 @@
-import type { Grant, Subject } from "@/lib/modules/access/domain/grants";
+import type { Subject } from "@/lib/modules/access/domain/grants";
 import {
   type Principal,
   type SessionOwnership,
@@ -7,6 +7,7 @@ import {
   canAdministerPlatform,
   canInvokeAgent,
   canManageAgents,
+  invokeVia,
 } from "@/lib/modules/access/domain/principal";
 import { describe, expect, it } from "vitest";
 
@@ -85,63 +86,65 @@ describe("canAccessSession / API Key", () => {
 // 可调任意智能体" —— 两条都是绿的,而它们描述的正是漏洞本身。真实后果:知道 agentId
 // 就能运行别人的私有智能体,把对方的 systemPrompt 和知识库正文读出来;撤销分享无效。
 //
-// 所以下面刻意保留了"撤销分享后立刻失效"这条 —— 它是当初漏掉的那个场景。
+// 所以下面刻意保留了"下架后立刻失效"这条(分享随之失效)—— 它对应当初漏掉的那个场景。
 describe("canInvokeAgent", () => {
   const a1 = { id: "a1", ownerId: "u1" };
   const subj = (userId: string, role?: "admin" | "user"): Subject => ({ userId, role });
-  const shareTo = (userId: string, permission: "read" | "write" = "read"): Grant[] => [
-    {
-      id: "g1",
-      resourceType: "agent",
-      resourceId: "a1",
-      principalType: "user",
-      principalId: userId,
-      permission,
-    },
-  ];
+  /** 上架(有审核通过的市场版本)的 a1 */
+  const listed = { ...a1, marketListed: true, marketVersion: 1 };
 
   it("owner 可以运行自己的智能体", () => {
-    expect(canInvokeAgent(webA, a1, subj("u1"), []).allowed).toBe(true);
+    expect(canInvokeAgent(webA, a1, subj("u1")).allowed).toBe(true);
+    expect(invokeVia(webA, a1, subj("u1"))).toBe("access");
   });
 
-  it("【越权回归】其他登录用户仅凭 id 不能运行他人私有智能体", () => {
-    const d = canInvokeAgent(webB, a1, subj("u2"), []);
+  it("【越权回归】其他登录用户仅凭 id 不能运行他人没上架的智能体", () => {
+    const d = canInvokeAgent(webB, a1, subj("u2"));
     expect(d.allowed).toBe(false);
     expect(d.allowed === false && d.reason).toMatch(/no access/);
   });
 
-  it("被分享后可以运行", () => {
-    expect(canInvokeAgent(webB, a1, subj("u2"), shareTo("u2")).allowed).toBe(true);
+  it("上架后凭市场使用权可以运行(被分享的人也是这一种),只能跑市场版本", () => {
+    expect(canInvokeAgent(webB, listed, subj("u2")).allowed).toBe(true);
+    expect(invokeVia(webB, listed, subj("u2"))).toBe("market");
   });
 
-  it("【撤销分享后立刻失效】—— 而不只是从列表里隐藏", () => {
-    expect(canInvokeAgent(webB, a1, subj("u2"), []).allowed).toBe(false);
+  it("【下架后立刻失效】—— 分享也随之失效,而不只是从列表里隐藏", () => {
+    expect(canInvokeAgent(webB, { ...listed, marketListed: false }, subj("u2")).allowed).toBe(
+      false,
+    );
+  });
+
+  it("平台内置的通用智能体所有登录用户都能用", () => {
+    const builtin = { id: "default", ownerId: "system" };
+    expect(invokeVia(webB, builtin, subj("u2"))).toBe("access");
+    expect(agentAccessLevel(webB, builtin, subj("u2"))).toBe("none");
   });
 
   it("admin 可以运行(智能体是平台配置资产,需要能接管)", () => {
-    expect(canInvokeAgent(admin, a1, subj("root", "admin"), []).allowed).toBe(true);
+    expect(canInvokeAgent(admin, a1, subj("root", "admin")).allowed).toBe(true);
   });
 
   it("【提权回归】账户级 key 只继承其归属用户的权限,不能靠签发 key 越权", () => {
     const keyOfU2: Principal = { type: "apiKey", keyId: "k9", ownerId: "u2" };
-    expect(canInvokeAgent(keyOfU2, a1, subj("u2"), []).allowed).toBe(false);
-    expect(canInvokeAgent(keyOfU2, a1, subj("u2"), shareTo("u2")).allowed).toBe(true);
+    expect(canInvokeAgent(keyOfU2, a1, subj("u2")).allowed).toBe(false);
+    expect(invokeVia(keyOfU2, listed, subj("u2"))).toBe("market");
   });
 
   it("未绑定的 key 在本账户内可调任意智能体", () => {
-    expect(canInvokeAgent(keyA, a1, subj("u1"), []).allowed).toBe(true);
+    expect(canInvokeAgent(keyA, a1, subj("u1")).allowed).toBe(true);
   });
 
   it("绑定了智能体的 key 只能调那一个 —— 绑定先于授权判定", () => {
-    expect(canInvokeAgent(keyBound, a1, subj("u1"), []).allowed).toBe(true);
-    const d = canInvokeAgent(keyBound, { id: "a2", ownerId: "u1" }, subj("u1"), []);
+    expect(canInvokeAgent(keyBound, a1, subj("u1")).allowed).toBe(true);
+    const d = canInvokeAgent(keyBound, { id: "a2", ownerId: "u1" }, subj("u1"));
     expect(d.allowed).toBe(false);
     expect(d.allowed === false && d.reason).toMatch(/bound to another/);
   });
 
   it("绑定的 key 即便指向的智能体已不再有权,也拒绝", () => {
     const bound: Principal = { type: "apiKey", keyId: "k4", ownerId: "u2", agentId: "a1" };
-    expect(canInvokeAgent(bound, a1, subj("u2"), []).allowed).toBe(false);
+    expect(canInvokeAgent(bound, a1, subj("u2")).allowed).toBe(false);
   });
 });
 
@@ -149,34 +152,24 @@ describe("agentAccessLevel(读写智能体相关资源的统一判定)", () => {
   const a1 = { id: "a1", ownerId: "u1" };
   const a2 = { id: "a2", ownerId: "u1" };
   const owner: Subject = { userId: "u1" };
-  const readGrant: Grant[] = [
-    {
-      id: "g",
-      resourceType: "agent",
-      resourceId: "a1",
-      principalType: "user",
-      principalId: "u2",
-      permission: "read",
-    },
-  ];
 
-  it("网页登录按资源授权:所有者 write,被分享 read 的人 read,无关的人 none", () => {
-    expect(agentAccessLevel(webA, a1, owner, [])).toBe("write");
-    expect(agentAccessLevel(webB, a1, { userId: "u2" }, readGrant)).toBe("read");
-    expect(agentAccessLevel(webB, a2, { userId: "u2" }, readGrant)).toBe("none");
+  it("网页登录:所有者与管理员 write,其他人(含被分享的)none", () => {
+    expect(agentAccessLevel(webA, a1, owner)).toBe("write");
+    expect(agentAccessLevel(admin, a1, { userId: "root", role: "admin" })).toBe("write");
+    expect(agentAccessLevel(webB, a1, { userId: "u2" })).toBe("none");
   });
 
   it("绑定 A 的 Key 读不到签发人名下的 B", () => {
-    expect(agentAccessLevel(keyBound, a2, owner, [])).toBe("none");
+    expect(agentAccessLevel(keyBound, a2, owner)).toBe("none");
   });
 
   it("Key 最多 read:签发人是所有者也不把 write 传给 Key", () => {
-    expect(agentAccessLevel(keyBound, a1, owner, [])).toBe("read");
-    expect(agentAccessLevel(keyA, a2, owner, [])).toBe("read");
+    expect(agentAccessLevel(keyBound, a1, owner)).toBe("read");
+    expect(agentAccessLevel(keyA, a2, owner)).toBe("read");
   });
 
   it("签发人自己都读不到的,Key 也读不到", () => {
-    expect(agentAccessLevel(keyA, { id: "x", ownerId: "other" }, owner, [])).toBe("none");
+    expect(agentAccessLevel(keyA, { id: "x", ownerId: "other" }, owner)).toBe("none");
   });
 });
 

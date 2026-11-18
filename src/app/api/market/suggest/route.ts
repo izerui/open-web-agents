@@ -22,13 +22,13 @@ const categoryName = (id: string | undefined) =>
  */
 export async function GET(req: Request) {
   try {
-    const { market, principal, subject, grants, agents } = await marketContext(req);
+    const { market, principal, subject, agents } = await marketContext(req);
     const q = (new URL(req.url).searchParams.get("q") ?? "").trim();
     if (q.length > 200) return Response.json({ error: "描述过长" }, { status: 400 });
     if (!q) return Response.json({ items: [] }, { headers: { "Cache-Control": "no-store" } });
 
     const [listed, own] = await Promise.all([
-      market.list(principal, subject, await grants.listForType("agent")),
+      market.list(principal, subject),
       principal.type === "web" ? agents.list({ ownerId: subject.userId }) : Promise.resolve([]),
     ]);
     const mineIds = new Set(

@@ -43,8 +43,26 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const to = await pick(url.searchParams.get("to"));
   if (!to.ok) return to.res;
 
-  const view = (s: AgentSnapshot): AgentSnapshot =>
-    opened.canWrite ? s : { ...s, config: redactAgentConfigForReader(s.config) };
+  // 知识文档清单是一串 id:换成标题与存入时间再比,差异里看得出加了、删了、改了哪篇
+  const ids = [...(from.snap.config.knowledge ?? []), ...(to.snap.config.knowledge ?? [])];
+  const docs = new Map(
+    (await getContainer().knowledge.getMany([...new Set(ids)])).map((d) => [d.id, d]),
+  );
+  const docView = (list?: string[]) =>
+    list?.map((docId) => {
+      const d = docs.get(docId);
+      return {
+        name: d?.title ?? docId,
+        存入时间: d ? new Date(d.createdAt).toLocaleString("zh-CN", { hour12: false }) : "已不存在",
+      };
+    });
+  const view = (s: AgentSnapshot): AgentSnapshot => {
+    const config = {
+      ...(opened.canWrite ? s.config : redactAgentConfigForReader(s.config)),
+      knowledge: docView(s.config.knowledge),
+    } as unknown as AgentSnapshot["config"];
+    return { ...s, config };
+  };
   return Response.json({
     from: url.searchParams.get("from"),
     to: url.searchParams.get("to"),

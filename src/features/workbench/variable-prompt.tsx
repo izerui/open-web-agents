@@ -57,9 +57,11 @@ export function VariablePrompt({
       const params = new URLSearchParams();
       if (sessionId) params.set("sessionId", sessionId);
       const qs = params.toString();
-      const data = await fetchJson<VariableState>(
+      const raw = await fetchJson<VariableState>(
         `/api/agents/${encodeURIComponent(agentId)}/variables${qs ? `?${qs}` : ""}`,
       );
+      // 固定值由作者填好、随智能体共享,不用使用者填(见 VariableDef.fixedValue)
+      const data = { ...raw, variables: raw.variables.filter((v) => v.fixedValue === undefined) };
       setState(data);
       if (data.variables.length > 0) {
         // 已保存的密钥不回显:输入框留空,占位写「已保存，留空不修改」

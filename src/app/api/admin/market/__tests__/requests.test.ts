@@ -90,7 +90,7 @@ describe("所有者端:POST/GET /api/agents/[id]/listing-request", () => {
     expect((await res.json()).code).toBe("not_published");
   });
 
-  it("看不到的智能体 404;只读协作者 403;未登录 401", async () => {
+  it("不是所有者的一律 404(被分享的也一样);未登录 401", async () => {
     expect(
       (
         await submit(
@@ -99,22 +99,23 @@ describe("所有者端:POST/GET /api/agents/[id]/listing-request", () => {
         )
       ).status,
     ).toBe(404);
+    // 被分享的人同样不能代为申请(分享不授予任何管理权限)
     await container.grants.grant({
       id: "w",
       resourceType: "agent",
       resourceId: publishedAgent.id,
       principalType: "user",
       principalId: "writer",
-      permission: "write",
+      permission: "use",
     });
     expect(
       (await submit(request("/api/agents/market-agent/listing-request", "writer", {}), agentCtx()))
         .status,
-    ).toBe(403);
+    ).toBe(404);
     expect(
       (await getMine(request("/api/agents/market-agent/listing-request", "writer"), agentCtx()))
         .status,
-    ).toBe(403);
+    ).toBe(404);
     expect(
       (await submit(request("/api/agents/market-agent/listing-request", "", {}), agentCtx()))
         .status,
@@ -237,16 +238,8 @@ describe("管理端:申请队列与审核", () => {
     expect(res.status).toBe(404);
   });
 
-  it("管理列表:已发布智能体附所有者邮箱、是否公开、待审申请", async () => {
+  it("管理列表:已发布智能体附所有者邮箱、待审申请", async () => {
     const r = await pending();
-    await container.grants.grant({
-      id: "pub",
-      resourceType: "agent",
-      resourceId: publishedAgent.id,
-      principalType: "*",
-      principalId: "*",
-      permission: "read",
-    });
     const res = await manageAgents(request("/api/admin/market/agents", "admin"));
     expect(res.status).toBe(200);
     const { items } = await res.json();
@@ -254,7 +247,6 @@ describe("管理端:申请队列与审核", () => {
     expect(items[0]).toMatchObject({
       id: publishedAgent.id,
       ownerEmail: "owner@example.test",
-      isPublic: true,
       marketListed: false,
       pendingRequestId: r.id,
     });
@@ -274,24 +266,15 @@ describe("管理端:申请队列与审核", () => {
         id: "draft-only",
         name: "草稿助手",
         ownerEmail: "owner@example.test",
-        isPublic: false,
       }),
     ]);
   });
 
-  it("申请队列带「是否公开」和智能体当前类别,审核时不必跳页", async () => {
+  it("申请队列带智能体当前类别,审核时不必跳页", async () => {
     await pending();
-    await container.grants.grant({
-      id: "pub",
-      resourceType: "agent",
-      resourceId: publishedAgent.id,
-      principalType: "*",
-      principalId: "*",
-      permission: "read",
-    });
     const res = await queue(request("/api/admin/market/requests?status=pending", "admin"));
     const { requests } = await res.json();
-    expect(requests[0]).toMatchObject({ isPublic: true });
+    expect(requests[0]).not.toHaveProperty("isPublic");
     expect(requests[0]).toHaveProperty("agentCategory");
   });
 

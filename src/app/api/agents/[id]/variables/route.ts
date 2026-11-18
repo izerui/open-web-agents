@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { agents, auth, grants, variables, releases, sessions } = getContainer();
+    const { agents, auth, variables, releases, sessions } = getContainer();
     const principal = await auth.resolveWeb(req);
     const subject = await auth.subjectOf(principal);
     const { id } = await params;
@@ -22,9 +22,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const agent = await agents.get(id);
     if (!agent) return Response.json({ error: "not found" }, { status: 404 });
 
-    const grantList = await grants.listForResource("agent", id);
-    const level = agentAccessLevel(principal, agent, subject, grantList);
-    const canUse = canInvokeAgent(principal, agent, subject, grantList);
+    const level = agentAccessLevel(principal, agent, subject);
+    const canUse = canInvokeAgent(principal, agent, subject);
     if (level === "none" && !canUse.allowed) {
       return Response.json({ error: "no access" }, { status: 403 });
     }
@@ -46,6 +45,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       } else {
         defs = agent.config.variables ?? [];
       }
+    } else if (level === "none") {
+      // 只凭市场使用权:只给市场版本(审核通过的那一版)的变量定义,不看指定的其它版本
+      const release =
+        agent.marketVersion != null ? await releases.get(id, agent.marketVersion) : null;
+      defs = release?.config.variables ?? [];
     } else if (versionParam !== null) {
       const v = Number(versionParam);
       if (!Number.isInteger(v) || v < 1) {
@@ -82,7 +86,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { agents, auth, grants, variables } = getContainer();
+    const { agents, auth, variables } = getContainer();
     const principal = await auth.resolveWeb(req);
     if (principal.type !== "web")
       return Response.json({ error: "API Key 无权设置变量" }, { status: 403 });
@@ -93,9 +97,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const agent = await agents.get(id);
     if (!agent) return Response.json({ error: "not found" }, { status: 404 });
 
-    const grantList = await grants.listForResource("agent", id);
-    const level = agentAccessLevel(principal, agent, subject, grantList);
-    const canUse = canInvokeAgent(principal, agent, subject, grantList);
+    const level = agentAccessLevel(principal, agent, subject);
+    const canUse = canInvokeAgent(principal, agent, subject);
     if (level === "none" && !canUse.allowed) {
       return Response.json({ error: "no access" }, { status: 403 });
     }

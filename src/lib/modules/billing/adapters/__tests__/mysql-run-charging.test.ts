@@ -1,7 +1,7 @@
 // 运行计费的 MySQL 行为:冻结与运行记录同事务、幂等键并发、Key 月度上限并发与清扫。
 import { randomUUID } from "node:crypto";
 import { type Db, createDb } from "@/lib/db/client";
-import { runCharges, runs, users } from "@/lib/db/schema";
+import { runCharges, runs, sessions, users } from "@/lib/db/schema";
 import { chargedCreate } from "@/lib/design-transaction";
 import type { Capability } from "@/lib/modules/capabilities/domain/catalog";
 import { MysqlApiKeyRepo } from "@/lib/modules/identity/adapters/mysql-api-key-repo";
@@ -12,7 +12,7 @@ import { RunEnqueuer } from "@/lib/modules/run/application/enqueue";
 import { DuplicateIdempotencyKey } from "@/lib/modules/run/ports";
 import type { RunPricing } from "@/lib/shared";
 import { eq, sql } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type ChargeRejected, RunCharging } from "../../application/run-charging";
 import { MysqlBillingRepo } from "../mysql-billing-repo";
 import { MysqlRunChargeQuery } from "../mysql-run-charge-query";
@@ -29,6 +29,15 @@ if (!url) {
   if (!/test/i.test(new URL(url).pathname)) throw new Error("Dedicated test database required");
   const { db, pool } = createDb(url);
   afterAll(() => pool.end());
+  // 真实入队在事务里复查会话还在(没被删除):测试用到的会话要有对应的行
+  beforeAll(async () => {
+    for (const id of ["s", "s-billing"]) {
+      await db
+        .insert(sessions)
+        .values({ id, agentId: "a", workspaceDir: "/w", status: "active" })
+        .onDuplicateKeyUpdate({ set: { status: "active" } });
+    }
+  });
 
   const model: Capability = {
     id: "m-main",
@@ -183,6 +192,24 @@ if (!url) {
     });
 
   describe("MySQL 运行计费", () => {
+    it("会话已删除:入队在事务里复查到就拒绝,不冻结、不留运行", async () => {
+      const { charging } = setup();
+      const acct = await fund(1000n);
+      const sid = `s-del-${randomUUID().slice(0, 8)}`;
+      await db
+        .insert(sessions)
+        .values({ id: sid, agentId: "a", workspaceDir: "/w", status: "active" });
+      // 入口读到的会话还是 active(读在删除之前),删除随后落库:事务里的复查要看到已删除
+      await db.update(sessions).set({ status: "deleted" }).where(eq(sessions.id, sid));
+      const runId = randomUUID();
+      await expect(
+        enqueuerFor(charging, acct).enqueue({ runId, sessionId: sid, prompt: "hi" }),
+      ).rejects.toMatchObject({ name: "EnqueueTargetMissing" });
+      expect(await charge(runId)).toBeNull();
+      expect((await db.select().from(runs).where(eq(runs.id, runId))).length).toBe(0);
+      expect(await wallet.balance(acct)).toMatchObject({ reservedMicroCredits: "0" });
+    });
+
     it("冻结、run_charges 与运行记录同事务:运行插入失败全部回滚", async () => {
       const { enqueue } = setup();
       const acct = await fund(1000n);
@@ -752,7 +779,7 @@ if (!url) {
       );
     });
 
-    it("欠款补扣:超过冻结额 → 余额不足留欠 → 充值 → 清扫补扣一次 → 重复执行不再扣(核对钱包、流水、实扣、欠额)", async () => {
+    it("欠款补扣:超过冻结额 → 余额能补多少补多少、其余留欠 → 充值后立刻补齐 → 重复执行不再扣(核对钱包、流水、实扣、欠额)", async () => {
       const { enqueue, charging } = setup(30n * C);
       const acct = await fund(50n);
       const runId = await enqueue(acct);
@@ -787,11 +814,12 @@ if (!url) {
 
       await finish(runId); // 实际 57.75,冻结只有 30
       await charging.settle(runId, { final: true });
-      await check(30n * C, "27750000", "provisional", 20n * C);
-      // 余额不够:清扫不捞它
+      // 冻结扣 30,超出的 27.75 先用剩下的 20 补,欠 7.75
+      await check(50n * C, "7750000", "provisional", 0n);
+      // 余额为 0:清扫不捞它
       expect(await open()).not.toContain(runId);
       await charging.settle(runId, { final: true });
-      await check(30n * C, "27750000", "provisional", 20n * C);
+      await check(50n * C, "7750000", "provisional", 0n);
 
       await wallet.credit({
         accountId: acct,
@@ -801,9 +829,8 @@ if (!url) {
         reason: "充值",
       });
       expect(await open()).toContain(runId);
-      for (let i = 0; i < 20 && (await charge(runId))?.state !== "settled"; i++) {
-        await charging.sweep(500);
-      }
+      // 到账后立刻收回(不等清扫)
+      expect(await charging.collectDebts(acct)).toBe(0);
       await check(57_750_000n, null, "settled", 150n * C - 57_750_000n);
       expect(await charge(runId)).toMatchObject({ incomplete: 0 });
 
@@ -844,14 +871,15 @@ if (!url) {
         const code = scope === "account" ? "account_limit_exceeded" : "key_limit_exceeded";
 
         const first = await go();
-        await finish(first.id); // 实际 57.75,冻结 30,余额只剩 20
+        await finish(first.id); // 实际 57.75,冻结 30,余额剩 20 先补上,欠 7.75
         await charging.settle(first.id, { final: true });
         expect(await charge(first.id)).toMatchObject({
-          chargedMicro: "30000000",
-          owedMicro: "27750000",
+          chargedMicro: "50000000",
+          owedMicro: "7750000",
         });
         expect(await shown()).toBe(57_750_000n);
-        await expect(go()).rejects.toMatchObject({ code });
+        // 欠着钱先被欠款拦下
+        await expect(go()).rejects.toMatchObject({ code: "outstanding_debt" });
         expect((await wallet.balance(acct)).reservedMicroCredits).toBe("0");
 
         await wallet.credit({

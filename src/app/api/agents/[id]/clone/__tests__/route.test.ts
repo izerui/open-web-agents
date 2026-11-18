@@ -19,6 +19,7 @@ const sourceAgent = {
   name: "Source",
   marketListed: true,
   publishedVersion: 2,
+  marketVersion: 2,
   config: {
     systemPrompt: "Be helpful",
     model: "sonnet" as const,
@@ -45,13 +46,14 @@ const sourceAgent = {
         type: "stdio" as const,
         name: "tool",
         command: "node",
-        args: ["run.js"],
+        args: ["-y", "run.js", "--api-key=sk-author-0123456789abcdef"],
         env: {
           KEY: "{{API_KEY}}",
           AUTH: "Bearer {{API_KEY}}",
           FAKE_BEARER: "AuthorSecret {{API_KEY}}",
-          LEAK: "作者密钥-{{API_KEY}}",
-          HOST: "hardcoded-secret",
+          GITHUB_TOKEN: "ghp_AuthorToken0123456789abcdef",
+          // 普通配置(不像密钥):原样随克隆带过去
+          HOST: "db.internal:5432",
         },
       },
     ],
@@ -71,7 +73,8 @@ const publishedVersion = {
   name: "Source Published",
   icon: "🤖",
   description: "A published agent",
-  config: sourceAgent.config,
+  // 资料随配置冻结在版本里
+  config: { ...sourceAgent.config, knowledge: ["doc1", "doc2"] },
   contentHash: "abc",
   createdBy: "author",
   createdAt: Date.now(),
@@ -120,6 +123,14 @@ vi.mock("@/lib/container", () => ({
         agentId === "source-agent" && version === 2 ? { ...publishedVersion } : null,
     },
     knowledge: {
+      getMany: async (ids: string[]) =>
+        ids.flatMap((id) => {
+          if (knowledgeGetOverride) return knowledgeGetOverride(id) ?? [];
+          const doc = knowledgeDocs.find((d) => d.id === id);
+          return doc
+            ? [{ id, agentId: doc.agentId, title: doc.title, content: doc.content, createdAt: 1 }]
+            : [];
+        }),
       list: async (agentId: string) => ({
         docs: agentId === "source-agent" ? knowledgeDocs : [],
         usage: { docs: 2, chars: 36 },
@@ -195,7 +206,7 @@ describe("POST /api/agents/{id}/clone", () => {
     knowledgeGetOverride = null;
   });
 
-  it("clones a market-listed agent with published config, redacted MCP, and knowledge docs", async () => {
+  it("clones a market-listed agent: MCP secrets become per-user variables to fill, other config intact, knowledge copied", async () => {
     const res = await clone();
     expect(res.status).toBe(201);
     const body = (await res.json()) as { agent: Record<string, unknown>; knowledgeCopied: number };
@@ -224,30 +235,54 @@ describe("POST /api/agents/{id}/clone", () => {
     expect(templateUrl?.url).toContain("{{BASE_URL}}");
     expect(templateUrl?.url).toContain("{{API_KEY}}");
 
-    // URL with mix of var ref and hardcoded params → var ref param kept, hardcoded removed
+    // 地址里写死的密钥参数 → 换成每人自己填的变量,原值不带过去
     const mixedSecretUrl = mcpServers.find((m) => m.name === "mixed-secret-url");
-    expect(mixedSecretUrl?.url).toContain("{{API_KEY}}");
-    expect(mixedSecretUrl?.url).not.toContain("hardcoded-author-key");
-
-    // URL param value mixing hardcoded and var ref → param removed (value not pure ref)
+    expect(mixedSecretUrl?.url).toContain("token={{API_KEY}}");
+    expect(mixedSecretUrl?.url).toContain("secret={{MIXED_SECRET_URL_SECRET}}");
     const mixedParamValue = mcpServers.find((m) => m.name === "mixed-param-value");
-    expect(mixedParamValue?.url).not.toContain("author-secret");
     expect(mixedParamValue?.url).toContain("{{BASE_URL}}");
+    expect(mixedParamValue?.url).toContain("token={{MIXED_PARAM_VALUE_TOKEN}}");
 
     // Pure var ref URL preserved
     const pureUrl = mcpServers.find((m) => m.name === "pure-url");
     expect(pureUrl?.url).toBe("{{BASE_URL}}");
 
-    const stdioMcp = mcpServers.find((m) => m.name === "tool");
+    const stdioMcp = mcpServers.find((m) => m.name === "tool") as {
+      env?: Record<string, string>;
+      args?: string[];
+    };
     expect(stdioMcp?.env?.KEY).toBe("{{API_KEY}}");
     expect(stdioMcp?.env?.AUTH).toBe("Bearer {{API_KEY}}");
-    // Non-Bearer prefix with var ref → redacted (AuthorSecret is not Bearer)
-    expect(stdioMcp?.env?.FAKE_BEARER).toBe("***");
-    // Mixed with hardcoded secret → redacted
-    expect(stdioMcp?.env?.LEAK).toBe("***");
-    expect(stdioMcp?.env?.HOST).toBe("***");
+    expect(stdioMcp?.env?.FAKE_BEARER).toBe("{{TOOL_FAKE_BEARER}}");
+    expect(stdioMcp?.env?.GITHUB_TOKEN).toBe("{{TOOL_GITHUB_TOKEN}}");
+    // 普通配置与启动参数原样保留(曾经一律打码成 ***,克隆出来的工具启动不了)
+    expect(stdioMcp?.env?.HOST).toBe("db.internal:5432");
+    expect(stdioMcp?.args).toEqual(["-y", "run.js", "--api-key={{TOOL_API_KEY}}"]);
 
-    expect((config.variables as unknown[])?.length).toBe(2);
+    // 作者的密钥一个都不带过去
+    const text = JSON.stringify(body);
+    for (const secret of [
+      "hardcoded-author-key",
+      "author-secret",
+      "AuthorSecret",
+      "ghp_AuthorToken",
+      "sk-author",
+    ]) {
+      expect(text).not.toContain(secret);
+    }
+    // 转出来的是每人自己填的密钥变量;克隆结果告诉前端要填哪些
+    const vars = config.variables as { name: string; secret: boolean; required: boolean }[];
+    const created = vars.filter((v) => !["API_KEY", "BASE_URL"].includes(v.name));
+    expect(created.every((v) => v.secret && v.required)).toBe(true);
+    expect(created.map((v) => v.name).sort()).toEqual([
+      "MIXED_PARAM_VALUE_TOKEN",
+      "MIXED_SECRET_URL_SECRET",
+      "TOOL_API_KEY",
+      "TOOL_FAKE_BEARER",
+      "TOOL_GITHUB_TOKEN",
+    ]);
+    const toFill = (body as unknown as { variablesToFill: { name: string }[] }).variablesToFill;
+    expect(toFill.map((v) => v.name)).toEqual(expect.arrayContaining(created.map((v) => v.name)));
 
     expect(audited).toHaveLength(1);
     expect((audited[0] as { action: string }).action).toBe("agent.clone");

@@ -137,6 +137,51 @@ export function runRepoContract(name: string, harness: ContractHarness): void {
       expect(await repo.reclaimOrphans(99999)).toEqual([]);
     });
 
+    it("expireQueued 只把创建早于期限、还在排队的判为 failed;执行中、已结束的不动", async () => {
+      const repo = await harness.makeRepo();
+      // 先建并认领 running(认领取最早的 pending),再建并跑完 done,最后建 queued
+      await repo.create({ id: "running", sessionId: "s2" });
+      expect((await repo.claimNext(60_000, Date.now()))?.id).toBe("running");
+      await repo.create({ id: "done", sessionId: "s3" });
+      expect((await repo.claimNext(60_000, Date.now()))?.id).toBe("done");
+      await repo.complete("done", "success");
+      await repo.create({ id: "queued", sessionId: "s1" });
+
+      // 期限早于创建:都不动
+      expect(await repo.expireQueued(Date.now() - 60_000)).toEqual([]);
+      const age = await repo.oldestQueuedAgeMs();
+      expect(age).not.toBeNull();
+      expect(age as number).toBeGreaterThanOrEqual(0);
+
+      const expired = await repo.expireQueued(Date.now() + 60_000);
+      expect(expired.map((r) => [r.id, r.sessionId])).toEqual([["queued", "s1"]]);
+      expect((await repo.get("queued"))?.state).toBe("failed");
+      expect((await repo.get("running"))?.state).toBe("running");
+      expect((await repo.get("done"))?.state).toBe("success");
+      // 判了失败不会再被认领,也不会第二次判定
+      expect(await repo.claimNext(60_000, Date.now())).toBeNull();
+      expect(await repo.expireQueued(Date.now() + 60_000)).toEqual([]);
+    });
+
+    it("并发判排队超时时每条运行只归一方;队列空时最早排队时长为 null", async () => {
+      const repo = await harness.makeRepo();
+      expect(await repo.oldestQueuedAgeMs()).toBeNull();
+      await repo.create({ id: "q1", sessionId: "s1" });
+      await repo.create({ id: "q2", sessionId: "s2" });
+      const results = await Promise.all([
+        repo.expireQueued(Date.now() + 60_000),
+        repo.expireQueued(Date.now() + 60_000),
+        repo.expireQueued(Date.now() + 60_000),
+      ]);
+      expect(
+        results
+          .flat()
+          .map((r) => r.id)
+          .sort(),
+      ).toEqual(["q1", "q2"]);
+      expect(await repo.oldestQueuedAgeMs()).toBeNull();
+    });
+
     it("幂等键:重复 create 抛 DuplicateIdempotencyKey,且能按键找回原运行", async () => {
       const repo = await harness.makeRepo();
       await repo.create({ id: "r1", sessionId: "s1", idempotencyKey: "k:abc" });

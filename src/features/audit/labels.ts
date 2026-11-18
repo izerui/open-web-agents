@@ -54,6 +54,7 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   "billing.order_create": "创建套餐订单",
   "billing.order_cancel": "取消套餐订单",
   "billing.order_confirm": "人工确认套餐入账",
+  "billing.payment_instructions_update": "修改付款说明",
   "market.listing_request": "申请上架市场",
   "market.listing_approve": "通过上架申请",
   "market.listing_reject": "驳回上架申请",
@@ -143,9 +144,9 @@ export function describeAudit(e: AuditItem): string {
     case "agent.restore_version":
       return `把 v${s(d.version)} 载入草稿`;
     case "agent.share":
-      return `分享给 ${s(d.target)}(${d.permission === "write" ? "可编辑" : "只读"})`;
+      return `分享给 ${s(d.target)}`;
     case "agent.unshare":
-      return `撤销对 ${s(d.principalId) || "?"} 的分享`;
+      return `取消对 ${s(d.principalId) || "?"} 的分享`;
     case "knowledge.add":
     case "knowledge.delete":
       return `「${s(d.title)}」`;

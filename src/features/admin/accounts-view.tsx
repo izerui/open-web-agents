@@ -135,7 +135,7 @@ export function AccountsView() {
           ? loading && accounts.length === 0
             ? "正在读取账号…"
             : `${accounts.length} 个账号，${activeCount} 个启用中，本月消耗 ${creditsAmount(totalUsed)} 积分`
-          : `${groupCount === null ? "" : `${groupCount} 个用户组，`}所有者可以把智能体定向分享给整个组（只读或可编辑）`
+          : `${groupCount === null ? "" : `${groupCount} 个用户组，`}所有者可以把上架的智能体直接分享给整个组`
       }
       actions={
         tab === "accounts" ? (

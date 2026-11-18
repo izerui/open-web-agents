@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { apiKeys, agents, grants, auth, audit } = getContainer();
+  const { apiKeys, agents, auth, audit } = getContainer();
 
   let ownerId: string;
   let subject: Awaited<ReturnType<typeof auth.subjectOf>>;
@@ -59,8 +59,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   if (old.agentId) {
     const a = await agents.get(old.agentId);
-    const list = await grants.listForResource("agent", old.agentId);
-    if (!a || !canInvokeAgent(await auth.resolveWeb(req), a, subject, list).allowed) {
+    if (!a || !canInvokeAgent(await auth.resolveWeb(req), a, subject).allowed) {
       return Response.json(
         { error: "已无权使用这把 Key 绑定的智能体,不能轮换", code: "forbidden" },
         { status: 403 },

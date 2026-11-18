@@ -7,7 +7,8 @@ type Context = { params: Promise<{ id: string }> };
 
 /**
  * 审核一条上架申请。
- * body `{ action: "approve", category }` —— 复用管理员上架的同一逻辑上架到该类别;
+ * body `{ action: "approve", category? }` —— 市场版本设为申请的那一版,上架到该类别
+ *   (不给类别用申请里的;已上架的更新审核沿用当前类别);
  * body `{ action: "reject", reason }` —— 理由必填,所有者在构建页看得到。
  */
 export async function POST(req: Request, { params }: Context) {

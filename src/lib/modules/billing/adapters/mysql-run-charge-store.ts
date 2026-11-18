@@ -269,15 +269,25 @@ export class MysqlRunChargeStore implements RunChargeStore {
             FINAL_COST_WAIT_OVER,
             eq(runCharges.finalWaitSettled, 0),
           ),
-          // 欠款未收齐、而账户余额已经够补(充值之后):补扣。余额还不够的不捞,免得每轮都捞同一批
+          // 欠款未收齐、而账户里还有可用余额(充值之后):能补多少补多少。
+          // 余额为 0 的不捞;补过之后余额清零,同一批不会每轮被反复捞出来
           and(
             eq(runCharges.state, "provisional"),
             sql`${runCharges.owedMicro} > 0`,
-            sql`EXISTS (SELECT 1 FROM ${billingWallets} WHERE ${billingWallets.accountId} = ${runCharges.accountId} AND ${billingWallets.availableMicroCredits} >= ${runCharges.owedMicro})`,
+            sql`EXISTS (SELECT 1 FROM ${billingWallets} WHERE ${billingWallets.accountId} = ${runCharges.accountId} AND ${billingWallets.availableMicroCredits} > 0)`,
           ),
         ),
       )
       .limit(limit);
     return rows.map((r) => r.id);
+  }
+
+  async owingRuns(accountId: string): Promise<{ runId: string; owedMicro: bigint }[]> {
+    const rows = await this.db
+      .select({ runId: runCharges.runId, owed: runCharges.owedMicro })
+      .from(runCharges)
+      .where(and(eq(runCharges.accountId, accountId), sql`${runCharges.owedMicro} > 0`))
+      .orderBy(runCharges.createdAt);
+    return rows.map((r) => ({ runId: r.runId, owedMicro: BigInt(String(r.owed ?? "0")) }));
   }
 }

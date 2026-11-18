@@ -84,6 +84,17 @@ export const agents = mysqlTable(
     marketListed: int("market_listed").notNull().default(0),
     marketCategory: varchar("market_category", { length: 32 }),
     /**
+     * 市场版本:上架审核通过的那一版。只凭市场使用权的人(网页对话、接口调用、克隆)只拿到这一版;
+     * 作者之后发新版、回滚都不改它,要换成新版须再提交审核、管理员通过。未上架为 NULL。
+     */
+    marketVersion: int("market_version"),
+    /**
+     * 草稿用到的知识文档 id(按加入顺序)。和 input/output schema 一样单列存、读出时回填进
+     * config.knowledge:发布时随配置冻结进版本,运行时只检索这一版清单里的文档。
+     * 只由知识库写入(及载入版本、克隆)维护,普通保存不改它 —— 免得一份旧表单把刚传的文档冲掉。
+     */
+    knowledge: json("knowledge"),
+    /**
      * 软删除时刻(ms);非空即"已删除":列表、调用、分享、继续对话都当它不存在。
      * 行保留 —— 历史会话、运行记录(按 JOIN 显示名称)、审计、版本都还要引用它。
      * id 也因此不能被新智能体复用。
@@ -473,6 +484,17 @@ export const platformState = mysqlTable("platform_state", {
   k: varchar("k", { length: 64 }).primaryKey(),
   v: varchar("v", { length: 255 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+/**
+ * 平台设置:管理员在界面上维护的文字类配置(如充值付款说明),一键一行。
+ * 和 platform_state 分开:那张是只写一次的内部标记,值很短;这里的值是给人看的长文本、会反复修改。
+ */
+export const platformSettings = mysqlTable("platform_settings", {
+  k: varchar("k", { length: 64 }).primaryKey(),
+  v: text("v").notNull(),
+  updatedBy: varchar("updated_by", { length: 36 }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
 
 /** 评测用例:一个智能体的标准输入与规则断言(见 eval/domain/assertions.ts)。 */

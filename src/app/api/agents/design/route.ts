@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import { getContainer } from "@/lib/container";
 import { agentAccessLevel } from "@/lib/modules/access/domain/principal";
 import { designRecordSummary, draftOf, mcpBaselineOf } from "@/lib/modules/agent/domain/design";
-import { contentHash, snapshotOf } from "@/lib/modules/agent/domain/release";
+import { designBaseHash } from "@/lib/modules/agent/domain/release";
 import { DESIGN_EXECUTOR_ID } from "@/lib/modules/agent/domain/system-agent";
 import { workspacePathFor } from "@/lib/modules/session/domain/workspace";
 import { designCaller, designError } from "./_lib/access";
@@ -32,22 +32,13 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const { principal, subject } = await designCaller(req);
-    const { agents, grants, sessions, env } = getContainer();
+    const { agents, sessions, env } = getContainer();
     const body = (await req.json().catch(() => ({}))) as { agentId?: unknown };
     if (body.agentId !== undefined && typeof body.agentId !== "string") {
       return Response.json({ error: "agentId 必须是文本" }, { status: 400 });
     }
     const target = body.agentId ? await agents.get(body.agentId) : null;
-    if (
-      body.agentId &&
-      (!target ||
-        agentAccessLevel(
-          principal,
-          target,
-          subject,
-          await grants.listForResource("agent", target.id),
-        ) !== "write")
-    ) {
+    if (body.agentId && (!target || agentAccessLevel(principal, target, subject) !== "write")) {
       return Response.json({ error: "没有编辑权限或智能体不存在" }, { status: 403 });
     }
     const id = randomUUID().replace(/-/g, "").slice(0, 24);
@@ -63,7 +54,7 @@ export async function POST(req: Request) {
       source: "design",
       designTargetAgentId: target?.id,
       designState: {
-        baseHash: target ? contentHash(snapshotOf(target)) : null,
+        baseHash: target ? designBaseHash(target) : null,
         resourceAgentIds: target ? [target.id] : [],
         draft: draftOf(target ?? undefined),
         mcpBaseline: mcpBaselineOf(target ?? undefined),

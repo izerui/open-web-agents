@@ -234,7 +234,8 @@ export function KnowledgePanel({
         setEditMode(false);
         return;
       }
-      await fetchJson(`/api/agents/${agentId}/knowledge`, {
+      // 改一篇是存一份新的换掉旧的(旧的留给已发布的版本),返回的 id 是新的
+      const saved = await fetchJson<{ doc: { id: string } }>(`/api/agents/${agentId}/knowledge`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -242,9 +243,11 @@ export function KnowledgePanel({
       if (seq === detailSeqRef.current && expandedId === targetDocId) {
         setDetail({
           ...detail,
+          id: saved.doc.id,
           title: body.title ?? detail.title,
           content: body.content ?? detail.content,
         });
+        setExpandedId(saved.doc.id);
         setEditMode(false);
       }
       if (reloadBefore === reloadSeqRef.current) await reload();
@@ -265,6 +268,9 @@ export function KnowledgePanel({
     <div className="flex flex-col gap-3 text-sm">
       <p className="m-0 text-muted-foreground">
         知识按智能体保存，跨会话有效；运行时按问题检索相关片段注入提示词，没命中就不注入。
+        {canWrite
+          ? "增删改和提示词一样先存在草稿里，试聊马上能用；发布新版本后才对使用者生效，回滚时资料也一起回到那一版。"
+          : ""}
       </p>
       {usage && (
         <div className="flex flex-wrap items-center gap-x-[18px] gap-y-1 text-[13px]">

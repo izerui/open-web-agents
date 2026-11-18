@@ -52,7 +52,7 @@ describe("上架申请接口封装(A13)", () => {
     ).toEqual({ ok: false, message: "需要先发布才能申请上架" });
     expect(
       await submitListingRequest("a", {}, respond(409, { code: "already_listed", error: "x" })),
-    ).toEqual({ ok: false, message: "已在市场上架" });
+    ).toEqual({ ok: false, message: "市场上已经是当前发布的版本" });
     expect(await submitListingRequest("a", {}, respond(404, {}))).toEqual({
       ok: false,
       message: "上架申请暂不可用",
@@ -88,6 +88,39 @@ describe("listingView:申请状态与按钮", () => {
     [{ state: { kind: "unavailable" } }, "上架申请暂不可用", false, "提交申请"],
     [{ state: { kind: "loading" } }, "正在读取申请状态…", false, "提交申请"],
     [{ state: { kind: "ok", request: null }, listed: true }, "已在市场上架", false, "已上架"],
+    [
+      { state: { kind: "ok", request: null }, listed: true, marketVersion: 3 },
+      "已在市场上架，市场上是 v3",
+      false,
+      "已上架",
+    ],
+    // 已上架、发了新版:市场仍是审核过的旧版,可以提交更新审核
+    [
+      {
+        state: { kind: "ok", request: req({ status: "approved", version: 2 }) },
+        listed: true,
+        marketVersion: 2,
+      },
+      "市场上是审核过的 v2；当前发布的 v3 还没审核，市场用户看不到。提交审核，通过后市场才更新",
+      true,
+      "提交更新审核",
+    ],
+    [
+      { state: { kind: "ok", request: req() }, listed: true, marketVersion: 2 },
+      "已提交 v3 的更新审核，审核通过前市场上仍是 v2",
+      false,
+      "等待审核",
+    ],
+    [
+      {
+        state: { kind: "ok", request: req({ status: "rejected", reason: "效果变差" }) },
+        listed: true,
+        marketVersion: 2,
+      },
+      "v3 的更新审核被驳回：效果变差。市场上仍是 v2",
+      true,
+      "重新提交",
+    ],
     [
       { state: { kind: "ok", request: null }, publishedVersion: null },
       "需要先发布才能申请上架",

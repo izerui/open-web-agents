@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 /** 管理员人工发放,不是支付回调。重复请求使用同一幂等键,不会重复到账。 */
 export async function POST(req: Request) {
   try {
-    const { auth, billing, users, audit } = getContainer();
+    const { auth, billing, users, audit, runCharging } = getContainer();
     const principal = await auth.resolveWeb(req);
     auth.assertCanAdministerPlatform(principal);
     const actor = await auth.subjectOf(principal);
@@ -57,6 +57,8 @@ export async function POST(req: Request) {
       details: { amountMicroCredits, ledgerId: result.entry.id, via: "manual" },
       req,
     });
+    // 到账后立刻收回之前运行的欠款(能扣多少扣多少),不让用户等清扫才能继续用。失败不影响到账,清扫兜底
+    await runCharging.collectDebts(account.id).catch(() => {});
     return Response.json(result, {
       status: result.replayed ? 200 : 201,
       headers: { "Cache-Control": "no-store" },

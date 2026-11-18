@@ -57,6 +57,8 @@ export async function acceptInvoke(
   agentId: string,
   principal: Principal,
   mode: InvokeMode,
+  /** assertCanInvoke 的结论:market = 只凭市场使用权,只能跑审核通过的市场版本 */
+  via: "access" | "market" = "access",
 ): Promise<Response> {
   const {
     agents,
@@ -187,9 +189,20 @@ export async function acceptInvoke(
    * 入参校验、结构化结果的有无都以【这一版】为准 ——
    * 草稿里刚改的 inputSchema 不该影响还在用已发布版本的调用方。
    */
+  // 只凭市场使用权:不传版本即市场版本,指定别的版本当作不存在(没审核的版本不对市场开放)
+  if (
+    via === "market" &&
+    requested.value !== undefined &&
+    requested.value !== agent.marketVersion
+  ) {
+    return apiError(404, "not_found", `agent ${agentId} 在市场上没有版本 v${requested.value}`);
+  }
   let release: Awaited<ReturnType<typeof releases.resolve>>;
   try {
-    release = await releases.resolve(agent, requested.value);
+    release = await releases.resolve(
+      agent,
+      via === "market" ? agent.marketVersion : requested.value,
+    );
   } catch (err) {
     if (err instanceof VersionNotFound) return apiError(404, "not_found", err.message);
     throw err;

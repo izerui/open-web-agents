@@ -30,8 +30,6 @@ export function MeMenu({ balance }: { balance: Balance }) {
 
   if (loading) return <Skeleton className="size-[34px] rounded-full" />;
 
-  const local = me?.authRequired === false && !me.user;
-  // 本地模式的匿名管理员没有积分账户和密码:meMenuItems 不给积分与套餐、账号安全
   const items = meMenuItems(me);
   if (items.length === 1 && items[0]?.href === "/login") {
     return (
@@ -46,7 +44,7 @@ export function MeMenu({ balance }: { balance: Balance }) {
   }
 
   const email = me?.user?.email ?? "账号信息未读取到";
-  const name = me?.user ? (email.split("@")[0] ?? email) : local ? "本地模式" : email;
+  const name = me?.user ? (email.split("@")[0] ?? email) : email;
   const role = isAdminView(me) ? "管理员" : me?.user ? "普通账号" : "—";
 
   return (
@@ -57,23 +55,16 @@ export function MeMenu({ balance }: { balance: Balance }) {
       >
         <span className="max-w-32 truncate max-md:hidden">{name}</span>
         <span className="flex size-[34px] items-center justify-center rounded-full bg-[#D9D1C1] text-sm font-semibold text-[#3B362D]">
-          {me?.user ? initialsOf(email) : local ? "本" : "?"}
+          {me?.user ? initialsOf(email) : "?"}
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="font-normal">
-          {local ? (
-            // 本地模式没有姓名、邮箱可显示:一行说明就够,不要三行都写「本地模式」
-            <div className="font-semibold text-foreground">本地模式（匿名管理员）</div>
-          ) : (
-            <>
-              <div className="truncate font-semibold text-foreground">{name}</div>
-              <div className="truncate text-xs text-muted-foreground">{email}</div>
-              <span className="mt-1.5 inline-flex h-[22px] items-center rounded-full bg-muted px-2 text-xs text-[#4D4A43]">
-                {role}
-              </span>
-            </>
-          )}
+          <div className="truncate font-semibold text-foreground">{name}</div>
+          <div className="truncate text-xs text-muted-foreground">{email}</div>
+          <span className="mt-1.5 inline-flex h-[22px] items-center rounded-full bg-muted px-2 text-xs text-[#4D4A43]">
+            {role}
+          </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {items.map((item) => {

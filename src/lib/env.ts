@@ -14,16 +14,6 @@ const schema = z.object({
   // 会话签名与用户密钥加密的主密钥。生产必须显式设置;未设时用开发默认值并在启动时告警
   OWA_SESSION_SECRET: z.string().default(""),
   OWA_SECRET_KEY: z.string().default(""),
-  // 关掉登录(仅本地开发用;设为 0/false 即要求登录)
-  OWA_AUTH_REQUIRED: z
-    .preprocess(
-      (v) =>
-        v === undefined || v === ""
-          ? true
-          : !["0", "false", "off", "no"].includes(String(v).toLowerCase()),
-      z.boolean(),
-    )
-    .default(true),
   OWA_SANDBOX: z
     .preprocess(
       (v) =>
@@ -88,8 +78,6 @@ export interface Env {
   sessionSecret: string;
   /** 用户凭证加密主密钥 */
   secretKey: string;
-  /** 是否要求登录 */
-  authRequired: boolean;
   sandbox: boolean;
   /** 是否允许智能体配置在宿主机启动 stdio MCP 进程。 */
   allowStdioMcp: boolean;
@@ -116,7 +104,6 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
     // 开发默认值:能跑起来,但生产必须显式配置(见 loadEnv 的告警)
     sessionSecret: p.OWA_SESSION_SECRET || "dev-insecure-session-secret",
     secretKey: p.OWA_SECRET_KEY || "dev-insecure-secret-key",
-    authRequired: p.OWA_AUTH_REQUIRED,
     sandbox: p.OWA_SANDBOX,
     allowStdioMcp: p.OWA_ALLOW_STDIO_MCP,
     webhookAllowPrivate: p.OWA_WEBHOOK_ALLOW_PRIVATE,
@@ -176,7 +163,17 @@ export function ignoredModelVars(raw: Record<string, string | undefined>): strin
   return LEGACY_MODEL_VARS.filter((k) => (raw[k] ?? "").trim() !== "");
 }
 
+/**
+ * 还想关掉登录(OWA_AUTH_REQUIRED=0)。曾经有个关闭登录的本地模式:所有请求当作一个固定的匿名管理员。
+ * 它不是真实账号,积分、分享、市场这些按账号运转的功能在它身上都不成立,已去掉 ——
+ * 现在一律要求登录(开发时注册一个账号即可,第一个注册的自动成为管理员)。
+ */
+export function wantsAuthOff(raw: Record<string, string | undefined>): boolean {
+  return ["0", "false", "off", "no"].includes((raw.OWA_AUTH_REQUIRED ?? "").trim().toLowerCase());
+}
+
 let warnedLegacyModelVars = false;
+let warnedAuthOff = false;
 
 export function loadEnv(): Env {
   const env = parseEnv(process.env);
@@ -185,6 +182,12 @@ export function loadEnv(): Env {
     warnedLegacyModelVars = true;
     console.warn(
       `[owa] 这些环境变量已不再生效,已忽略:${ignored.join("、")}。模型提供者、模型与 Key 请在「管理 → 模型与提供者」里配置。`,
+    );
+  }
+  if (wantsAuthOff(process.env) && !warnedAuthOff) {
+    warnedAuthOff = true;
+    console.warn(
+      "[owa] OWA_AUTH_REQUIRED=0 已不再生效:不再支持关闭登录,一律要求登录。开发时注册一个账号即可,第一个注册的自动成为管理员。",
     );
   }
   env.dataDir = realpathBestEffort(env.dataDir);

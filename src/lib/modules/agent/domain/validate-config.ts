@@ -295,6 +295,20 @@ export function validateAgentConfig(
         if (typeof v.secret !== "boolean") {
           issues.push({ field: `variables[${i}].secret`, message: "secret 须为布尔值" });
         }
+        if (v.fixedValue !== undefined) {
+          if (typeof v.fixedValue !== "string" || v.fixedValue.length > 4000) {
+            issues.push({
+              field: `variables[${i}].fixedValue`,
+              message: "固定值须为最多 4000 字的文本",
+            });
+          } else if (v.secret === true) {
+            // 密钥属于使用的人:不能由作者给定一个大家共用的值
+            issues.push({
+              field: `variables[${i}].fixedValue`,
+              message: `密钥变量 ${v.name} 不能设固定值,每个使用者要填自己的`,
+            });
+          }
+        }
       }
       if (cfg.variables.length > 50) {
         issues.push({ field: "variables", message: "单个智能体最多定义 50 个变量" });

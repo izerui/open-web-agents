@@ -68,6 +68,36 @@ describe.skipIf(!databaseUrl)("account credit ledger", () => {
       ).status,
     ).toBe(403);
   });
+  it("付款方式:管理员填写、用户在充值页读到;非管理员改不了;超长拒绝;可清空", async () => {
+    const url = "/api/billing/payment-instructions";
+    const previous = (await admin.get<{ instructions: { text: string } | null }>(url)).body
+      .instructions;
+    try {
+      expect((await new Client("anon").get(url)).status).toBe(401);
+      expect((await customer.put(url, { text: "改不了" })).status).toBe(403);
+      expect((await admin.put(url, { text: "字".repeat(2001) })).status).toBe(400);
+      const saved = await admin.put<{ instructions: { text: string } }>(url, {
+        text: "  对公账户:某某科技 6222 0000\n转账备注填订单号  ",
+      });
+      expect(saved.status).toBe(200);
+      expect(saved.body.instructions.text).toBe("对公账户:某某科技 6222 0000\n转账备注填订单号");
+      expect(
+        (await customer.get<{ instructions: { text: string } }>(url)).body.instructions.text,
+      ).toContain("转账备注填订单号");
+      expect((await admin.put(url, { text: "" })).status).toBe(200);
+      expect((await customer.get<{ instructions: null }>(url)).body.instructions).toBeNull();
+    } finally {
+      await admin.put(url, { text: previous?.text ?? "" });
+    }
+  });
+
+  it("管理区待办数量只给管理员", async () => {
+    expect((await customer.get("/api/admin/pending")).status).toBe(403);
+    const r = await admin.get<{ orders: number }>("/api/admin/pending");
+    expect(r.status).toBe(200);
+    expect(typeof r.body.orders).toBe("number");
+  });
+
   it("manual credit is exact and duplicate requests never double the balance", async () => {
     const first = await admin.post<{
       replayed: boolean;

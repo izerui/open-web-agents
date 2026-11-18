@@ -28,9 +28,11 @@ export const publishedAgent: Agent = {
         files: { "SKILL.md": "private-skill-source", "scripts/run.sh": "private-script" },
       },
     ],
+    // 密钥写成变量(写死的密钥不能上架,见 assertNoHardcodedSecrets)
     mcpServers: [
-      { name: "private", type: "http", url: "https://private-mcp.example?secret=mcp-secret" },
+      { name: "private", type: "http", url: "https://private-mcp.example?secret={{MCP_SECRET}}" },
     ],
+    variables: [{ name: "MCP_SECRET", required: false, secret: true }],
     escapeHatch: { private: "hatch-secret" },
     starters: ["Public starter"],
     inputSchema: { type: "object", properties: { query: { type: "string" } } },
@@ -89,9 +91,7 @@ export async function fixture() {
   const auth = new Authorizer({
     agents,
     sessions,
-    grants,
     apiKeys,
-    authRequired: true,
     currentUser: async (req) => {
       const id = req.headers.get("x-test-user");
       return id ? { id, role: id === "admin" ? "admin" : "user" } : null;

@@ -11,6 +11,7 @@ import {
   type CallbackSnapshot,
   DuplicateIdempotencyKey,
   type NewRun,
+  QUEUE_TIMEOUT,
   type Run,
   type RunRepo,
   type RunStats,
@@ -304,6 +305,49 @@ export class MysqlRunRepo implements RunRepo {
       }
     }
     return reclaimed;
+  }
+
+  async expireQueued(before: number): Promise<Run[]> {
+    // created_at 由数据库时钟写入:截止时刻也用数据库时钟算(按「多久之前」换算),
+    // 不拿应用侧的时间直接比 —— 两边时区或时钟不一致时会整段错开
+    const agoMicros = Math.round((Date.now() - before) * 1000);
+    const cutoff = sql`TIMESTAMPADD(MICROSECOND, ${-agoMicros}, NOW(3))`;
+    const candidates = await this.db
+      .select({ id: runs.id, sessionId: runs.sessionId })
+      .from(runs)
+      .where(and(eq(runs.status, "pending"), lt(runs.createdAt, cutoff)))
+      .limit(200);
+    const expired: Run[] = [];
+    for (const c of candidates) {
+      // 条件更新:同时被认领或取消的,只有一方成功
+      const res = await this.db
+        .update(runs)
+        .set({
+          status: "failed",
+          endedAt: sql`NOW()`,
+          errorInfo: {
+            kind: QUEUE_TIMEOUT,
+            message:
+              "排队太久一直没开始执行(可能没有 worker 在运行,或任务积压),已判为失败,没有调用模型、不扣费",
+          },
+          ...WEBHOOK_PENDING,
+        })
+        .where(and(eq(runs.id, c.id), eq(runs.status, "pending")));
+      if (affectedRows(res) > 0) {
+        expired.push({ id: c.id, sessionId: c.sessionId, state: "failed", leaseUntil: null });
+      }
+    }
+    return expired;
+  }
+
+  async oldestQueuedAgeMs(): Promise<number | null> {
+    const [row] = await this.db
+      .select({
+        age: sql<number | null>`TIMESTAMPDIFF(MICROSECOND, MIN(${runs.createdAt}), NOW(3))`,
+      })
+      .from(runs)
+      .where(eq(runs.status, "pending"));
+    return row?.age == null ? null : Math.round(Number(row.age) / 1000);
   }
 
   async get(id: string): Promise<Run | null> {

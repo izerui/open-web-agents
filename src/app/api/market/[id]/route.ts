@@ -7,16 +7,9 @@ type Context = { params: Promise<{ id: string }> };
 export async function GET(req: Request, { params }: Context) {
   try {
     const { id } = await params;
-    const { market, principal, subject, grants } = await marketContext(req);
+    const { market, principal, subject } = await marketContext(req);
     return Response.json(
-      {
-        agent: await market.detail(
-          principal,
-          subject,
-          await grants.listForResource("agent", id),
-          id,
-        ),
-      },
+      { agent: await market.detail(principal, subject, id) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

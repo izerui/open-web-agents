@@ -27,7 +27,7 @@ describe("AgentMarket 带作者、使用次数与每次约花费", () => {
       [publishedAgent.id]: { author: "owner", useCount: 18000, avgCredits: 2.3 },
     });
     const market = new AgentMarket(container.agents, container.releases, stats);
-    const items = await market.list(customer, subject, []);
+    const items = await market.list(customer, subject);
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ author: "owner", useCount: 18000, avgCredits: 2.3 });
     expect(items[0]?.publishedAt).toEqual(expect.any(Number));
@@ -40,13 +40,13 @@ describe("AgentMarket 带作者、使用次数与每次约花费", () => {
   it("统计取不到时列表照常返回,字段为空", async () => {
     const stats = { forAgents: vi.fn(async () => Promise.reject(new Error("db down"))) };
     const market = new AgentMarket(container.agents, container.releases, stats);
-    const items = await market.list(customer, subject, []);
+    const items = await market.list(customer, subject);
     expect(items[0]).toMatchObject({ author: null, useCount: 0, avgCredits: null });
   });
 
   it("没有注入统计时字段为空", async () => {
     const market = new AgentMarket(container.agents, container.releases);
-    const items = await market.list(customer, subject, []);
+    const items = await market.list(customer, subject);
     expect(items[0]).toMatchObject({ author: null, useCount: 0, avgCredits: null });
   });
 
@@ -55,7 +55,7 @@ describe("AgentMarket 带作者、使用次数与每次约花费", () => {
       [publishedAgent.id]: { author: "owner", useCount: 3, avgCredits: null },
     });
     const market = new AgentMarket(container.agents, container.releases, stats);
-    const detail = await market.detail(customer, subject, [], publishedAgent.id);
+    const detail = await market.detail(customer, subject, publishedAgent.id);
     expect(detail).toMatchObject({ author: "owner", useCount: 3, avgCredits: null });
     expect(JSON.stringify(detail)).not.toContain("ownerId");
   });

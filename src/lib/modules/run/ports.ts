@@ -63,6 +63,8 @@ export class DuplicateIdempotencyKey extends BrandedError {
 
 /** 孤儿回收时写进 error 的类型标记 —— 结果接口与 webhook 都能据此识别。 */
 export const WORKER_LOST = "worker_lost";
+/** 排队太久没开始执行(没有 worker 在干活或积压)时写进 error 的类型标记 */
+export const QUEUE_TIMEOUT = "queue_timeout";
 
 /** 队列 + 仓储。MySQL 乐观锁认领 + 租约续期 + 孤儿回收,零中间件的可靠异步任务。 */
 export interface RunRepo {
@@ -108,6 +110,13 @@ export interface RunRepo {
    * 调用方据此发布终态事件,不会重复。
    */
   reclaimOrphans(now: number): Promise<Run[]>;
+  /**
+   * 把创建时刻早于 before(ms)、至今还没开始执行的 pending 判为 failed(error.kind = queue_timeout),
+   * 返回本次判定的运行。条件更新:与认领、取消并发时每条只有一方成功,返回值不会重复。
+   */
+  expireQueued(before: number): Promise<Run[]>;
+  /** 最早一条还在排队的运行等了多久(ms);没有排队的为 null。健康检查用 */
+  oldestQueuedAgeMs(): Promise<number | null>;
   get(id: string): Promise<Run | null>;
   /** 按幂等键找已受理的运行。 */
   findByIdempotencyKey(key: string): Promise<Run | null>;

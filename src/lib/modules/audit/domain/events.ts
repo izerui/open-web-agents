@@ -53,6 +53,7 @@ export const AUDIT_ACTIONS = [
   "billing.order_create",
   "billing.order_cancel",
   "billing.order_confirm",
+  "billing.payment_instructions_update",
   "market.listing_request",
   "market.listing_approve",
   "market.listing_reject",

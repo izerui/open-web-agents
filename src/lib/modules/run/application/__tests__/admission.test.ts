@@ -16,6 +16,22 @@ async function setup(opts: { schema?: boolean; rateAllowed?: boolean } = {}) {
     billingUserId: "owner",
   });
   await sessions.create({ id: "orphan", agentId: "a", workspaceDir: "/w" });
+  // 已经跑过一轮的会话
+  const prior = new Set<string>();
+  for (const [id, source] of [
+    ["api-cont", "api"],
+    ["invoke-cont", "invoke"],
+  ] as const) {
+    await sessions.create({
+      id,
+      agentId: "a",
+      workspaceDir: "/w",
+      source,
+      callerApiKeyId: "k1",
+      billingUserId: "owner",
+    });
+    prior.add(id);
+  }
   await sessions.create({ id: "gone", agentId: "a", workspaceDir: "/w", ownerId: "u1" });
   await sessions.update("gone", { status: "deleted" });
   const calls = { rate: [] as unknown[] };
@@ -28,6 +44,7 @@ async function setup(opts: { schema?: boolean; rateAllowed?: boolean } = {}) {
         : { allowed: true };
     },
     inputSchemaOf: async () => (opts.schema ? SCHEMA : undefined),
+    hasPriorRun: async (sess) => prior.has(sess.id),
     validateInput: (_s, v) =>
       typeof (v as { topic?: unknown })?.topic === "string"
         ? { ok: true }
@@ -115,6 +132,23 @@ describe("RunAdmission", () => {
       input: { topic: "均值不等式" },
     });
     expect(ok.prompt).toBe('{"topic":"均值不等式"}');
+  });
+
+  it("输入契约只管发起那一轮:API Key 会话跑过一轮后、invoke 会话续跑,都可以用自然语言接着聊", async () => {
+    const { admission } = await setup({ schema: true });
+    for (const sessionId of ["api-cont", "invoke-cont"]) {
+      expect(
+        (await admission.admit({ sessionId, caller: key, prompt: "再详细说说税额" })).prompt,
+      ).toBe("再详细说说税额");
+      // 继续传结构化输入也照常受理(序列化为 JSON)
+      expect(
+        (await admission.admit({ sessionId, caller: key, input: { topic: "发票" } })).prompt,
+      ).toBe('{"topic":"发票"}');
+    }
+    // 第一轮仍然要符合契约
+    expect(
+      (await rejected(admission.admit({ sessionId: "api", caller: key, prompt: "随便聊聊" }))).code,
+    ).toBe("input_invalid");
   });
 
   it("网页会话不套接口契约:自然语言照常受理", async () => {

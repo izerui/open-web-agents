@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Db } from "@/lib/db/client";
 import * as schema from "@/lib/db/schema";
 import { knowledgeDocs } from "@/lib/db/schema";
@@ -10,7 +11,7 @@ import {
   batchLimitViolation,
 } from "@/lib/modules/knowledge/domain/limits";
 import { type Chunk, chunkText } from "@/lib/modules/knowledge/domain/retrieval";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import type mysql from "mysql2/promise";
 import mysqlPromise from "mysql2/promise";
@@ -43,6 +44,14 @@ export interface KnowledgeListing {
   limits: KnowledgeLimits;
 }
 
+/**
+ * 知识文档仓储。
+ *
+ * 【文档写入后不再修改】草稿用哪些文档记在智能体的知识文档清单里(agents.knowledge,读出为
+ * config.knowledge),发布时随配置冻结进版本。已发布的版本还引用着旧文档,所以:
+ * 改一篇 = 存一份新的、在草稿清单里换掉旧的;删一篇 = 从草稿清单里拿掉,原文保留。
+ * 于是任一版本的清单都能还原出当时的资料,运行、评测、回滚、克隆对应同一份。
+ */
 export class MysqlKnowledgeRepo {
   constructor(
     private readonly db: Db,
@@ -134,7 +143,7 @@ export class MysqlKnowledgeRepo {
     const db = conn ? (drizzle(conn, { schema, mode: "default" }) as unknown as Db) : this.db;
 
     /** 提交前的全部工作:限制等锁时间、锁行、计数、插入、事务内回读、恢复会话设置。返回回读的记录 */
-    const work = async (q: Pick<Db, "execute" | "select" | "insert">): Promise<KnowledgeDoc[]> => {
+    const work = async (q: Q): Promise<KnowledgeDoc[]> => {
       let restoreLockWait: number | null = null;
       try {
         if (opts.deadline !== undefined) {
@@ -147,7 +156,7 @@ export class MysqlKnowledgeRepo {
         let locked: unknown;
         try {
           locked = await q.execute(
-            sql`SELECT id FROM agents WHERE id = ${agentId} LIMIT 1 FOR UPDATE`,
+            sql`SELECT id, knowledge FROM agents WHERE id = ${agentId} LIMIT 1 FOR UPDATE`,
           );
         } catch (err) {
           // 1205 = ER_LOCK_WAIT_TIMEOUT:等锁到了期限
@@ -155,26 +164,21 @@ export class MysqlKnowledgeRepo {
             throw new KnowledgeWriteAborted("timeout");
           throw err;
         }
-        const lockedRows = (locked as unknown as [unknown[]])[0];
+        const lockedRows = (locked as unknown as [{ knowledge: unknown }[]])[0];
         if (!Array.isArray(lockedRows) || lockedRows.length === 0) {
           throw new Error(`agent not found: ${agentId}`);
         }
         // 等锁期间可能已经断开或到点
         check();
-        const [u] = await q
-          .select({
-            docs: sql<number>`COUNT(*)`,
-            chars: sql<number>`COALESCE(SUM(CHAR_LENGTH(${knowledgeDocs.content})), 0)`,
-          })
-          .from(knowledgeDocs)
-          .where(eq(knowledgeDocs.agentId, agentId));
+        const current = docIdsOf(lockedRows[0]?.knowledge);
         const reason = batchLimitViolation(
-          { docs: Number(u?.docs ?? 0), chars: Number(u?.chars ?? 0) },
+          await usageOf(q, current),
           docs.map((d) => [...d.content].length),
           this.limits,
         );
         if (reason) throw new KnowledgeLimitExceeded(reason);
         await q.insert(knowledgeDocs).values(docs);
+        await setDraft(q, agentId, [...current, ...docs.map((d) => d.id)]);
         // 回读在事务内、同一个连接上做:提交后再去池里排队拿连接,又是一段不限时的等待
         const rows = await q
           .select()
@@ -330,49 +334,68 @@ export class MysqlKnowledgeRepo {
   }
 
   async get(id: string): Promise<KnowledgeDoc | null> {
+    const [doc] = await this.getMany([id]);
+    return doc ?? null;
+  }
+
+  /** 按 id 取多篇(带正文),顺序与 ids 一致;不存在的跳过 */
+  async getMany(ids: readonly string[]): Promise<KnowledgeDoc[]> {
+    if (ids.length === 0) return [];
     const rows = await this.db
       .select()
       .from(knowledgeDocs)
-      .where(eq(knowledgeDocs.id, id))
-      .limit(1);
-    const r = rows[0];
-    return r
-      ? {
-          id: r.id,
-          agentId: r.agentId,
-          title: r.title,
-          content: r.content,
-          createdAt: r.createdAt.getTime(),
-        }
-      : null;
+      .where(inArray(knowledgeDocs.id, [...ids]));
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return ids.flatMap((id) => {
+      const r = byId.get(id);
+      return r
+        ? [
+            {
+              id: r.id,
+              agentId: r.agentId,
+              title: r.title,
+              content: r.content,
+              createdAt: r.createdAt.getTime(),
+            },
+          ]
+        : [];
+    });
   }
 
   /**
-   * 列出智能体的全部知识文档(不带正文),并标出哪些参与检索。
-   * 不截断:写入时已有上限;上限之前的超额旧数据也要列出来并标为"不参与检索",
-   * 否则用户不知道为什么有的文档不起作用。
+   * 列出一份文档清单(草稿的,或某个版本的)里的文档,不带正文。
+   * 清单按加入顺序;展示新的在前。清单前 maxDocs 篇参与检索(写入时已有上限,正常都参与)。
    */
-  async list(agentId: string): Promise<KnowledgeListing> {
-    const rows = await this.db
-      .select({
-        id: knowledgeDocs.id,
-        agentId: knowledgeDocs.agentId,
-        title: knowledgeDocs.title,
-        createdAt: knowledgeDocs.createdAt,
-        chars: sql<number>`CHAR_LENGTH(${knowledgeDocs.content})`,
-      })
-      .from(knowledgeDocs)
-      .where(eq(knowledgeDocs.agentId, agentId))
-      // 与 chunksOf 同一个顺序 —— 两边对"哪些可检索"的判定必须一致
-      .orderBy(asc(knowledgeDocs.createdAt), asc(knowledgeDocs.id));
-    const items = rows.map((r, i) => ({
-      id: r.id,
-      agentId: r.agentId,
-      title: r.title,
-      createdAt: r.createdAt.getTime(),
-      chars: Number(r.chars),
-      searchable: i < this.limits.maxDocs,
-    }));
+  async list(docIds: readonly string[]): Promise<KnowledgeListing> {
+    const ids = [...docIds];
+    const rows = ids.length
+      ? await this.db
+          .select({
+            id: knowledgeDocs.id,
+            agentId: knowledgeDocs.agentId,
+            title: knowledgeDocs.title,
+            createdAt: knowledgeDocs.createdAt,
+            chars: sql<number>`CHAR_LENGTH(${knowledgeDocs.content})`,
+          })
+          .from(knowledgeDocs)
+          .where(inArray(knowledgeDocs.id, ids))
+      : [];
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const items = ids.flatMap((id, i) => {
+      const r = byId.get(id);
+      return r
+        ? [
+            {
+              id: r.id,
+              agentId: r.agentId,
+              title: r.title,
+              createdAt: r.createdAt.getTime(),
+              chars: Number(r.chars),
+              searchable: i < this.limits.maxDocs,
+            },
+          ]
+        : [];
+    });
     return {
       docs: items.reverse(),
       usage: { docs: items.length, chars: items.reduce((n, d) => n + d.chars, 0) },
@@ -380,63 +403,69 @@ export class MysqlKnowledgeRepo {
     };
   }
 
-  async delete(id: string): Promise<void> {
-    await this.db.delete(knowledgeDocs).where(eq(knowledgeDocs.id, id));
+  /**
+   * 从草稿里拿掉一篇。原文保留:已发布的版本可能还引用它。不在草稿里返回 false
+   */
+  async remove(agentId: string, docId: string): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const current = await lockDraft(tx, agentId);
+      if (!current?.includes(docId)) return false;
+      await setDraft(
+        tx,
+        agentId,
+        current.filter((id) => id !== docId),
+      );
+      return true;
+    });
   }
 
+  /**
+   * 改一篇:存一份新的,在草稿清单的同一位置换掉旧的(旧的原文保留给引用它的版本)。
+   * 返回新文档(id 变了);不在草稿里返回 null。
+   */
   async update(
-    id: string,
+    agentId: string,
+    docId: string,
     data: { title?: string; content?: string },
   ): Promise<KnowledgeDoc | null> {
     return this.db.transaction(async (tx) => {
-      const rows = await tx.execute(
-        sql`SELECT id, agent_id, title, content, created_at
-            FROM knowledge_docs WHERE id = ${id} LIMIT 1 FOR UPDATE`,
-      );
-      const locked = (rows as unknown as [unknown[]])[0];
-      if (!Array.isArray(locked) || locked.length === 0) return null;
-      const existing = locked[0] as {
-        id: string;
-        agent_id: string;
-        title: string;
-        content: string;
-      };
-
-      await tx.execute(
-        sql`SELECT id FROM agents WHERE id = ${existing.agent_id} LIMIT 1 FOR UPDATE`,
-      );
-
-      const newContent = data.content ?? existing.content;
-      if (data.content !== undefined) {
-        const [u] = await tx
-          .select({
-            chars: sql<number>`COALESCE(SUM(CHAR_LENGTH(${knowledgeDocs.content})), 0)`,
-          })
-          .from(knowledgeDocs)
-          .where(eq(knowledgeDocs.agentId, existing.agent_id));
-        const currentChars = Number(u?.chars ?? 0);
-        const delta = [...newContent].length - [...existing.content].length;
-        if (currentChars + delta > this.limits.maxTotalChars) {
-          throw new KnowledgeLimitExceeded("修改后总字符数超出限制");
-        }
-        if ([...newContent].length > this.limits.maxDocChars) {
-          throw new KnowledgeLimitExceeded("单篇文档字符数超出限制");
-        }
-      }
-      await tx.execute(
-        sql`UPDATE knowledge_docs
-            SET revision = revision + 1,
-                updated_at = NOW(3)
-                ${data.title !== undefined ? sql`, title = ${data.title}` : sql``}
-                ${data.content !== undefined ? sql`, content = ${data.content}` : sql``}
-            WHERE id = ${id}`,
-      );
-      const afterRows = await tx
+      const current = await lockDraft(tx, agentId);
+      const at = current?.indexOf(docId) ?? -1;
+      if (!current || at < 0) return null;
+      const [old] = await tx
         .select()
         .from(knowledgeDocs)
-        .where(eq(knowledgeDocs.id, id))
-        .limit(1);
-      const r = afterRows[0];
+        .where(inArray(knowledgeDocs.id, [docId]));
+      if (!old) return null;
+      const content = data.content ?? old.content;
+      if (data.content !== undefined) {
+        if ([...content].length > this.limits.maxDocChars) {
+          throw new KnowledgeLimitExceeded("单篇文档字符数超出限制");
+        }
+        const usage = await usageOf(tx, current);
+        if (
+          usage.chars + [...content].length - [...old.content].length >
+          this.limits.maxTotalChars
+        ) {
+          throw new KnowledgeLimitExceeded("修改后总字符数超出限制");
+        }
+      }
+      const next = {
+        id: randomUUID().replace(/-/g, "").slice(0, 24),
+        agentId,
+        title: data.title ?? old.title,
+        content,
+      };
+      await tx.insert(knowledgeDocs).values(next);
+      await setDraft(
+        tx,
+        agentId,
+        current.map((id) => (id === docId ? next.id : id)),
+      );
+      const [r] = await tx
+        .select()
+        .from(knowledgeDocs)
+        .where(inArray(knowledgeDocs.id, [next.id]));
       if (!r) return null;
       return {
         id: r.id,
@@ -449,48 +478,56 @@ export class MysqlKnowledgeRepo {
   }
 
   /**
-   * 文档集合指纹：数量 + 最新创建/修改时间 + 全部 id 的 CRC 异或。
-   * 修改正文或标题后 updatedAt 变化，指纹随之变化，缓存失效。
+   * 一份清单里的文档切成的片段,供检索。按清单顺序取前 maxDocs 篇(与 list 的「参与检索」一致)。
+   * 切块在读取时算而非入库时算:文档写入后不再修改,上层按文档 id 缓存切好的片段。
    */
-  async signatureOf(agentId: string): Promise<string> {
-    const rows = await this.db
-      .select({
-        n: sql<number>`COUNT(*)`,
-        rev: sql<number>`COALESCE(SUM(${knowledgeDocs.revision}), 0)`,
-        ids: sql<number>`COALESCE(BIT_XOR(CRC32(${knowledgeDocs.id})), 0)`,
-      })
-      .from(knowledgeDocs)
-      .where(eq(knowledgeDocs.agentId, agentId));
-    const r = rows[0];
-    return `${Number(r?.n ?? 0)}:${Number(r?.rev ?? 0)}:${Number(r?.ids ?? 0)}`;
-  }
-
-  /**
-   * 取该智能体全部文档并切成片段,供检索。
-   *
-   * 切块在读取时算而非入库时算:文档量级不大时,省掉"改文档要同步重建索引"这层
-   * 一致性维护;真正的规模化再换带持久索引的实现(检索接口不变)。
-   */
-  async chunksOf(agentId: string): Promise<Chunk[]> {
-    const rows = await this.db
-      .select({
-        id: knowledgeDocs.id,
-        title: knowledgeDocs.title,
-        content: knowledgeDocs.content,
-      })
-      .from(knowledgeDocs)
-      .where(eq(knowledgeDocs.agentId, agentId))
-      // 必须定序,且与 list() 完全一致:(创建时间, id) 升序取前 maxDocs 篇。
-      // created_at 只到秒,同一秒的文档只按时间排序是不确定的,两边会在边界上各取各的
-      .orderBy(asc(knowledgeDocs.createdAt), asc(knowledgeDocs.id))
-      .limit(this.limits.maxDocs);
-
+  async chunksOf(docIds: readonly string[]): Promise<Chunk[]> {
     const out: Chunk[] = [];
-    for (const r of rows) {
+    for (const r of await this.getMany(docIds.slice(0, this.limits.maxDocs))) {
       for (const [i, text] of chunkText(r.content).entries()) {
         out.push({ docId: r.id, docTitle: r.title, index: i, text });
       }
     }
     return out;
   }
+}
+
+type Q = Pick<Db, "execute" | "select" | "insert" | "update">;
+
+function docIdsOf(raw: unknown): string[] {
+  const v = typeof raw === "string" ? JSON.parse(raw) : raw;
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+}
+
+/** 锁住智能体那一行并读出草稿清单;智能体不存在为 null */
+async function lockDraft(q: Pick<Db, "execute">, agentId: string): Promise<string[] | null> {
+  const res = await q.execute(
+    sql`SELECT knowledge FROM agents WHERE id = ${agentId} LIMIT 1 FOR UPDATE`,
+  );
+  const rows = (res as unknown as [{ knowledge: unknown }[]])[0];
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+  return docIdsOf(rows[0]?.knowledge);
+}
+
+async function setDraft(q: Pick<Db, "update">, agentId: string, ids: string[]): Promise<void> {
+  await q
+    .update(schema.agents)
+    .set({ knowledge: ids.length ? ids : null })
+    .where(sql`${schema.agents.id} = ${agentId}`);
+}
+
+/** 一份清单的篇数与合计字数(上限按草稿清单算,不按这个智能体存过的全部文档) */
+async function usageOf(
+  q: Pick<Db, "select">,
+  ids: readonly string[],
+): Promise<{ docs: number; chars: number }> {
+  if (ids.length === 0) return { docs: 0, chars: 0 };
+  const [u] = await q
+    .select({
+      docs: sql<number>`COUNT(*)`,
+      chars: sql<number>`COALESCE(SUM(CHAR_LENGTH(${knowledgeDocs.content})), 0)`,
+    })
+    .from(knowledgeDocs)
+    .where(inArray(knowledgeDocs.id, [...ids]));
+  return { docs: Number(u?.docs ?? 0), chars: Number(u?.chars ?? 0) };
 }

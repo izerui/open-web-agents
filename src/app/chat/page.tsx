@@ -8,10 +8,10 @@ export const dynamic = "force-dynamic";
 export default async function ChatPage({
   searchParams,
 }: { searchParams: Promise<{ session?: string; agent?: string }> }) {
-  const { authService, env, sessions, auth } = getContainer();
+  const { authService, sessions, auth } = getContainer();
 
   // 服务端就把未登录的人挡在对话页之外,避免先渲染再被 API 全线 401
-  if (env.authRequired) {
+  {
     const h = await headers();
     const req = new Request("http://internal/", { headers: { cookie: h.get("cookie") ?? "" } });
     if (!(await authService.currentUser(req))) redirect("/login");

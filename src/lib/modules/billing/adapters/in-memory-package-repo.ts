@@ -11,6 +11,7 @@ import {
   validateOrderRequest,
   validatePackageDefinition,
   versionOf,
+  withExpiry,
 } from "../domain/package";
 import { accountOf, billingKey, textOf } from "../domain/wallet";
 import type {
@@ -92,7 +93,8 @@ export class InMemoryPackageRepo implements PackageRepo {
 
   async getOrder(id: string): Promise<CreditOrder | null> {
     textOf(id, "orderId", 36);
-    return structuredClone(this.orders.get(id) ?? null);
+    const order = this.orders.get(id);
+    return order ? structuredClone(withExpiry(order)) : null;
   }
 
   async listOrders(input: OrderQuery = {}) {
@@ -104,7 +106,8 @@ export class InMemoryPackageRepo implements PackageRepo {
           (query.accountId === undefined || o.accountId === query.accountId) &&
           (!c || o.createdAt < c.createdAt || (o.createdAt === c.createdAt && o.id < c.id)),
       )
-      .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+      .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
+      .map((o) => withExpiry(o));
     return structuredClone(orderPage(rows, query));
   }
 
@@ -123,11 +126,16 @@ export class InMemoryPackageRepo implements PackageRepo {
     }
   }
 
+  async countPendingOrders(): Promise<number> {
+    return [...this.orders.values()].filter((o) => withExpiry(o).status === "pending").length;
+  }
+
   async cancelOrder(id: string, accountId: string): Promise<CreditOrder> {
     textOf(id, "orderId", 36);
     accountOf(accountId);
     return this.inOrder(id, async () => {
-      const cancelled = cancelledOrder(this.orders.get(id) ?? null, accountId);
+      const stored = this.orders.get(id);
+      const cancelled = cancelledOrder(stored ? withExpiry(stored) : null, accountId);
       this.orders.set(id, cancelled);
       return structuredClone(cancelled);
     });
@@ -138,7 +146,8 @@ export class InMemoryPackageRepo implements PackageRepo {
     textOf(actorId, "actorId", 36);
     textOf(reason, "reason", 512);
     return this.inOrder(id, async () => {
-      const order = confirmableOrder(this.orders.get(id) ?? null);
+      const stored = this.orders.get(id);
+      const order = confirmableOrder(stored ? withExpiry(stored) : null);
       if (order.status === "credited") return { order: structuredClone(order), replayed: true };
       const result = await this.billing.credit({
         accountId: order.accountId,

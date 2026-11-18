@@ -1,7 +1,7 @@
 // 审计日志的端到端回归:操作留痕、可见范围、机密不进日志。
 
-import { beforeAll, describe, expect, it } from "vitest";
-import { Client, newUser, passDraftEval, serverUp } from "./client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client, newAdmin, newUser, passDraftEval, serverUp, setListed, shareTo } from "./client";
 
 type AgentRes = { agent?: { id: string } };
 type Audit = {
@@ -20,6 +20,7 @@ describe("审计日志", () => {
   let owner: Client;
   let editor: Client;
   let stranger: Client;
+  let restoreAdmin: () => Promise<void> = async () => {};
   let ownerEmail = "";
   let editorId = "";
   let agentId = "";
@@ -35,7 +36,9 @@ describe("审计日志", () => {
     stranger = await newUser("audit-stranger");
     ownerEmail =
       (await owner.get<{ user?: { email: string } }>("/api/auth")).body.user?.email ?? "";
-    const ed = (await editor.get<{ user?: { id: string; email: string } }>("/api/auth")).body.user;
+    const ed = (await editor.get<{ user?: { id: string } }>("/api/auth")).body.user;
+    const { admin, restore } = await newAdmin("audit-admin");
+    restoreAdmin = restore;
     editorId = ed?.id ?? "";
 
     agentId =
@@ -52,13 +55,15 @@ describe("审计日志", () => {
     });
     await passDraftEval(owner, agentId);
     await owner.post(`/api/agents/${agentId}/versions`, { note: "首版" });
-    await owner.post(`/api/agents/${agentId}/share`, { target: ed?.email, permission: "write" });
-    // 协作者改了所有者的智能体
-    await editor.post("/api/agents", {
+    // 上架后分享给 editor:分享不授予修改权限,他试图改定义 → 404
+    await setListed(admin, agentId, true);
+    await shareTo(owner, agentId, editor);
+    const tampered = await editor.post("/api/agents", {
       id: agentId,
       name: "审计对象",
-      config: { systemPrompt: "协作者改的", model: "sonnet", maxTurns: 7 },
+      config: { systemPrompt: "被分享的人改的", model: "sonnet", maxTurns: 7 },
     });
+    expect(tampered.status).toBe(404);
     const k = await owner.post<{ plaintext?: string; key?: { id: string } }>("/api/keys", {
       name: "审计用",
       agentId,
@@ -76,7 +81,11 @@ describe("审计日志", () => {
     expect(attempt.status).toBe(401);
   });
 
-  it("所有者看得到自己名下资源上的操作,包括协作者的修改与失败的登录", async () => {
+  afterAll(async () => {
+    await restoreAdmin();
+  });
+
+  it("所有者看得到自己名下资源上的操作,包括分享与失败的登录;被分享的人改不了也就没有记录", async () => {
     const items = (await mine(owner)).items ?? [];
     const actions = items.map((e) => e.action);
     for (const a of [
@@ -92,8 +101,9 @@ describe("审计日志", () => {
     ]) {
       expect(actions).toContain(a);
     }
-    const byEditor = items.find((e) => e.action === "agent.update" && e.actor.id === editorId);
-    expect(byEditor?.details?.changed).toEqual(["maxTurns", "systemPrompt"]);
+    expect(items.some((e) => e.actor.id === editorId)).toBe(false);
+    const byOwner = items.find((e) => e.action === "agent.update");
+    expect(byOwner?.details?.changed).toEqual(["systemPrompt"]);
     const failed = items.find((e) => e.action === "auth.login_failed");
     expect(failed?.actor.type).toBe("anonymous");
   });
@@ -122,13 +132,10 @@ describe("审计日志", () => {
     expect(JSON.stringify(after)).not.toContain("retired-audit-secret");
   });
 
-  it("协作者看得到自己做的修改;无关的人看不到任何相关记录", async () => {
+  it("被分享的人与无关的人都看不到该智能体上的任何记录", async () => {
+    // 被分享的人既不是归属人也不是操作者:看不到所有者的发布、分享等操作
     const forEditor = (await mine(editor, `&resourceId=${agentId}`)).items ?? [];
-    expect(forEditor.some((e) => e.action === "agent.update" && e.actor.id === editorId)).toBe(
-      true,
-    );
-    // 协作者看不到所有者自己的发布等操作 —— 他既不是归属人也不是操作者
-    expect(forEditor.some((e) => e.action === "agent.publish")).toBe(false);
+    expect(forEditor).toEqual([]);
     const forStranger = (await mine(stranger, `&resourceId=${agentId}`)).items ?? [];
     expect(forStranger).toEqual([]);
   });

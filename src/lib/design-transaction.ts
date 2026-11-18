@@ -22,6 +22,13 @@ function chargedOn(txDb: Db, charging: RunCharging): ChargedCreate {
       lockAccount: async (accountId) => {
         await store.lockAccount(accountId);
       },
+      sessionLive: async (sessionId) => {
+        const res = await txDb.execute(
+          sql`SELECT status FROM sessions WHERE id = ${sessionId} LOCK IN SHARE MODE`,
+        );
+        const row = (res as unknown as [{ status: string }[]])[0]?.[0];
+        return !!row && row.status !== "deleted";
+      },
       admit: (req) => charging.admit(store, req),
     });
   };
@@ -61,7 +68,6 @@ export function designTransaction(db: Db, charging?: RunCharging): DesignerDeps[
           agents,
           sessions,
           runs,
-          grants: new MysqlGrantRepo(txDb),
           busy: async () => {
             const result = await tx.execute(
               sql`SELECT id FROM runs WHERE session_id = ${id} AND status IN ('pending', 'running') LIMIT 1`,

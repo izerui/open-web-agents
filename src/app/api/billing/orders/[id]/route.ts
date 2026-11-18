@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { auth, packages, audit } = getContainer();
+    const { auth, packages, audit, runCharging } = getContainer();
     const principal = await auth.resolveWeb(req);
     if (principal.type !== "web")
       return Response.json({ error: "集成 Key 无权操作套餐订单" }, { status: 403 });
@@ -38,6 +38,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           },
           req,
         });
+      // 到账后立刻收回之前运行的欠款(能扣多少扣多少),不让用户等清扫才能继续用。失败不影响到账,清扫兜底
+      await runCharging.collectDebts(result.order.accountId).catch(() => {});
       return Response.json({ ...result, paymentMode: "manual" });
     }
     if (body?.action === "admin_cancel") {

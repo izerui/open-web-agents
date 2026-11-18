@@ -9,6 +9,7 @@ import { nextRunState } from "@/lib/modules/run/domain/state-machine";
 import {
   type CancelSignal,
   type CostOutbox,
+  QUEUE_TIMEOUT,
   type RunRepo,
   WORKER_LOST,
 } from "@/lib/modules/run/ports";
@@ -33,6 +34,11 @@ export interface WorkerOptions {
    * worker 被永久占住,任务也永远不落终态)。
    */
   maxDurationMs?: number;
+  /**
+   * 排队上限:创建后这么久还没开始执行就判失败(queue_timeout),释放冻结的积分并通知等待方。
+   * 没有它,worker 没起来或积压时运行会永远停在排队中,冻结的积分也一直占着
+   */
+  queueTimeoutMs?: number;
   /** 花费写库失败时立即重试的次数(含第一次);仍失败就交给回收循环重试 */
   costRetries?: number;
   /** 立即重试的基础间隔(第 n 次等 n 倍) */
@@ -63,6 +69,8 @@ const DEFAULTS = {
   reclaimMs: 30_000,
   /** 30 分钟:够跑长任务,又不至于让卡死的运行永久占用 worker。 */
   maxDurationMs: 30 * 60_000,
+  /** 30 分钟:正常排队以秒计,等这么久说明没有 worker 在干活 */
+  queueTimeoutMs: 30 * 60_000,
   concurrency: 4,
   costRetries: 3,
   costRetryMs: 200,
@@ -184,6 +192,7 @@ export class RunWorker {
       costRetries: options.costRetries ?? DEFAULTS.costRetries,
       costRetryMs: options.costRetryMs ?? DEFAULTS.costRetryMs,
       maxDurationMs: options.maxDurationMs ?? DEFAULTS.maxDurationMs,
+      queueTimeoutMs: options.queueTimeoutMs ?? DEFAULTS.queueTimeoutMs,
       concurrency: Math.max(1, Math.floor(options.concurrency ?? DEFAULTS.concurrency)),
       now: options.now ?? (() => Date.now()),
     };
@@ -496,9 +505,35 @@ export class RunWorker {
         },
       });
     }
+    await this.expireQueued().catch(() => 0);
     await this.flushPendingCosts().catch(() => {});
     await this.hooks.sweepCharges?.().catch(() => {});
     return reclaimed.length;
+  }
+
+  /**
+   * 排队超时:创建后超过 queueTimeoutMs 还没开始执行的判失败。没调用过模型,冻结的积分
+   * 立即按 0 结清释放;发终态通知,SSE、阻塞请求、invoke 轮询与 webhook 都能收尾。
+   * worker 循环的回收里会调它;web 进程不内嵌 worker 时由组装根定时调(见 container)。
+   */
+  async expireQueued(): Promise<number> {
+    const expired = await this.repo.expireQueued(this.opts.now() - this.opts.queueTimeoutMs);
+    for (const r of expired) {
+      await this.hooks.settleCharge?.(r.id, { final: true })?.catch(() => {});
+      await this.notifyFinalized({
+        runId: r.id,
+        sessionId: r.sessionId,
+        state: "failed",
+        result: {
+          status: "failed",
+          error: {
+            kind: QUEUE_TIMEOUT,
+            message: "排队太久一直没开始执行(可能没有 worker 在运行),已判为失败,没有扣费",
+          },
+        },
+      });
+    }
+    return expired.length;
   }
 
   /** 起后台轮询循环(concurrency 个槽位)。调用 stop() 优雅退出。 */

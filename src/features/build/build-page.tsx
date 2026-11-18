@@ -748,7 +748,12 @@ export function BuildPage({
         catalog={catalog}
         stdio={list.stdio}
         knowledge={meta.meta.knowledge}
-        onKnowledgeChanged={() => void meta.loadKnowledge()}
+        onKnowledgeChanged={() => {
+          // 资料也是草稿的一部分:改了要刷新「草稿有修改」与评测是否还对得上草稿
+          void meta.loadKnowledge();
+          void meta.loadVersions();
+          void list.reload();
+        }}
         fresh={fresh}
         onEdited={(k) =>
           setFresh((s) => {
@@ -821,6 +826,7 @@ export function BuildPage({
             saving={draft.auto.phase === "saving" || draft.auto.phase === "pending"}
             canManage={canManageWebhook}
             listed={agent?.marketListed === true}
+            marketVersion={agent?.marketVersion ?? null}
             beforePublish={draft.flush}
             onPublished={(v) => {
               void list.reload();

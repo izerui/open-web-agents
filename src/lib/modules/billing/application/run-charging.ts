@@ -99,6 +99,11 @@ export class RunCharging {
       ? ((await this.deps.reserveTargetOf(binding.main.capabilityId)) ?? DEFAULT_RESERVE_MICRO)
       : 0n;
     const wallet = await store.lockAccount(req.accountId);
+    // 还欠着之前运行的费用:先结清再发起新的。否则欠着钱的账户可以一直用下去,欠款永远收不回来
+    // (充值或发放积分到账后会立刻补扣,见 collectDebts)
+    if (binding && (await store.owingRuns(req.accountId)).length > 0) {
+      throw new ChargeRejected("outstanding_debt");
+    }
     const decision: HoldDecision = binding
       ? await this.decide(store, {
           accountId: req.accountId,
@@ -353,15 +358,20 @@ export class RunCharging {
       // 倒推出来的"实扣"与钱包不一致,下一次补扣又以错误的基准算差额,就会多扣用户的钱
       let paid = 0n;
       let refunded = BigInt(c.refundedMicro ?? "0");
+      // 补扣:余额有多少先扣多少,扣不到的才记为欠额(充值后再补)。
+      // 曾经是全扣或不扣:要补 150、余额 100 时一分不扣,150 全记成欠款
       const charge = async (id: string, amount: bigint) => {
         if (amount <= 0n) return;
+        const wallet = await store.lockAccount(c.accountId);
+        const available = BigInt(wallet.availableMicroCredits);
+        const take = available < amount ? available : amount;
+        if (take <= 0n) return;
         try {
-          await store.lockAccount(c.accountId);
-          await store.reserveWallet(c.accountId, id, amount);
-          await store.settleWallet(c.accountId, id, amount);
-          paid += amount;
+          await store.reserveWallet(c.accountId, id, take);
+          await store.settleWallet(c.accountId, id, take);
+          paid += take;
         } catch (err) {
-          // 余额不够:这次没扣成,差额记为欠额,下次结算再试
+          // 并发下余额又被别处用掉:这次没扣成,差额记为欠额,下次结算再试
           if (!(err instanceof BillingError) || err.code !== "insufficient_balance") throw err;
         }
       };
@@ -410,6 +420,16 @@ export class RunCharging {
     });
     if (result !== "pending") this.live.delete(runId);
     return result;
+  }
+
+  /**
+   * 收回欠款:账户充值或发放积分到账后立刻调用,按先后逐笔补扣(每笔走 settle,能扣多少扣多少),
+   * 不用等清扫。返回补扣后还欠着的运行数。失败不影响到账本身,清扫会兜底。
+   */
+  async collectDebts(accountId: string): Promise<number> {
+    const owing = await this.deps.transaction((store) => store.owingRuns(accountId));
+    for (const { runId } of owing) await this.settle(runId);
+    return (await this.deps.transaction((store) => store.owingRuns(accountId))).length;
   }
 
   /** 清扫:运行已结束但计费还开着的(取消、回收孤儿等不经 worker 的路径,或结算时出错)逐个补结算 */

@@ -616,8 +616,8 @@ describe("补结算以真实已扣为基准(费用先往下、再往上修正)",
 });
 
 describe("欠款补扣", () => {
-  it("实际费用超过冻结额 → 余额不足留下欠额 → 充值 → 补结算只补一次 → 重复执行不再扣", async () => {
-    // 单次冻结 30,余额 50:实际 57.75,冻结扣 30,超出的 27.75 余额只剩 20 补不上
+  it("超过冻结额 → 余额能补多少补多少,剩下的记欠 → 欠着不能发起新运行 → 充值后立刻补齐 → 重复执行不再扣", async () => {
+    // 单次冻结 30,余额 50:实际 57.75,冻结扣 30,超出的 27.75 先用剩下的 20 补上,欠 7.75
     const { world, charging, admit, finish } = setup(30n * C);
     world.credit("u1", 50n * C);
     await admit("r1");
@@ -626,20 +626,24 @@ describe("欠款补扣", () => {
     expect(world.charge("r1")).toMatchObject({
       state: "provisional",
       incomplete: true,
-      chargedMicro: (30n * C).toString(),
-      owedMicro: "27750000",
+      chargedMicro: (50n * C).toString(),
+      owedMicro: "7750000",
     });
-    expect(world.deducted("u1")).toBe(30n * C);
-    expect(world.balance("u1")).toEqual({ available: 20n * C, reserved: 0n });
+    expect(world.deducted("u1")).toBe(50n * C);
+    expect(world.balance("u1")).toEqual({ available: 0n, reserved: 0n });
 
-    // 余额还不够:清扫不捞它,重复结算也补不上、不重复记欠
+    // 余额为 0:清扫不捞它,重复结算也扣不到、不重复记欠
     expect(await charging.sweep()).toBe(0);
     await charging.settle("r1", { final: true });
-    expect(world.charge("r1")).toMatchObject({ owedMicro: "27750000", chargedMicro: "30000000" });
+    expect(world.charge("r1")).toMatchObject({ owedMicro: "7750000", chargedMicro: "50000000" });
 
-    // 充值后清扫补扣
+    // 欠着钱:不能发起新运行
+    await expect(admit("r2")).rejects.toMatchObject({ code: "outstanding_debt" });
+    expect(world.charge("r2")).toBeNull();
+
+    // 充值到账后立刻收回欠款,不用等清扫
     world.credit("u1", 100n * C);
-    expect(await charging.sweep()).toBe(1);
+    expect(await charging.collectDebts("u1")).toBe(0);
     expect(world.charge("r1")).toMatchObject({
       state: "settled",
       incomplete: false,
@@ -648,12 +652,31 @@ describe("欠款补扣", () => {
     });
     expect(world.deducted("u1")).toBe(57_750_000n);
     expect(world.balance("u1")).toEqual({ available: 150n * C - 57_750_000n, reserved: 0n });
+    // 结清后又能发起
+    await expect(admit("r3")).resolves.toBeTruthy();
 
     // 重复执行:不再扣
-    expect(await charging.sweep()).toBe(0);
+    expect(await charging.collectDebts("u1")).toBe(0);
     expect(await charging.settle("r1", { final: true })).toBe("none");
     expect(world.deducted("u1")).toBe(57_750_000n);
-    expect(world.balance("u1").available).toBe(150n * C - 57_750_000n);
+  });
+
+  it("充值后余额仍不够还清:先收一部分,剩下的继续欠着,仍不能发起", async () => {
+    const { world, charging, admit, finish } = setup(30n * C);
+    world.credit("u1", 30n * C);
+    await admit("r1");
+    finish("r1");
+    await charging.settle("r1", { final: true });
+    expect(world.charge("r1")).toMatchObject({ chargedMicro: "30000000", owedMicro: "27750000" });
+    world.credit("u1", 10n * C);
+    expect(await charging.collectDebts("u1")).toBe(1);
+    expect(world.charge("r1")).toMatchObject({ chargedMicro: "40000000", owedMicro: "17750000" });
+    expect(world.balance("u1").available).toBe(0n);
+    await expect(admit("r2")).rejects.toMatchObject({ code: "outstanding_debt" });
+    // 清扫兜底:又有了余额也会去收
+    world.credit("u1", 100n * C);
+    expect(await charging.sweep()).toBe(1);
+    expect(world.charge("r1")).toMatchObject({ chargedMicro: "57750000", owedMicro: null });
   });
 });
 
@@ -678,14 +701,16 @@ describe("月度上限计入已确认的欠额", () => {
       await admit("r1", { apiKeyId });
       finish("r1");
       await charging.settle("r1", { final: true });
-      expect(world.charge("r1")).toMatchObject({ chargedMicro: "30000000", owedMicro: "27750000" });
-      expect(await used()).toBe(57_750_000n); // 实扣 30 + 欠 27.75,不是只算 30
+      // 余额剩 20 先补上,欠 7.75
+      expect(world.charge("r1")).toMatchObject({ chargedMicro: "50000000", owedMicro: "7750000" });
+      expect(await used()).toBe(57_750_000n); // 实扣 50 + 欠 7.75,不是只算实扣
 
-      await expect(admit("r2", { apiKeyId })).rejects.toMatchObject({ code });
+      // 欠着钱先被欠款拦下
+      await expect(admit("r2", { apiKeyId })).rejects.toMatchObject({ code: "outstanding_debt" });
       expect(world.charge("r2")).toBeNull();
-      expect(world.balance("u1")).toEqual({ available: 20n * C, reserved: 0n });
+      expect(world.balance("u1")).toEqual({ available: 0n, reserved: 0n });
 
-      // 充值补扣:欠额转实扣,月度已用不变
+      // 充值补扣:欠额转实扣,月度已用不变;欠款结清后仍被月度上限拦住
       world.credit("u1", 100n * C);
       await charging.sweep();
       expect(world.charge("r1")).toMatchObject({ chargedMicro: "57750000", owedMicro: null });

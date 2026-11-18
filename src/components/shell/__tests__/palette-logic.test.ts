@@ -19,12 +19,11 @@ describe("⌘K 智能体右侧的发布状态", () => {
     expect(agentStatusText({})).toBe("草稿");
   });
 
-  it("内置的写「内置」,别人分享来的写「分享」(公开的写「公开」),不一律叫草稿", () => {
+  it("内置的写「内置」,分享给我的写「分享」,别人的写「其他账号」,不一律叫草稿", () => {
     expect(agentStatusText({ id: "default", isOwner: true, publishedVersion: null })).toBe("内置");
     expect(agentStatusText({ id: "agent-architect", publishedVersion: 2 })).toBe("内置");
-    expect(agentStatusText({ id: "x", isOwner: false, publishedVersion: null })).toBe("分享");
-    expect(agentStatusText({ id: "x", isOwner: false, publishedVersion: 4 })).toBe("分享");
-    expect(agentStatusText({ id: "x", isOwner: false, isPublic: true })).toBe("公开");
+    expect(agentStatusText({ id: "x", sharedWithMe: true, publishedVersion: 4 })).toBe("分享");
+    expect(agentStatusText({ id: "x", isOwner: false, publishedVersion: null })).toBe("其他账号");
     // 自己的照旧
     expect(agentStatusText({ id: "x", isOwner: true, publishedVersion: null })).toBe("草稿");
   });

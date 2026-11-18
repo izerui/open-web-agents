@@ -6,11 +6,11 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const { market, principal, subject, grants } = await marketContext(req);
+    const { market, principal, subject } = await marketContext(req);
     const params = new URL(req.url).searchParams;
     const search = params.get("q") ?? "";
     if (search.length > 200) return Response.json({ error: "搜索词过长" }, { status: 400 });
-    const items = await market.list(principal, subject, await grants.listForType("agent"), {
+    const items = await market.list(principal, subject, {
       search,
       category: params.get("category") || undefined,
       manage: params.get("manage") === "true",

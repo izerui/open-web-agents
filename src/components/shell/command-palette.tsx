@@ -25,9 +25,10 @@ type AgentLite = {
   icon?: string | null;
   publishedVersion?: number | null;
   hasUnpublishedChanges?: boolean;
-  /** false = 别人分享来的(或公开的) */
+  /** false = 不是自己的(分享给我的、管理员看到的别人的) */
   isOwner?: boolean;
-  isPublic?: boolean;
+  /** 上架的智能体被直接分享给了我 */
+  sharedWithMe?: boolean;
   /** false = 只有市场使用权,不是「我的」智能体 */
   canRead?: boolean;
 };
@@ -60,7 +61,16 @@ export function CommandPalette({
     setQuery("");
     let alive = true;
     void fetchJson<{ agents?: AgentLite[] }>("/api/agents")
-      .then((d) => alive && setAgents((d.agents ?? []).filter((a) => a.canRead !== false)))
+      // 与工作室同一口径:能改的、内置的、分享给我的;市场上别人的不列
+      .then(
+        (d) =>
+          alive &&
+          setAgents(
+            (d.agents ?? []).filter(
+              (a) => a.canRead !== false || a.sharedWithMe === true || a.id === "default",
+            ),
+          ),
+      )
       .catch(() => alive && setAgents([]));
     void fetchJson<{ sessions?: SessionLite[] }>("/api/sessions")
       .then((d) => alive && setSessions((d.sessions ?? []).slice(0, 8)))

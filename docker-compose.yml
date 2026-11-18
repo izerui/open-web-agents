@@ -45,7 +45,6 @@ services:
       # 生产必须显式设置,否则会话可被伪造、用户密钥可被解密
       OWA_SESSION_SECRET: ${OWA_SESSION_SECRET:?必须设置}
       OWA_SECRET_KEY: ${OWA_SECRET_KEY:?必须设置}
-      OWA_AUTH_REQUIRED: "1"
       # Linux 下 SDK 内核沙箱走 bubblewrap,工作正常(macOS 的 seatbelt 有缺陷,本地需关)
       # 注:worker 容器还需 security_opt 放开 seccomp,否则 bubblewrap 起不来(见下方)
       OWA_SANDBOX: "1"

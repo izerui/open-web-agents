@@ -104,6 +104,72 @@ describe("ListingRequests:申请与审核的规则", () => {
     });
   });
 
+  it("已上架后发了新版:可以提交更新审核;通过的是申请里的那一版,之后再发的不算", async () => {
+    const first = await service.submit(...OWNER, await agent(), { category: "research" });
+    await service.decide(ADMIN[0], first.id, { action: "approve" });
+    expect(await agent()).toMatchObject({ marketListed: true, marketVersion: 1 });
+
+    const publish = async (name: string) => {
+      await container.agents.upsert({ ...(await agent()), name });
+      await container.releases.publish(await agent(), "owner");
+    };
+    await publish("v2");
+    // 发新版不改市场版本
+    expect((await agent()).marketVersion).toBe(1);
+    const update = await service.submit(...OWNER, await agent(), {});
+    expect(update).toMatchObject({ version: 2, status: "pending" });
+
+    // 审核期间作者又发了 v3:通过的仍是 v2,类别沿用市场上的
+    await publish("v3");
+    const decided = await service.decide(ADMIN[0], update.id, { action: "approve" });
+    expect(decided).toMatchObject({ status: "approved", category: "research", version: 2 });
+    expect(await agent()).toMatchObject({
+      marketVersion: 2,
+      marketCategory: "research",
+      publishedVersion: 3,
+    });
+
+    // 驳回更新审核:市场版本不动
+    const third = await service.submit(...OWNER, await agent(), {});
+    await service.decide(ADMIN[0], third.id, { action: "reject", reason: "效果变差" });
+    expect((await agent()).marketVersion).toBe(2);
+  });
+
+  it("MCP 里写死了密钥:不能申请上架(上架后所有使用者会共用它),改成变量后可以", async () => {
+    const a = await agent();
+    const leaky = {
+      ...a,
+      config: {
+        ...a.config,
+        mcpServers: [
+          { name: "gh", type: "stdio" as const, command: "npx", env: { GITHUB_TOKEN: "ghp_x" } },
+        ],
+      },
+    };
+    await container.agents.upsert(leaky);
+    await container.releases.publish((await agent()) as typeof a, "owner");
+    await expect(service.submit(...OWNER, await agent(), {})).rejects.toMatchObject({
+      status: 409,
+      code: "hardcoded_secrets",
+      message: expect.stringContaining("MCP「gh」的环境变量 GITHUB_TOKEN"),
+    });
+    // 改成每人自己填的变量,重新发布后就能申请
+    await container.agents.upsert({
+      ...leaky,
+      config: {
+        ...leaky.config,
+        mcpServers: [
+          { name: "gh", type: "stdio" as const, command: "npx", env: { GITHUB_TOKEN: "{{GH}}" } },
+        ],
+        variables: [{ name: "GH", required: true, secret: true }],
+      },
+    });
+    await container.releases.publish((await agent()) as typeof a, "owner");
+    await expect(service.submit(...OWNER, await agent(), {})).resolves.toMatchObject({
+      status: "pending",
+    });
+  });
+
   it("说明必须是不超过 500 字的字符串", async () => {
     await expect(service.submit(...OWNER, await agent(), { note: 3 })).rejects.toMatchObject({
       status: 400,

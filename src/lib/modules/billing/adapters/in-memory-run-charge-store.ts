@@ -218,7 +218,8 @@ class Store implements RunChargeStore {
         }
         if (c.state === "provisional") {
           const owed = BigInt(c.owedMicro ?? "0");
-          if (owed > 0n && (this.w.wallets.get(c.accountId)?.available ?? 0n) >= owed) return true;
+          // 欠着、且余额里还有钱:能补多少补多少
+          if (owed > 0n && (this.w.wallets.get(c.accountId)?.available ?? 0n) > 0n) return true;
           const digest = run ? runDigest(run) : null;
           return digest !== null && digest !== c.settledCostDigest;
         }
@@ -226,6 +227,13 @@ class Store implements RunChargeStore {
       })
       .slice(0, limit)
       .map((c) => c.runId);
+  }
+
+  async owingRuns(accountId: string) {
+    return [...this.w.charges.values()]
+      .filter((c) => c.accountId === accountId && BigInt(c.owedMicro ?? "0") > 0n)
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .map((c) => ({ runId: c.runId, owedMicro: BigInt(c.owedMicro ?? "0") }));
   }
 }
 

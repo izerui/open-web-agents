@@ -1,0 +1,1 @@
+ALTER TABLE `agents` ADD `market_version` int;

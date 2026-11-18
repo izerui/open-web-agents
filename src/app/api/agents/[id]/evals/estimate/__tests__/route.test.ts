@@ -93,9 +93,9 @@ describe("GET /api/agents/[id]/evals/estimate", () => {
     });
   });
 
-  it("只有读权限:403;智能体不存在:404", async () => {
+  it("不是所有者(被分享了也一样):404,不确认它存在;智能体不存在:404", async () => {
     state.writer = false;
-    expect((await get()).status).toBe(403);
+    expect((await get()).status).toBe(404);
     expect((await get("missing")).status).toBe(404);
     expect(state.sampleCalls).toHaveLength(0);
   });

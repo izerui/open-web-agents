@@ -21,8 +21,17 @@ let auditRepo = new FlakyAuditRepo();
 const audit = () => new AuditLog({ repo: auditRepo });
 /** 实际落库的审计(按去重键只记一条) */
 const audited = async () => (await auditRepo.list({ limit: 200 })).items;
+const collected = vi.hoisted(() => [] as string[]);
+
 vi.mock("@/lib/container", () => ({
   getContainer: () => ({
+    // 到账后收回欠款(这里只记下调用,补扣本身由 RunCharging 的测试覆盖)
+    runCharging: {
+      collectDebts: async (accountId: string) => {
+        collected.push(accountId);
+        return 0;
+      },
+    },
     billing,
     runCharges: {
       monthUsageByAccount: async () => new Map(),
@@ -114,6 +123,8 @@ describe("billing HTTP permissions and idempotency", () => {
     expect((await credit("13")).status).toBe(409);
     expect((await billing.balance("bob")).availableMicroCredits).toBe("12000001");
     expect(await audited()).toHaveLength(1);
+    // 到账后立刻去收回 bob 之前运行的欠款
+    expect(collected).toContain("bob");
     expect((await GET(new Request("http://test/api/billing?accountId=bob"))).status).toBe(200);
   });
   it("first credit lands but its audit fails: replaying the same request fills the audit once", async () => {

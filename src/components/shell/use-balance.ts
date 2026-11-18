@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 export type Balance =
   | { status: "loading" }
-  /** 读不到积分账户:本地模式的匿名管理员没有账号(接口回「账号不存在」),或接口出错 */
+  /** 读不到积分账户:账号不存在,或接口出错 */
   | { status: "none" }
   | {
       status: "ok";

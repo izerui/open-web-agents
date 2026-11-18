@@ -23,7 +23,7 @@ export async function openAgent(
   id: string,
   level: "read" | "write",
 ): Promise<AgentAccess> {
-  const { auth, agents, grants } = getContainer();
+  const { auth, agents } = getContainer();
   let principal: Principal;
   let subject: Subject;
   try {
@@ -37,9 +37,7 @@ export async function openAgent(
   }
 
   const agent = await agents.get(id);
-  const access = agent
-    ? agentAccessLevel(principal, agent, subject, await grants.listForResource("agent", id))
-    : "none";
+  const access = agent ? agentAccessLevel(principal, agent, subject) : "none";
   if (!agent || access === "none") {
     return { ok: false, res: apiError(404, "not_found", "agent not found") };
   }

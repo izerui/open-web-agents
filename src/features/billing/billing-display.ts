@@ -113,7 +113,7 @@ export function sortByCredits<T extends { id: string; creditsMicro: string }>(li
 /** 管理端订单页签的统计卡:待处理数,以及本月(本地时区)确认的订单发放的积分和按币种的收款 */
 export function orderStats(
   orders: {
-    status: "pending" | "credited" | "cancelled";
+    status: "pending" | "credited" | "cancelled" | "expired";
     creditsMicro: string;
     priceMinor: string;
     currency: "CNY" | "USD";

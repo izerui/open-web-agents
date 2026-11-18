@@ -10,8 +10,8 @@ import {
   canAdministerPlatform,
   canInvokeAgent,
   canManageAgents,
+  invokeVia,
 } from "@/lib/modules/access/domain/principal";
-import type { GrantRepo } from "@/lib/modules/access/ports";
 import type { AgentRepo } from "@/lib/modules/agent/ports";
 import {
   extractApiKey,
@@ -23,20 +23,11 @@ import type { ApiKeyRepo } from "@/lib/modules/identity/ports";
 import type { SessionRepo } from "@/lib/modules/session/ports";
 import { BrandedError } from "@/lib/shared";
 
-/**
- * 关闭登录时(OWA_AUTH_REQUIRED=0,仅本地开发)使用的固定主体。
- * 开启登录后一切 web 请求都必须解析出真实用户。
- */
-export const WEB_USER_ID = "local-user";
-
 export interface AuthDeps {
   apiKeys: ApiKeyRepo;
   sessions: SessionRepo;
-  /** 智能体定义与其授权 —— 判定「能否运行某智能体」要读它们。 */
+  /** 智能体定义 —— 判定「能否运行某智能体」要读它(归属、是否上架)。 */
   agents: AgentRepo;
-  grants: GrantRepo;
-  /** 是否要求网页侧登录。生产必须为 true。 */
-  authRequired: boolean;
 
   /** 从 cookie 解析当前登录用户。 */
   currentUser(req: Request): Promise<{ id: string; role?: "admin" | "user" } | null>;
@@ -102,12 +93,10 @@ export class Authorizer {
     const plain = extractApiKey(req.headers);
     if (plain) return this.requireApiKey(req);
 
+    // 一律要求登录:曾经有个关闭登录的本地模式(固定的匿名管理员),它不是真实账号,
+    // 积分、分享、市场这些按账号运转的功能在它身上都不成立,已去掉
     const user = await this.deps.currentUser(req);
     if (user) return { type: "web", userId: user.id, role: user.role };
-
-    // 只有显式关闭登录(本地开发)时才允许匿名
-    // 关闭登录的本地开发模式:视为 admin,便于访问历史数据
-    if (!this.deps.authRequired) return { type: "web", userId: WEB_USER_ID, role: "admin" };
     throw new Unauthorized("login required");
   }
 
@@ -144,15 +133,7 @@ export class Authorizer {
         throw new Forbidden("no access to design session");
       if (s.designTargetAgentId) {
         const target = await this.deps.agents.get(s.designTargetAgentId);
-        if (
-          !target ||
-          agentAccessLevel(
-            p,
-            target,
-            await this.subjectOf(p),
-            await this.deps.grants.listForResource("agent", target.id),
-          ) !== "write"
-        ) {
+        if (!target || agentAccessLevel(p, target, await this.subjectOf(p)) !== "write") {
           throw new Forbidden("no edit permission on design target");
         }
       }
@@ -174,13 +155,14 @@ export class Authorizer {
    * 必须是 async —— 判定需要读智能体归属与授权表。曾经这里是同步的纯 key 绑定检查,
    * 看起来"有授权",实际上任何登录用户知道 id 就能跑别人的私有智能体。
    */
-  async assertCanInvoke(p: Principal, agentId: string): Promise<void> {
+  /** 返回凭什么能调用:market = 只凭市场使用权,只能跑审核通过的市场版本 */
+  async assertCanInvoke(p: Principal, agentId: string): Promise<"access" | "market"> {
     const a = await this.deps.agents.get(agentId);
     // 不区分「不存在」与「无权」,避免把 id 存在性当成预言机泄漏出去
     if (!a) throw new Forbidden("no access to this agent");
     const subject = await this.subjectOf(p);
-    const grants = await this.deps.grants.listForResource("agent", agentId);
-    this.assert(canInvokeAgent(p, a, subject, grants));
+    this.assert(canInvokeAgent(p, a, subject));
+    return invokeVia(p, a, subject) as "access" | "market";
   }
 
   assertCanManageAgents(p: Principal): void {

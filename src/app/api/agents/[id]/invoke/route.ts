@@ -29,14 +29,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
    * 拦它只会让调用方拿不回已经受理、甚至已经扣过费的任务。
    */
   let principal: Awaited<ReturnType<typeof auth.requireApiKey>>;
+  let via: "access" | "market";
   try {
     principal = await auth.requireApiKey(req);
-    await auth.assertCanInvoke(principal, agentId);
+    via = await auth.assertCanInvoke(principal, agentId);
   } catch (err) {
     const res = authErrorResponse(err);
     if (res) return res;
     throw err;
   }
   // 之后的关卡(请求形状、幂等重放、限流、版本、契约、入队)见共享的受理核心
-  return acceptInvoke(req, agentId, principal, "invoke");
+  return acceptInvoke(req, agentId, principal, "invoke", via);
 }

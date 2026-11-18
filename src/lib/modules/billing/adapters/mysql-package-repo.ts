@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Db } from "@/lib/db/client";
 import { creditOrders, creditPackageVersions, creditPackages } from "@/lib/db/schema";
-import { and, desc, eq, lt, ne, or } from "drizzle-orm";
+import { and, desc, eq, gte, lt, ne, or, sql } from "drizzle-orm";
 import {
+  ORDER_TTL_MS,
   cancelledOrder,
   confirmableOrder,
   nextPackage,
@@ -14,6 +15,7 @@ import {
   validateOrderRequest,
   validatePackageDefinition,
   versionOf,
+  withExpiry,
 } from "../domain/package";
 import { accountOf, billingKey, textOf } from "../domain/wallet";
 import type {
@@ -38,7 +40,7 @@ function packageOf(row: typeof creditPackages.$inferSelect): CreditPackage {
 }
 
 function orderOf(row: typeof creditOrders.$inferSelect): CreditOrder {
-  return {
+  return withExpiry({
     id: row.id,
     accountId: row.accountId,
     packageId: row.packageId,
@@ -53,7 +55,7 @@ function orderOf(row: typeof creditOrders.$inferSelect): CreditOrder {
     ...(row.creditedBy !== null ? { creditedBy: row.creditedBy } : {}),
     ...(row.ledgerId !== null ? { ledgerId: row.ledgerId } : {}),
     ...(row.confirmationReason !== null ? { confirmationReason: row.confirmationReason } : {}),
-  };
+  });
 }
 
 function duplicate(error: unknown) {
@@ -228,6 +230,19 @@ export class MysqlPackageRepo implements PackageRepo {
       .orderBy(desc(creditOrders.createdAt), desc(creditOrders.id))
       .limit(query.limit + 1);
     return orderPage(rows.map(orderOf), query);
+  }
+
+  async countPendingOrders(): Promise<number> {
+    const [row] = await this.db
+      .select({ n: sql<number>`COUNT(*)` })
+      .from(creditOrders)
+      .where(
+        and(
+          eq(creditOrders.status, "pending"),
+          gte(creditOrders.createdAt, Date.now() - ORDER_TTL_MS),
+        ),
+      );
+    return Number(row?.n ?? 0);
   }
 
   async cancelOrder(id: string, accountId: string): Promise<CreditOrder> {

@@ -87,10 +87,6 @@ if (!url) {
       name: "Source Agent",
       config: minConfig,
     });
-    const agent = await agentRepo.get(sourceId);
-    if (!agent) throw new Error("source agent not created");
-    await releases.publish(agent, "author");
-    await agentRepo.setMarketListing(sourceId, { listed: true, category: "general" });
     await knowledgeRepo.create({
       id: randomUUID().slice(0, 24),
       agentId: sourceId,
@@ -103,6 +99,11 @@ if (!url) {
       title: "Lesson 2",
       content: "Second lesson content",
     });
+    // 资料随配置冻结进版本:先传资料再发布、上架
+    const agent = await agentRepo.get(sourceId);
+    if (!agent) throw new Error("source agent not created");
+    await releases.publish(agent, "author");
+    await agentRepo.setMarketListing(sourceId, { listed: true, category: "general" });
     return sourceId;
   }
 
@@ -130,8 +131,28 @@ if (!url) {
       const cloned = await agentRepo.get(body.agent.id);
       expect(cloned).not.toBeNull();
       expect(cloned?.ownerId).toBe("cloner");
-      const docs = (await knowledgeRepo.list(body.agent.id)).docs;
+      const docs = (await knowledgeRepo.list(cloned?.config.knowledge ?? [])).docs;
       expect(docs).toHaveLength(2);
+      expect(docs.map((d) => d.title).sort()).toEqual(["Lesson 1", "Lesson 2"]);
+    });
+
+    it("copies the market version's documents, not later unreviewed draft edits", async () => {
+      const sourceId = await setupSource();
+      // 上架后作者往草稿里加了一篇、删了一篇(没发布、没审核)
+      const draft = (await agentRepo.get(sourceId))?.config.knowledge ?? [];
+      await knowledgeRepo.remove(sourceId, draft[0] as string);
+      await knowledgeRepo.create({
+        id: randomUUID().slice(0, 24),
+        agentId: sourceId,
+        title: "Unreviewed",
+        content: "not reviewed yet",
+      });
+      const res = await callClone(sourceId);
+      expect(res.status).toBe(201);
+      const body = (await res.json()) as { agent: { id: string } };
+      trackId(body.agent.id);
+      const cloned = await agentRepo.get(body.agent.id);
+      const docs = (await knowledgeRepo.list(cloned?.config.knowledge ?? [])).docs;
       expect(docs.map((d) => d.title).sort()).toEqual(["Lesson 1", "Lesson 2"]);
     });
 
@@ -188,7 +209,7 @@ if (!url) {
       // Source is untouched
       const source = await agentRepo.get(sourceId);
       expect(source).not.toBeNull();
-      expect((await knowledgeRepo.list(sourceId)).docs).toHaveLength(2);
+      expect((await knowledgeRepo.list(source?.config.knowledge ?? [])).docs).toHaveLength(2);
     });
   });
 }

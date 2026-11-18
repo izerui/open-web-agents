@@ -286,16 +286,17 @@ export function railStatus(a: {
   canWrite?: boolean;
   publishedVersion?: number | null;
   hasUnpublishedChanges?: boolean;
-  isPublic?: boolean;
+  sharedWithMe?: boolean;
   ownerName?: string | null;
 }): Badge {
   const builtin = a.id === "default" || a.id === "agent-architect";
-  // 只读者看不到草稿,「草稿，未发布」对他没有意义
-  if (builtin && a.canWrite === false) return { text: "内置，只读", tone: "" };
+  // 只能使用的看不到草稿,「草稿，未发布」对他没有意义
+  if (builtin && a.canWrite === false) return { text: "内置，只能使用", tone: "" };
   if (!builtin && !a.isOwner) {
-    const by = a.ownerName ? `${a.ownerName} 分享` : "分享给我";
-    if (a.canWrite === false) return { text: a.isPublic ? "公开，只读" : `${by}，只读`, tone: "" };
-    return { text: `${by}，可编辑`, tone: "" };
+    if (a.canWrite === false)
+      return { text: a.sharedWithMe ? "分享给我，只能使用" : "市场，只能使用", tone: "" };
+    // 能改却不是所有者:只有平台管理员
+    return { text: a.ownerName ? `${a.ownerName} 的，管理员可改` : "管理员可改", tone: "" };
   }
   const v = a.publishedVersion;
   const prefix = builtin ? "内置，" : "";
@@ -351,7 +352,8 @@ export function canCloneAgent(a: {
 
 type OwnerInfo = {
   id: string;
-  isPublic?: boolean;
+  /** 上架的智能体被直接分享给了我 */
+  sharedWithMe?: boolean;
   ownerName?: string | null;
   /** 只能使用(市场条目)时为 false */
   canRead?: boolean;
@@ -369,15 +371,12 @@ export function fromMarket(a: OwnerInfo): boolean {
 }
 const marketAuthor = (a: OwnerInfo) => a.author || a.ownerName || null;
 
-/** 只读的智能体是怎么到你这里的;有分享人(所有者邮箱前缀)时写明是谁 */
+/** 只能使用的智能体是怎么到你这里的:内置、市场上架的(分享给我的写明) */
 export function shareModeText(a: OwnerInfo): string {
   if (isBuiltinId(a.id)) return "平台内置";
-  if (fromMarket(a)) {
-    const by = marketAuthor(a);
-    return by ? `市场智能体 · ${by} 发布` : "市场智能体";
-  }
-  const by = a.ownerName ? `${a.ownerName} ` : "";
-  return a.isPublic ? `${by}公开给所有账号` : `${by}分享给你`;
+  const by = marketAuthor(a);
+  const base = by ? `市场智能体 · ${by} 发布` : "市场智能体";
+  return a.sharedWithMe ? `${base}，分享给你` : base;
 }
 
 /** 只读视图「所有者」一栏:内置写平台;市场来的写市场作者;接口给了分享人就显示它 */

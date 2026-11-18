@@ -7,15 +7,12 @@ import type { Agent, AgentRowOps } from "@/lib/modules/agent/ports";
 /** 行锁事务里可用的操作:都走同一个事务,fn 抛错就整体回滚 */
 export interface SeedTx {
   agents: AgentRowOps;
-  /** 授予所有人只读 —— 内置智能体归 system 所有,不授权新用户就看不到它 */
-  grantPublicRead(): Promise<void>;
 }
 
 export interface SeedBuiltinDeps {
   /**
    * 开一个事务、锁住这个内置智能体的行,在里面执行 fn。
-   * 首次创建与首次公开授权必须在同一个事务里:曾经授权在事务提交之后单独写,授权失败或进程
-   * 在两步之间退出,下次启动已经判为"升级"、不再补授权 —— 智能体在库里,普通用户却一直看不到。
+   * (内置智能体所有人都能用,靠的是 isBuiltinAgent 规则,不再写公开授权。)
    */
   inRowLock<T>(fn: (tx: SeedTx) => Promise<T>): Promise<T>;
   /** 测试用的暂停点:判定之后 / 写入定义之后、读回之前(都在行锁事务里) */
@@ -36,7 +33,7 @@ export async function seedBuiltin(
    * 锁住之后管理员的保存要等播种提交:要么播种先读到它(判为改过、保留),
    * 要么它排在播种之后落库(内容与摘要不符,下次判为改过、保留)。
    */
-  const decision = await deps.inRowLock(async ({ agents, grantPublicRead }) => {
+  const decision = await deps.inRowLock(async ({ agents }) => {
     await agents.lockRow(definition.id);
     const existing = await agents.get(definition.id);
     // 被删除过(id 仍占用):尊重删除,不复活
@@ -65,7 +62,6 @@ export async function seedBuiltin(
     await agents.setSeedHash(definition.id, contentHash(snapshotOf(saved)));
     // 公开只读只在首次创建时授予,且与创建同一个事务:要么都成,要么都不成(下次启动重来)。
     // 之后的启动不再授予 —— 管理员若撤掉了,重启不该替他加回来
-    if (d === "insert") await grantPublicRead();
     return d;
   });
 

@@ -116,18 +116,21 @@ describe("versionBadge", () => {
 });
 
 describe("agentGroupOf / runTargetLabel / groupPickerAgents", () => {
-  it("内置 / 我的 / 分享给我 / 市场", () => {
+  it("内置 / 我的 / 分享给我 / 市场 / 其他账号", () => {
     expect(agentGroupOf(agent("default", { ownerId: "system" }), "u1")).toBe("内置");
     expect(agentGroupOf(agent("mine", { ownerId: "u1", canWrite: true }), "u1")).toBe("我的");
-    expect(agentGroupOf(agent("shared", { ownerId: "u2", canWrite: false }), "u1")).toBe(
+    // 分享给我的:上架的智能体被直接推给了我(市场摘要上标 sharedWithMe)
+    expect(agentGroupOf(agent("shared", { canRead: false, sharedWithMe: true }), "u1")).toBe(
       "分享给我",
     );
+    // 管理员看到的别人的智能体
+    expect(agentGroupOf(agent("theirs", { ownerId: "u2", canWrite: true }), "u1")).toBe("其他账号");
     expect(agentGroupOf(agent("market", { canRead: false, publishedVersion: 2 }), "u1")).toBe(
       "市场",
     );
   });
 
-  it("关闭登录的本地模式没有用户 id:能编辑的算「我的」", () => {
+  it("登录态还没读到(没有用户 id):能编辑的先算「我的」", () => {
     expect(agentGroupOf(agent("local", { ownerId: "anon", canWrite: true }), null)).toBe("我的");
   });
 

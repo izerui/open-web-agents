@@ -15,20 +15,13 @@ const V1: Agent = {
 const V2: Agent = { ...V1, config: { systemPrompt: "v2 提示词(代码里改进了)", model: "sonnet" } };
 
 function setup(agents = new InMemoryAgentRepo()) {
-  let grants = 0;
   const warnings: string[] = [];
   const deps = {
     // 内存实现没有事务:回滚语义由真实 MySQL 的测试覆盖(seed-builtin.mysql.test.ts)
-    inRowLock: <T>(fn: (tx: SeedTx) => Promise<T>) =>
-      fn({
-        agents,
-        grantPublicRead: async () => {
-          grants++;
-        },
-      }),
+    inRowLock: <T>(fn: (tx: SeedTx) => Promise<T>) => fn({ agents }),
     warn: (m: string) => warnings.push(m),
   };
-  return { agents, deps, warnings, grants: () => grants };
+  return { agents, deps, warnings };
 }
 
 describe("decideSeed", () => {
@@ -45,19 +38,17 @@ describe("decideSeed", () => {
 });
 
 describe("seedBuiltin", () => {
-  it("首次启动:写入定义并授予公开只读", async () => {
+  it("首次启动:写入定义(所有人都能用靠 isBuiltinAgent 规则,不写授权)", async () => {
     const t = setup();
     expect(await seedBuiltin(t.deps, V1)).toBe("insert");
     expect((await t.agents.get("default"))?.config.systemPrompt).toBe("v1 提示词");
-    expect(t.grants()).toBe(1);
   });
 
-  it("没人改过、代码里的定义更新了:升级;公开授权不重复加", async () => {
+  it("没人改过、代码里的定义更新了:升级", async () => {
     const t = setup();
     await seedBuiltin(t.deps, V1);
     expect(await seedBuiltin(t.deps, V2)).toBe("upgrade");
     expect((await t.agents.get("default"))?.config.systemPrompt).toBe("v2 提示词(代码里改进了)");
-    expect(t.grants()).toBe(1);
   });
 
   it("管理员改过:重启后保留他的修改,并告警", async () => {
@@ -87,7 +78,6 @@ describe("seedBuiltin", () => {
     // 之后每次启动都一样,不会哪一次突然覆盖
     expect(await seedBuiltin(t.deps, V2)).toBe("keep-unknown");
     expect((await agents.get("default"))?.config.systemPrompt).toBe("管理员改过的提示词");
-    expect(t.grants()).toBe(0);
   });
 
   it("旧数据没有摘要、内容就是当前内置定义:不写内容,只开始跟踪;之后代码更新就能升级", async () => {

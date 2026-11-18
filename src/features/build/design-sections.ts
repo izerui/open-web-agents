@@ -205,6 +205,7 @@ const PATH_LABEL: Record<string, string> = {
   unattendedApproval: "无人值守审批",
   starters: "开场建议",
   escapeHatch: "逃生舱",
+  knowledge: "知识库",
 };
 
 /** 差异路径 → 人能看懂的位置,如「技能包 invoice-ocr，files.SKILL.md」 */

@@ -35,6 +35,7 @@ const ERROR = {
         "account_limit_exceeded",
         "key_limit_exceeded",
         "account_limit_pending",
+        "outstanding_debt",
         "rate_limited",
         "idempotency_key_invalid",
         "idempotency_conflict",

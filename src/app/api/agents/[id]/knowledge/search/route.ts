@@ -1,6 +1,6 @@
 import { getContainer } from "@/lib/container";
 import { authErrorResponse } from "@/lib/modules/access/application/authorize";
-import { requirePermission } from "../_lib/access";
+import { requirePermission, visibleDocIds } from "../_lib/access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +22,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (query.length > MAX_QUERY_CHARS) {
       return Response.json({ error: `问题不能超过 ${MAX_QUERY_CHARS} 字` }, { status: 400 });
     }
-    const { hits, context } = await getContainer().searchKnowledge(id, query);
+    // 检索的是这个人看到的那份清单(能改的人是草稿,只读的人是发布版),与对应的运行一致
+    const { hits, context } = await getContainer().searchKnowledge(await visibleDocIds(r), query);
     return Response.json({
       hits: hits.map((h) => ({
         docId: h.docId,

@@ -25,7 +25,7 @@ export class InMemoryAgentRepo implements AgentRepo {
             (filter.ids?.includes(a.id) ?? false) ||
             (filter.includeMarket === true &&
               a.marketListed === true &&
-              a.publishedVersion !== undefined) ||
+              a.marketVersion !== undefined) ||
             (filter.includePublished === true && a.publishedVersion !== undefined),
         )
       : all;
@@ -43,16 +43,27 @@ export class InMemoryAgentRepo implements AgentRepo {
   async upsert(a: Agent): Promise<Agent> {
     // 与 MySQL 实现一致:发布指针只由版本仓储维护,upsert 不动它
     const prev = this.items.get(a.id);
+    const { knowledge: _knowledge, ...config } = structuredClone(a.config);
     const next: Agent = {
       ...structuredClone(a),
+      // 知识文档清单只由 setKnowledge 维护
+      config: prev?.config.knowledge ? { ...config, knowledge: prev.config.knowledge } : config,
       publishedVersion: prev?.publishedVersion,
       publishedHash: prev?.publishedHash,
       seedHash: prev?.seedHash,
       marketListed: prev?.marketListed ?? false,
       marketCategory: prev?.marketCategory,
+      marketVersion: prev?.marketVersion,
     };
     this.items.set(a.id, next);
     return structuredClone(next);
+  }
+
+  async setKnowledge(id: string, docIds: string[]): Promise<void> {
+    const a = this.items.get(id);
+    if (!a) return;
+    const { knowledge: _old, ...config } = a.config;
+    a.config = docIds.length ? { ...config, knowledge: [...docIds] } : config;
   }
 
   /** 内存实现没有事务与行锁:单测里串行执行,无需加锁 */
@@ -60,18 +71,23 @@ export class InMemoryAgentRepo implements AgentRepo {
 
   async setMarketListing(
     id: string,
-    listing: { listed: boolean; category: string },
+    listing: { listed: boolean; category: string; version?: number },
   ): Promise<boolean> {
     const agent = this.items.get(id);
+    // 上架不给版本 = 当前发布版
+    const version = listing.listed ? (listing.version ?? agent?.publishedVersion) : undefined;
     if (
       !agent ||
       this.deleted.has(id) ||
       isSystemAgent(id) ||
-      (listing.listed && agent.publishedVersion === undefined)
+      // 内存版拿不到版本表:从未发布过就没有任何版本,其余按正整数放行
+      (listing.listed &&
+        (version === undefined || agent.publishedVersion === undefined || !(version >= 1)))
     )
       return false;
     agent.marketListed = listing.listed;
     agent.marketCategory = listing.category;
+    agent.marketVersion = version;
     return true;
   }
 

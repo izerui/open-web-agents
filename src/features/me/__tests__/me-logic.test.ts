@@ -4,11 +4,11 @@ import { ORDERS_HREF, meAccountRows, pendingOrdersHint, recentRunsHint } from ".
 describe("「我的」页入口", () => {
   it("我的订单直达订单列表,不是积分包列表", () => {
     expect(ORDERS_HREF).toBe("/account/billing?tab=packages&view=orders");
-    expect(meAccountRows(false).find((r) => r.label === "我的订单")?.href).toBe(ORDERS_HREF);
+    expect(meAccountRows().find((r) => r.label === "我的订单")?.href).toBe(ORDERS_HREF);
   });
 
   it("登录账号六个入口", () => {
-    expect(meAccountRows(false).map((r) => r.label)).toEqual([
+    expect(meAccountRows().map((r) => r.label)).toEqual([
       "我的订单",
       "积分流水",
       "用量",
@@ -16,10 +16,6 @@ describe("「我的」页入口", () => {
       "账号安全",
       "操作日志",
     ]);
-  });
-
-  it("本地模式没有积分账户和密码:去掉订单、流水、账号安全", () => {
-    expect(meAccountRows(true).map((r) => r.label)).toEqual(["用量", "模型价格", "操作日志"]);
   });
 });
 

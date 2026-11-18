@@ -46,6 +46,9 @@ if (!TEST_DB_URL) {
     });
     return id;
   }
+  /** 草稿的知识文档清单,及按它列出的文档 */
+  const draftOf = async (agentId: string) => (await agents.get(agentId))?.config.knowledge ?? [];
+  const listOf = async (agentId: string) => repo.list(await draftOf(agentId));
   const doc = (agentId: string, content = "内容") => ({
     id: randomUUID().replace(/-/g, "").slice(0, 24),
     agentId,
@@ -64,7 +67,7 @@ if (!TEST_DB_URL) {
           const r = new MysqlKnowledgeRepo(drizzle(p, { schema, mode: "default" }), limits, p);
           return { p, r };
         }
-        const count = async (agentId: string) => (await repo.list(agentId)).docs.length;
+        const count = async (agentId: string) => (await listOf(agentId)).docs.length;
 
         it("连接池占满:到期限就放弃、不写入;之后连接释放,池子照常可用(晚到的连接已归还)", async () => {
           const { p, r } = singlePool();
@@ -121,7 +124,7 @@ if (!TEST_DB_URL) {
             const waiting = async () => {
               const [rows] = await pool.query(
                 "SELECT COUNT(*) AS n FROM information_schema.processlist WHERE info LIKE ?",
-                [`SELECT id FROM agents WHERE id = '${agentId}' LIMIT 1 FOR UPDATE%`],
+                [`SELECT id, knowledge FROM agents WHERE id = '${agentId}' LIMIT 1 FOR UPDATE%`],
               );
               return Number((rows as { n: number }[])[0]?.n);
             };
@@ -214,7 +217,7 @@ if (!TEST_DB_URL) {
           }, ms);
         });
       }
-      const count = async (agentId: string) => (await repo.list(agentId)).docs.length;
+      const count = async (agentId: string) => (await listOf(agentId)).docs.length;
 
       it("等锁期间调用方取消:锁释放后回滚,一篇都不写", async () => {
         const agentId = await newAgent();
@@ -305,38 +308,56 @@ if (!TEST_DB_URL) {
       await expect(
         repo.createMany(agentId, [doc(agentId, "a"), doc(agentId, "b"), doc(agentId, "c")]),
       ).rejects.toBeInstanceOf(KnowledgeLimitExceeded);
-      expect((await repo.list(agentId)).docs).toHaveLength(1);
+      expect((await listOf(agentId)).docs).toHaveLength(1);
       // 合计字数超 100:一篇都不进
       await expect(
         repo.createMany(agentId, [doc(agentId, "y".repeat(40)), doc(agentId, "z".repeat(30))]),
       ).rejects.toBeInstanceOf(KnowledgeLimitExceeded);
-      expect((await repo.list(agentId)).docs).toHaveLength(1);
+      expect((await listOf(agentId)).docs).toHaveLength(1);
       // 两篇、合计 60 字:都进
       const saved = await repo.createMany(agentId, [
         doc(agentId, "y".repeat(30)),
         doc(agentId, "z".repeat(30)),
       ]);
       expect(saved).toHaveLength(2);
-      expect((await repo.list(agentId)).docs).toHaveLength(3);
+      expect((await listOf(agentId)).docs).toHaveLength(3);
     });
 
-    it("超额旧数据:列表标出的可检索集合与检索实际取到的完全一致(含同一秒写入的文档)", async () => {
+    it("写入按加入顺序追加到草稿清单;列表、检索都只看清单里的文档", async () => {
       const agentId = await newAgent();
-      // 绕过上限直接写入 5 篇,模拟上限设立之前的数据;同一秒写入,只按时间排序是不确定的
-      const ids = Array.from({ length: 5 }, () => randomUUID().replace(/-/g, "").slice(0, 24));
-      for (const id of ids) {
-        await db.insert(knowledgeDocs).values({ id, agentId, title: id, content: `正文 ${id}` });
-      }
-      const listing = await repo.list(agentId);
-      expect(listing.docs).toHaveLength(5); // 不截断
-      expect(listing.usage.docs).toBe(5);
-      const searchable = listing.docs
-        .filter((d) => d.searchable)
-        .map((d) => d.id)
-        .sort();
-      expect(searchable).toHaveLength(3);
-      const retrieved = [...new Set((await repo.chunksOf(agentId)).map((c) => c.docId))].sort();
-      expect(retrieved).toEqual(searchable);
+      const a = await repo.create(doc(agentId, "甲文档"));
+      const [b, c] = await repo.createMany(agentId, [
+        doc(agentId, "乙文档"),
+        doc(agentId, "丙文档"),
+      ]);
+      expect(await draftOf(agentId)).toEqual([a.id, b?.id, c?.id]);
+      // 展示新的在前
+      expect((await listOf(agentId)).docs.map((d) => d.id)).toEqual([c?.id, b?.id, a.id]);
+      expect([
+        ...new Set((await repo.chunksOf(await draftOf(agentId))).map((x) => x.docId)),
+      ]).toEqual([a.id, b?.id, c?.id]);
+      // 普通保存(upsert)不动清单:一份旧表单整份保存时不会把刚传的文档冲掉
+      const agent = await agents.get(agentId);
+      if (!agent) throw new Error("missing agent");
+      await agents.upsert({ ...agent, config: { ...agent.config, knowledge: [] } });
+      expect(await draftOf(agentId)).toHaveLength(3);
+    });
+
+    it("删除:只从草稿清单里拿掉,原文保留给引用它的版本;不在清单里的返回 false", async () => {
+      const agentId = await newAgent();
+      const a = await repo.create(doc(agentId, "留下"));
+      const b = await repo.create(doc(agentId, "拿掉"));
+      expect(await repo.remove(agentId, b.id)).toBe(true);
+      expect(await draftOf(agentId)).toEqual([a.id]);
+      expect((await repo.get(b.id))?.content).toBe("拿掉");
+      expect(await repo.remove(agentId, b.id)).toBe(false);
+      // 别的智能体的文档删不了
+      const other = await newAgent();
+      expect(await repo.remove(other, a.id)).toBe(false);
+      // 删掉的不占上限:还能再加满 3 篇
+      await repo.createMany(other, [doc(other), doc(other), doc(other)]);
+      await repo.createMany(agentId, [doc(agentId), doc(agentId)]);
+      expect(await draftOf(agentId)).toHaveLength(3);
     });
 
     it("写入时拦住超限:篇数、总字数、单篇长度", async () => {
@@ -351,7 +372,7 @@ if (!TEST_DB_URL) {
 
       const a3 = await newAgent();
       await expect(repo.create(doc(a3, "字".repeat(51)))).rejects.toThrow(/单篇/);
-      expect((await repo.list(a3)).usage.docs).toBe(0);
+      expect((await listOf(a3)).usage.docs).toBe(0);
     });
 
     it("并发上传:恰好上限那么多篇成功,其余被拒", { timeout: 30_000 }, async () => {
@@ -363,7 +384,7 @@ if (!TEST_DB_URL) {
       for (const r of results) {
         if (r.status === "rejected") expect(r.reason).toBeInstanceOf(KnowledgeLimitExceeded);
       }
-      expect((await repo.list(agentId)).usage.docs).toBe(3);
+      expect((await listOf(agentId)).usage.docs).toBe(3);
     });
 
     it("update 事务:并发扩充撞限,恰好一个成功一个被拒", { timeout: 30_000 }, async () => {
@@ -374,58 +395,51 @@ if (!TEST_DB_URL) {
       await repo.create(doc(agentId, "字".repeat(30)));
       // 两篇同时改到 36 字: 第一个 90-30+36=96≤100 成功, 第二个 96-30+36=102>100 被拒
       const results = await Promise.allSettled([
-        repo.update(d1.id, { content: "字".repeat(36) }),
-        repo.update(d2.id, { content: "字".repeat(36) }),
+        repo.update(agentId, d1.id, { content: "字".repeat(36) }),
+        repo.update(agentId, d2.id, { content: "字".repeat(36) }),
       ]);
       const ok = results.filter((r) => r.status === "fulfilled");
       const fail = results.filter((r) => r.status === "rejected");
       expect(ok).toHaveLength(1);
       expect(fail).toHaveLength(1);
       expect((fail[0] as PromiseRejectedResult).reason).toBeInstanceOf(KnowledgeLimitExceeded);
-      const listing = await repo.list(agentId);
+      const listing = await listOf(agentId);
       expect(listing.usage.chars).toBeLessThanOrEqual(limits.maxTotalChars);
     });
 
-    it("update 后 signatureOf 变化、缓存失效", async () => {
+    it("改一篇:存一份新的,在清单同一位置换掉旧的;旧版本的清单仍检索到原文", async () => {
       const agentId = await newAgent();
+      const first = await repo.create(doc(agentId, "排在前面"));
       const d = await repo.create(doc(agentId, "二叉树的遍历方式"));
-      const cache1 = new ChunkCache(repo);
-      const cache2 = new ChunkCache(repo);
+      const before = await draftOf(agentId);
+      const cache = new ChunkCache(repo);
+      expect((await cache.chunksOf(before)).some((c) => c.text.includes("二叉树"))).toBe(true);
 
-      const chunks1a = await cache1.chunksOf(agentId);
-      const chunks1b = await cache2.chunksOf(agentId);
-      expect(chunks1a.some((c) => c.text.includes("二叉树"))).toBe(true);
-      expect(chunks1b.some((c) => c.text.includes("二叉树"))).toBe(true);
-
-      const sigBefore = await repo.signatureOf(agentId);
-      await repo.update(d.id, { content: "哈希表的实现原理" });
-      const sigAfter = await repo.signatureOf(agentId);
-      expect(sigAfter).not.toBe(sigBefore);
-
-      const chunks2a = await cache1.chunksOf(agentId);
-      const chunks2b = await cache2.chunksOf(agentId);
-      expect(chunks2a.some((c) => c.text.includes("哈希表"))).toBe(true);
-      expect(chunks2a.some((c) => c.text.includes("二叉树"))).toBe(false);
-      expect(chunks2b.some((c) => c.text.includes("哈希表"))).toBe(true);
+      const updated = await repo.update(agentId, d.id, { content: "哈希表的实现原理" });
+      expect(updated?.id).not.toBe(d.id);
+      expect(await draftOf(agentId)).toEqual([first.id, updated?.id]);
+      const draft = await cache.chunksOf(await draftOf(agentId));
+      expect(draft.some((c) => c.text.includes("哈希表"))).toBe(true);
+      expect(draft.some((c) => c.text.includes("二叉树"))).toBe(false);
+      // 发布过的旧清单不受影响
+      expect((await cache.chunksOf(before)).some((c) => c.text.includes("二叉树"))).toBe(true);
+      // 不在草稿里的文档改不了
+      expect(await repo.update(agentId, d.id, { title: "x" })).toBeNull();
     });
 
-    it("update 后编辑标题:缓存读到新标题", async () => {
+    it("改标题:新清单读到新标题", async () => {
       const agentId = await newAgent();
       const d = await repo.create(doc(agentId, "内容不变"));
       const cache = new ChunkCache(repo);
-
-      const before = await cache.chunksOf(agentId);
-      expect(before[0]?.docTitle).toBe("t");
-
-      await repo.update(d.id, { title: "新标题" });
-      const after = await cache.chunksOf(agentId);
-      expect(after[0]?.docTitle).toBe("新标题");
+      expect((await cache.chunksOf(await draftOf(agentId)))[0]?.docTitle).toBe("t");
+      await repo.update(agentId, d.id, { title: "新标题" });
+      expect((await cache.chunksOf(await draftOf(agentId)))[0]?.docTitle).toBe("新标题");
     });
 
     it("update 返回值是更新后的数据,不是旧数据", async () => {
       const agentId = await newAgent();
       const d = await repo.create(doc(agentId, "旧正文"));
-      const result = await repo.update(d.id, { title: "新标题", content: "新正文" });
+      const result = await repo.update(agentId, d.id, { title: "新标题", content: "新正文" });
       expect(result).not.toBeNull();
       expect(result?.title).toBe("新标题");
       expect(result?.content).toBe("新正文");

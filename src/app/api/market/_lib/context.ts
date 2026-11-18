@@ -3,7 +3,7 @@ import { authErrorResponse } from "@/lib/modules/access/application/authorize";
 import { AgentMarket, MarketError } from "@/lib/modules/market/application/catalog";
 import { ListingRequests } from "@/lib/modules/market/application/listing-requests";
 
-/** 上架申请(A13):批准时复用 market.setListing 的同一套上架校验 */
+/** 上架申请(A13):批准时由 market.approveListing 把市场版本设为申请的那一版 */
 export function listingRequestsOf(
   container: ReturnType<typeof getContainer>,
   market?: AgentMarket,

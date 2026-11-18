@@ -239,7 +239,7 @@ export function useAgentUsage(agentId: string | null) {
 
 /** 左栏底部「本月已用 N 积分」(与账户页的消耗汇总同一口径) */
 /**
- * 本月已用积分:null = 读取中;false = 没读到(本地模式没有积分账户等),左栏不显示这一行
+ * 本月已用积分:null = 读取中;false = 没读到(接口出错等),左栏不显示这一行
  */
 export function useMonthUsed(enabled: boolean) {
   const [micro, setMicro] = useState<string | null | false>(null);

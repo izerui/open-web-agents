@@ -79,7 +79,7 @@ describe.skipIf(!databaseUrl)("market listing SQL contract", () => {
     );
   });
 
-  it("unlisting preserves explicit read grants and publication; soft deletion cannot be relisted", async () => {
+  it("unlisting preserves share records and publication; soft deletion cannot be relisted", async () => {
     const { agents, releases, grants } = repos();
     const agent = await seed();
     await releases.publish(agent, agent.ownerId);
@@ -87,9 +87,9 @@ describe.skipIf(!databaseUrl)("market listing SQL contract", () => {
       id: randomUUID(),
       resourceId: agent.id,
       resourceType: "agent",
-      principalType: "*",
-      principalId: "*",
-      permission: "read",
+      principalType: "user",
+      principalId: "someone",
+      permission: "use",
     });
     expect(await agents.setMarketListing(agent.id, { listed: true, category: "general" })).toBe(
       true,

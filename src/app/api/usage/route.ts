@@ -83,6 +83,7 @@ export async function GET(req: Request) {
     ...(truncated ? { truncatedNote: "记录数超过单次查询上限,以下为最近部分记录的合计" } : {}),
     ...aggregateUsage(records),
     runs,
-    creditEstimateNote: "积分估算基于 SDK 用量快照与当前价目，尚未启用积分扣款",
+    creditEstimateNote:
+      "这里的积分是按 SDK 用量快照与当前价目估算的；运行按实际用量扣积分，实扣以积分流水为准",
   });
 }

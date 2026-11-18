@@ -87,6 +87,9 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const session = await sessions.get(id);
   if (!session) return Response.json({ error: "session not found" }, { status: 404 });
 
+  // 先标为已删除,再取消其中的运行:入队在同一会话行上加共享锁复查状态(见 RunEnqueuer),
+  // 排在删除之后的入队被拒;排在之前插入的运行,下面的取消会收走它
+  await sessions.update(id, { status: "deleted" });
   for (const runId of cancellableRunIds(await runs.listBySession(id))) {
     if (!(await runs.cancel(runId))) continue;
     // 落库之后立即通知执行它的 worker 停下,而不是等下一次心跳(最多 15 秒)
@@ -100,7 +103,6 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       })
       .catch(() => {});
   }
-  await sessions.update(id, { status: "deleted" });
   // 工作目录里可能有用户上传的文件与产物,删会话就该一起删;失败不影响删除结论,留给 GC。
   // 递归删除只允许发生在工作空间根目录之下 —— 路径来自数据库,不能无条件信任
   const root = path.join(env.dataDir, "workspaces") + path.sep;

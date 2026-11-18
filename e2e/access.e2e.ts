@@ -8,15 +8,23 @@
 //   跑别人的私有智能体拿到 systemPrompt 与知识库正文 / 枚举并吊销全平台的 API Key。
 // 它们此前只在我手工跑的 shell 脚本里验证过 —— 也就是说,下次谁改坏了没人会知道。
 
-import { beforeAll, describe, expect, it } from "vitest";
-import { Client, newUser, serverUp } from "./client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  Client,
+  emailOf,
+  newAdmin,
+  newUser,
+  publishAndList,
+  serverUp,
+  setListed,
+  shareTo,
+} from "./client";
 
 type AgentRes = { agent?: { id: string }; error?: string };
 type ListRes = { agents?: { id: string; name: string }[] };
 type SessionRes = { session?: { id: string }; error?: string };
 type KeyRes = { key?: { id: string }; plaintext?: string };
 type KeysRes = { keys?: { id: string; name?: string }[] };
-type GrantRes = { grant?: { id: string } };
 type MeRes = { user?: { id: string; email: string } };
 
 describe("越权攻击面", () => {
@@ -80,12 +88,10 @@ describe("越权攻击面", () => {
     expect(r.status).toBeGreaterThanOrEqual(400);
   });
 
-  it("攻击者不能把受害者的智能体分享给自己", async () => {
-    const r = await attacker.post(`/api/agents/${secretId}/share`, {
-      target: attackerEmail,
-      permission: "write",
-    });
-    expect(r.status).toBeGreaterThanOrEqual(400);
+  it("攻击者不能把受害者的智能体分享给自己,也看不到分享列表 —— 一律 404", async () => {
+    const r = await attacker.post(`/api/agents/${secretId}/share`, { target: attackerEmail });
+    expect(r.status).toBe(404);
+    expect((await attacker.get(`/api/agents/${secretId}/share`)).status).toBe(404);
   });
 });
 
@@ -135,9 +141,11 @@ describe("API Key 归属隔离", () => {
   });
 });
 
-describe("分享闭环:授予后可用,撤销后立刻失效", () => {
+describe("分享闭环:上架后分享可用,下架后立刻失效,重新上架恢复", () => {
   let owner: Client;
   let mate: Client;
+  let admin: Client;
+  let restoreAdmin: () => Promise<void> = async () => {};
   let agentId: string;
   let grantId: string;
 
@@ -145,6 +153,7 @@ describe("分享闭环:授予后可用,撤销后立刻失效", () => {
     if (!(await serverUp())) throw new Error("e2e 需要一个跑着的服务");
     owner = await newUser("owner");
     mate = await newUser("mate");
+    ({ admin, restore: restoreAdmin } = await newAdmin("share-admin"));
     const created = await owner.post<AgentRes>("/api/agents", {
       name: `分享测试-${Date.now()}`,
       config: { systemPrompt: "p", model: "sonnet" },
@@ -152,25 +161,41 @@ describe("分享闭环:授予后可用,撤销后立刻失效", () => {
     agentId = created.body.agent?.id ?? "";
   });
 
-  it("撤销之前:分享 → 对方可运行", async () => {
-    const email = (await mate.get<MeRes>("/api/auth")).body.user?.email ?? "";
-    const g = await owner.post<GrantRes>(`/api/agents/${agentId}/share`, {
-      target: email,
-      permission: "read",
-    });
-    expect(g.status).toBe(201);
-    grantId = g.body.grant?.id ?? "";
-
-    const s = await mate.post<SessionRes>("/api/sessions", { agentId });
-    expect(s.status).toBe(201);
+  afterAll(async () => {
+    await restoreAdmin();
   });
 
-  it("撤销之后:立刻不可运行 —— 不能只是从列表里隐藏", async () => {
-    const r = await owner.del(`/api/agents/${agentId}/share?grantId=${grantId}`);
-    expect(r.status).toBeLessThan(300);
+  it("没上架不能分享(409 not_listed);不能公开给所有账号(400)", async () => {
+    const r = await owner.post<{ code?: string }>(`/api/agents/${agentId}/share`, {
+      target: await emailOf(mate),
+    });
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe("not_listed");
+    // 私有智能体:对方不可运行
+    expect((await mate.post<SessionRes>("/api/sessions", { agentId })).status).toBe(403);
 
+    await publishAndList(owner, admin, agentId);
+    const pub = await owner.post(`/api/agents/${agentId}/share`, { target: "public" });
+    expect(pub.status).toBe(400);
+  });
+
+  it("上架后分享 → 对方可运行,但看不到定义", async () => {
+    grantId = await shareTo(owner, agentId, mate);
     const s = await mate.post<SessionRes>("/api/sessions", { agentId });
-    expect(s.status).toBe(403);
+    expect(s.status).toBe(201);
+    expect((await mate.get(`/api/agents/${agentId}/versions`)).status).toBe(404);
+    expect((await mate.get(`/api/agents/${agentId}/share`)).status).toBe(404);
+  });
+
+  it("下架之后:被分享的人立刻不可运行 —— 不能只是从列表里隐藏;分享记录保留,重新上架恢复", async () => {
+    await setListed(admin, agentId, false);
+    expect((await mate.post<SessionRes>("/api/sessions", { agentId })).status).toBe(403);
+
+    const grants = await owner.get<{ grants?: { id: string }[] }>(`/api/agents/${agentId}/share`);
+    expect((grants.body.grants ?? []).map((g) => g.id)).toContain(grantId);
+
+    await setListed(admin, agentId, true);
+    expect((await mate.post<SessionRes>("/api/sessions", { agentId })).status).toBe(201);
   });
 });
 

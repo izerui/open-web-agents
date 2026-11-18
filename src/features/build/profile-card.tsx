@@ -6,11 +6,14 @@
 import { AgentAvatar } from "@/components/agent-avatar";
 import { type ConfirmRequest, useConfirm } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { KnowledgePanel } from "@/features/builder/knowledge-panel";
 import { McpCheck } from "@/features/builder/mcp-check";
 import { type ModelCatalog, ModelSelect, modelOf } from "@/features/builder/model-select";
 import { AVATAR_COLORS, type AvatarEyes, avatarStyle, formatAvatarIcon } from "@/lib/agent-avatar";
+import { errorText, fetchJson } from "@/lib/fetch-json";
+import { secretSpotText } from "@/lib/modules/agent/domain/mcp-secrets";
 import { PERMISSION_MODES, isModelAlias } from "@/lib/shared";
 import { cn } from "@/lib/utils";
 import {
@@ -31,6 +34,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { Stage } from "./build-model";
 import { DesignSources } from "./design-sources";
 import { copiedFrom } from "./designer-model";
@@ -43,6 +47,7 @@ import {
   type SectionKey,
   UNATTENDED,
   advancedError,
+  convertRowSecrets,
   envError,
   idError,
   insertAtCursor,
@@ -53,6 +58,7 @@ import {
   newVariable,
   normalizeVarName,
   parseSchemaText,
+  rowSecrets,
   sectionFilled,
   sectionSummary,
   startersHint,
@@ -104,9 +110,9 @@ export interface ProfileProps {
   /** 已建好的智能体 id;新建且还没保存时为 null */
   agentId: string | null;
   canManageWebhook: boolean;
-  /** 分享给我、可编辑(非所有者) */
+  /** 能改但不是所有者:平台管理员在改别人的智能体 */
   sharedWrite: boolean;
-  /** 分享人(所有者邮箱前缀);接口没给为空 */
+  /** 所有者邮箱前缀;接口没给为空 */
   ownerName?: string | null;
   publishedVersion: number | null;
   changeCount: number | null;
@@ -181,7 +187,7 @@ export function ProfileCard(p: ProfileProps) {
             )}
             <Tag tone={filled === 9 ? "ok" : ""}>{filled}/9 节已填</Tag>
             {p.sharedWrite && (
-              <Tag line>{p.ownerName ? `${p.ownerName} 分享，可编辑` : "分享给我，可编辑"}</Tag>
+              <Tag line>{p.ownerName ? `${p.ownerName} 的智能体，管理员可改` : "管理员可改"}</Tag>
             )}
           </div>
         </div>
@@ -624,6 +630,28 @@ function AbilityBody(p: ProfileProps & { ask: Ask }) {
             mcpServers: x.mcpServers.map((r) => (r.uid === m.uid ? { ...r, ...next } : r)),
           }));
         const envErr = m.type === "stdio" ? envError(m.envText) : "";
+        const secrets = rowSecrets(m);
+        /** 一键转成变量:配置里换成 {{变量}},原值存成你自己的那一份(别人用时各填各的) */
+        const convert = async () => {
+          const { draft, values } = convertRowSecrets(d, m.uid, uid);
+          update(() => draft);
+          if (!agentId) {
+            toast.success("已转成变量；保存智能体后，在对话里「管理变量」填上你自己的值");
+            return;
+          }
+          try {
+            await fetchJson(`/api/agents/${encodeURIComponent(agentId)}/variables`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(values),
+            });
+            toast.success("已转成变量，原来的值已存成你自己的那一份；别人使用时填他们自己的");
+          } catch (e) {
+            toast.error(
+              `已转成变量，但你的值没存上：${errorText(e)}。请在对话里「管理变量」重新填写`,
+            );
+          }
+        };
         return (
           <div key={m.uid} className="mb-2 rounded-xl border border-border bg-card">
             <div className="flex min-h-12 flex-wrap items-center gap-2.5 px-3 py-2.5">
@@ -655,6 +683,18 @@ function AbilityBody(p: ProfileProps & { ask: Ask }) {
                 <Trash2 />
               </TextButton>
             </div>
+            {secrets.length > 0 && (
+              <div className="mx-3 mb-2.5 flex flex-wrap items-start gap-2 rounded-xl bg-warning-soft px-3 py-2.5 text-[13px] text-warning-text">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <p className="m-0 min-w-0 flex-1">
+                  这些看起来是密钥，直接写在了配置里：{secrets.map(secretSpotText).join("、")}
+                  。别人克隆或从市场使用时会看到、会共用它们，也不能上架。应改成变量，让每个使用者填自己的。
+                </p>
+                <TextButton className="shrink-0 font-medium" onClick={() => void convert()}>
+                  转成变量
+                </TextButton>
+              </div>
+            )}
             <div className="px-3 pb-2.5">
               <McpCheck
                 name={m.name || `第 ${i + 1} 个`}
@@ -671,6 +711,8 @@ function AbilityBody(p: ProfileProps & { ask: Ask }) {
                         name: v.name.trim(),
                         required: v.required,
                         secret: v.secret,
+                        // 固定值随配置一起测(与运行时一致)
+                        ...(v.fixed && !v.secret ? { fixedValue: v.fixedValue } : {}),
                       })),
                   },
                 })}
@@ -748,8 +790,9 @@ function AbilityBody(p: ProfileProps & { ask: Ask }) {
                   </>
                 )}
                 <p className="m-0 text-[13px] text-muted-foreground">
-                  测试连接只列出工具，不会调用；值里可以用 {"{{变量名}}"}
-                  ，测试时带上你保存过的变量值。
+                  这里填的内容，别人克隆或从市场使用时会看到。令牌、密码这类密钥请写成{" "}
+                  {"{{变量名}}"}
+                  ，在「变量与密钥」里设为每人自己填。测试连接只列出工具，不会调用，会带上你保存过的变量值。
                 </p>
               </div>
             )}
@@ -882,7 +925,7 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
     <>
       <p className="mt-0 mb-2.5 text-sm text-muted-foreground">
         在提示词、MCP 配置里用 {"{{变量名}}"}{" "}
-        引用。每个使用者在对话里填自己的值；密钥类变量加密存储，不进提示词。
+        引用。「每人自己填」的值按使用者存放，密钥加密、谁都看不到，克隆的人也要填自己的；「固定值」由你填好、随智能体共享，别人直接用、也看得到，只适合服务地址、区域这类普通配置。
       </p>
       <div className="mb-2.5 overflow-hidden rounded-xl border border-border">
         {d.variables.length === 0 ? (
@@ -891,9 +934,10 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-[minmax(0,170px)_minmax(0,1fr)_64px_64px_36px] gap-2 border-b border-line-soft px-2.5 py-1.5 text-xs text-muted-foreground max-md:hidden">
+            <div className="grid grid-cols-[minmax(0,160px)_minmax(0,1fr)_118px_56px_56px_36px] gap-2 border-b border-line-soft px-2.5 py-1.5 text-xs text-muted-foreground max-md:hidden">
               <span>变量名</span>
               <span>说明</span>
+              <span>谁来填</span>
               <span>必填</span>
               <span>密钥</span>
               <span />
@@ -901,7 +945,7 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
             {d.variables.map((v) => (
               <div
                 key={v.uid}
-                className="grid grid-cols-[minmax(0,170px)_minmax(0,1fr)_64px_64px_36px] items-center gap-2 border-b border-line-soft px-2.5 py-2 last:border-0 max-md:grid-cols-2"
+                className="grid grid-cols-[minmax(0,160px)_minmax(0,1fr)_118px_56px_56px_36px] items-center gap-2 border-b border-line-soft px-2.5 py-2 last:border-0 max-md:grid-cols-2"
               >
                 <Input
                   aria-label="变量名"
@@ -916,11 +960,22 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
                   onChange={(e) => patchRow(v.uid, { description: e.target.value })}
                   placeholder="说明（给填写者看）"
                 />
+                <NativeSelect
+                  aria-label={`变量 ${v.name || ""} 由谁来填`}
+                  value={v.fixed && !v.secret ? "fixed" : "each"}
+                  disabled={v.secret}
+                  title={v.secret ? "密钥属于使用的人，只能每人自己填" : undefined}
+                  onChange={(e) => patchRow(v.uid, { fixed: e.target.value === "fixed" })}
+                >
+                  <option value="each">每人自己填</option>
+                  <option value="fixed">固定值</option>
+                </NativeSelect>
                 <label className="flex items-center gap-1.5 text-[13px]">
                   <input
                     type="checkbox"
                     className="size-4 accent-[#1C1C1C]"
-                    checked={v.required}
+                    checked={v.fixed && !v.secret ? true : v.required}
+                    disabled={v.fixed && !v.secret}
                     onChange={(e) => patchRow(v.uid, { required: e.target.checked })}
                   />
                   必填
@@ -930,7 +985,13 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
                     type="checkbox"
                     className="size-4 accent-[#1C1C1C]"
                     checked={v.secret}
-                    onChange={(e) => patchRow(v.uid, { secret: e.target.checked })}
+                    // 勾上密钥就只能每人自己填
+                    onChange={(e) =>
+                      patchRow(v.uid, {
+                        secret: e.target.checked,
+                        ...(e.target.checked ? { fixed: false } : {}),
+                      })
+                    }
                   />
                   密钥
                 </label>
@@ -949,6 +1010,16 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
                 >
                   <Trash2 />
                 </TextButton>
+                {v.fixed && !v.secret && (
+                  <Input
+                    aria-label={`变量 ${v.name || ""} 的固定值`}
+                    className="col-span-full"
+                    value={v.fixedValue}
+                    maxLength={4000}
+                    onChange={(e) => patchRow(v.uid, { fixedValue: e.target.value })}
+                    placeholder="固定值：随智能体共享，克隆和使用的人直接用、看得到。不要填密钥"
+                  />
+                )}
               </div>
             ))}
           </>

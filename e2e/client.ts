@@ -174,3 +174,71 @@ export async function passDraftEval(
   }
   throw new Error("评测 30 秒内没有结束");
 }
+
+/** 账号邮箱(分享按邮箱指定对象) */
+export async function emailOf(c: Client): Promise<string> {
+  const me = await c.get<{ user?: { email: string } }>("/api/auth");
+  const email = me.body.user?.email;
+  if (!email) throw new Error(`取不到 ${c.label} 的邮箱(${me.status})`);
+  return email;
+}
+
+/**
+ * 注册一个平台管理员:直连测试库把新账号的 role 改成 admin(只用于 e2e)。
+ * 用完调 restore() 改回普通用户。没有测试库时抛错 —— 需要管理员的用例只能在测试库上跑。
+ */
+export async function newAdmin(
+  tag: string,
+): Promise<{ admin: Client; restore: () => Promise<void> }> {
+  if (!fundable) throw new Error("需要管理员的 e2e 用例要求 OWA_E2E_DATABASE_URL 指向测试库");
+  const admin = await newUser(tag);
+  const me = await admin.get<{ user: { id: string; role: string } }>("/api/auth");
+  const id = me.body.user.id;
+  if (me.body.user.role === "admin") return { admin, restore: async () => {} };
+  const mysql = await import("mysql2/promise");
+  const setRole = async (role: "admin" | "user") => {
+    const db = await mysql.createConnection(TEST_DB as string);
+    try {
+      await db.execute("UPDATE users SET role = ? WHERE id = ?", [role, id]);
+    } finally {
+      await db.end();
+    }
+  };
+  await setRole("admin");
+  const after = await admin.get<{ user: { role: string } }>("/api/auth");
+  if (after.body.user.role !== "admin") throw new Error("提权管理员失败");
+  return { admin, restore: () => setRole("user") };
+}
+
+/**
+ * 上架:所有者过发布门槛、发布一个版本,管理员把它上架到市场。
+ * 分享只能分享已上架的智能体,所以需要「分享给某人」的用例先走这一步。
+ * input 给声明了 inputSchema 的智能体用(见 passDraftEval)。
+ */
+export async function publishAndList(
+  owner: Client,
+  admin: Client,
+  agentId: string,
+  input?: unknown,
+): Promise<void> {
+  await passDraftEval(owner, agentId, input);
+  const v = await owner.post(`/api/agents/${agentId}/versions`, {});
+  if (v.status !== 201) throw new Error(`发布失败(${v.status}):${JSON.stringify(v.body)}`);
+  await setListed(admin, agentId, true);
+}
+
+/** 管理员上架 / 下架 */
+export async function setListed(admin: Client, agentId: string, listed: boolean): Promise<void> {
+  const r = await admin.patch(`/api/market/${agentId}`, { listed, category: "research" });
+  if (r.status !== 200) throw new Error(`${listed ? "上架" : "下架"}失败(${r.status})`);
+}
+
+/** 上架后分享给某个账号(按邮箱),返回分享记录 id */
+export async function shareTo(owner: Client, agentId: string, to: Client): Promise<string> {
+  const r = await owner.post<{ grant?: { id: string } }>(`/api/agents/${agentId}/share`, {
+    target: await emailOf(to),
+  });
+  const id = r.body.grant?.id;
+  if (r.status !== 201 || !id) throw new Error(`分享失败(${r.status}):${JSON.stringify(r.body)}`);
+  return id;
+}

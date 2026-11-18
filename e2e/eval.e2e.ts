@@ -1,8 +1,8 @@
 // 智能体评测 —— 真实服务。e2e 屏蔽了模型,运行都会失败:正好验证判分(期望成功的判失败并说明原因,
 // 期望失败的判通过)、评测不推回调、不进会话列表、权限。
 
-import { beforeAll, describe, expect, it } from "vitest";
-import { type Client, newUser, serverUp } from "./client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type Client, newAdmin, newUser, publishAndList, serverUp, shareTo } from "./client";
 
 type Run = { id: string; status: string; total: number; passed: number; failed: number };
 type Result = { caseId: string; status: string; failures?: string[]; taskId?: string };
@@ -11,6 +11,7 @@ describe("智能体评测", () => {
   let owner: Client;
   let reader: Client;
   let stranger: Client;
+  let restoreAdmin: () => Promise<void> = async () => {};
   let agentId = "";
   let emptyAgentId = "";
 
@@ -32,8 +33,22 @@ describe("智能体评测", () => {
       webhookUrl: "https://hook.eval.owa-e2e.invalid/in",
     });
     emptyAgentId = await mk(`eval-empty-${Date.now()}`);
-    const email = (await reader.get<{ user?: { email: string } }>("/api/auth")).body.user?.email;
-    await owner.post(`/api/agents/${agentId}/share`, { target: email, permission: "read" });
+    // 上架后分享给 reader(他只能用,不能碰评测)。上架要过发布门槛,门槛用例用完就删,
+    // 免得干扰下面对用例列表与评测结果的断言
+    const { admin, restore } = await newAdmin("eval-admin");
+    restoreAdmin = restore;
+    await publishAndList(owner, admin, agentId);
+    await shareTo(owner, agentId, reader);
+    const gate = await owner.get<{ cases?: { id: string }[] }>(
+      `/api/agents/${agentId}/evals/cases`,
+    );
+    for (const c of gate.body.cases ?? []) {
+      expect((await owner.del(`/api/agents/${agentId}/evals/cases/${c.id}`)).status).toBe(200);
+    }
+  });
+
+  afterAll(async () => {
+    await restoreAdmin();
   });
 
   const cases = `/api/agents/${"%ID%"}/evals/cases`;
@@ -116,10 +131,12 @@ describe("智能体评测", () => {
     );
   });
 
-  it("权限:只读协作者 403,无关的人 404;别的智能体的用例 id 改不了", async () => {
-    expect((await reader.get(url(cases))).status).toBe(403);
-    expect((await reader.post(`/api/agents/${agentId}/evals/runs`, {})).status).toBe(403);
+  it("权限:被分享的人与无关的人都 404;别的智能体的用例 id 改不了", async () => {
+    expect((await reader.get(url(cases))).status).toBe(404);
+    expect((await reader.post(`/api/agents/${agentId}/evals/runs`, {})).status).toBe(404);
+    expect((await reader.get(`/api/agents/${agentId}/evals/runs`)).status).toBe(404);
     expect((await stranger.get(url(cases))).status).toBe(404);
+    expect((await stranger.post(`/api/agents/${agentId}/evals/runs`, {})).status).toBe(404);
     const mine = await owner.get<{ cases?: { id: string }[] }>(url(cases));
     const someCase = mine.body.cases?.[0]?.id;
     const cross = await owner.req("DELETE", `${url(cases, emptyAgentId)}/${someCase}`);

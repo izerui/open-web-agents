@@ -10,19 +10,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string; docId: string }> },
 ) {
   const { id, docId } = await params;
-  const { agents, grants, auth, knowledge } = getContainer();
+  const { agents, auth, knowledge } = getContainer();
   try {
     const principal = await auth.resolveWeb(req);
     const subject = await auth.subjectOf(principal);
     const agent = await agents.get(id);
     if (!agent) return Response.json({ error: "not found" }, { status: 404 });
 
-    const access = agentAccessLevel(
-      principal,
-      agent,
-      subject,
-      await grants.listForResource("agent", id),
-    );
+    const access = agentAccessLevel(principal, agent, subject);
     if (access === "none") {
       return Response.json({ error: "not found" }, { status: 404 });
     }

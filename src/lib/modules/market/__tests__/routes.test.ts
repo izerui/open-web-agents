@@ -1,4 +1,5 @@
 import { GET as openapi } from "@/app/api/agents/[id]/openapi.json/route";
+import { GET as getShare, POST as postShare } from "@/app/api/agents/[id]/share/route";
 import { GET as versionDetail } from "@/app/api/agents/[id]/versions/[version]/route";
 import { openAgent } from "@/app/api/agents/_lib/agent-access";
 import { GET as listAgents, POST as saveAgent } from "@/app/api/agents/route";
@@ -137,18 +138,49 @@ describe("market HTTP integration (memory repositories)", () => {
     expect((await ordinary.json()).session.agentVersion).toBe(1);
   });
 
+  it("market-only callers (web and API Key) are pinned to the reviewed market version, not newer releases", async () => {
+    await setListing();
+    const agent = await container.agents.get(publishedAgent.id);
+    if (!agent) throw new Error("missing agent");
+    // 作者上架后又发了 v2(没审核)
+    await container.releases.publish(agent, "owner");
+    expect((await container.agents.get(publishedAgent.id))?.publishedVersion).toBe(2);
+
+    const pinned = async (user: string, body: object, key?: string) => {
+      const response = await createSession(
+        request("/api/sessions", user, { agentId: publishedAgent.id, ...body }, key),
+      );
+      expect(response.status).toBe(201);
+      return (await response.json()).session.agentVersion;
+    };
+    // 市场用户:不论带不带 published,都锁在审核过的 v1
+    expect(await pinned("customer", {})).toBe(1);
+    expect(await pinned("customer", { versionMode: "published" })).toBe(1);
+    // 作者走发布指针
+    expect(await pinned("owner", { versionMode: "published" })).toBe(2);
+    // 市场用户的 API Key 同样只拿到 v1
+    const issued = await (
+      await issueKey(request("/api/keys", "customer", { agentId: publishedAgent.id, name: "M" }))
+    ).json();
+    expect(await pinned("", {}, issued.plaintext)).toBe(1);
+    // 市场列表与详情展示的也是 v1
+    const listed = (await (await listMarket(request("/api/market"))).json()).items;
+    expect(listed.map((i: { publishedVersion: number }) => i.publishedVersion)).toEqual([1]);
+  });
+
   it("denies draft mode to use-only/read-only callers and owner API keys", async () => {
     await setListing();
     const before = await container.sessions.list();
     const payload = { agentId: publishedAgent.id, versionMode: "draft" };
     expect((await createSession(request("/api/sessions", "customer", payload))).status).toBe(403);
+    // 被分享了也一样:分享不授予读、改权限,跑不了草稿
     await container.grants.grant({
-      id: "read",
+      id: "share",
       resourceId: publishedAgent.id,
       resourceType: "agent",
       principalType: "user",
       principalId: "customer",
-      permission: "read",
+      permission: "use",
     });
     expect((await createSession(request("/api/sessions", "customer", payload))).status).toBe(403);
     const issued = await issueKey(request("/api/keys", "owner", { agentId: publishedAgent.id }));
@@ -232,20 +264,51 @@ describe("market HTTP integration (memory repositories)", () => {
     ).toBe(403);
   });
 
-  it("retains legacy read sharing on unlist and prevents normal save from editing market flags", async () => {
-    const grant = await container.grants.grant({
-      id: "public",
+  it("分享:只有所有者能管;上架后才能分享;不能公开;对方在列表里看到「分享给我」,看不到定义", async () => {
+    const share = (user: string, body: unknown) =>
+      postShare(request(`/api/agents/${publishedAgent.id}/share`, user, body), context());
+    // 没上架:不能分享
+    const notListed = await share("owner", { target: "customer@example.test" });
+    expect(notListed.status).toBe(409);
+    expect((await notListed.json()).code).toBe("not_listed");
+    await setListing();
+    // 不再支持公开;别人管不了分享
+    expect((await share("owner", { target: "public" })).status).toBe(400);
+    expect((await share("customer", { target: "owner@example.test" })).status).toBe(404);
+    expect(
+      (await getShare(request(`/api/agents/${publishedAgent.id}/share`, "customer"), context()))
+        .status,
+    ).toBe(404);
+
+    // 直接写一条分享(邮箱查账号要用户仓储,这里不装),看对方列表
+    await container.grants.grant({
+      id: "to-customer",
       resourceId: publishedAgent.id,
       resourceType: "agent",
-      principalType: "*",
-      principalId: "*",
-      permission: "read",
+      principalType: "user",
+      principalId: "customer",
+      permission: "use",
     });
-    await setListing();
-    const before = await listAgents(request("/api/agents"));
-    expect((await before.json()).agents[0].config.systemPrompt).toBe(
-      publishedAgent.config.systemPrompt,
+    const listed = await (await listAgents(request("/api/agents", "customer"))).json();
+    const item = listed.agents.find((a: { id: string }) => a.id === publishedAgent.id);
+    expect(item).toMatchObject({ sharedWithMe: true, canRead: false, canWrite: false });
+    expect(JSON.stringify(item)).not.toMatch(/private-|systemPrompt|skillPackages|mcpServers/);
+    // 别人没被分享:同样能在市场里用,但不标「分享给我」
+    const other = await (await listAgents(request("/api/agents", "stranger"))).json();
+    expect(other.agents.find((a: { id: string }) => a.id === publishedAgent.id)?.sharedWithMe).toBe(
+      false,
     );
+    // 下架后分享随之失效,列表里也不再出现
+    await setListing(false);
+    await expect(
+      container.auth.assertCanInvoke({ type: "web", userId: "customer" }, publishedAgent.id),
+    ).rejects.toMatchObject({ status: 403 });
+    const after = await (await listAgents(request("/api/agents", "customer"))).json();
+    expect(after.agents.some((a: { id: string }) => a.id === publishedAgent.id)).toBe(false);
+  });
+
+  it("普通保存改不了上架状态", async () => {
+    await setListing();
     const saved = await saveAgent(
       request("/api/agents", "owner", {
         id: publishedAgent.id,
@@ -260,9 +323,5 @@ describe("market HTTP integration (memory repositories)", () => {
       marketListed: true,
       marketCategory: "research",
     });
-    await setListing(false);
-    expect(await container.grants.listForType("agent")).toEqual([grant]);
-    await container.auth.assertCanInvoke({ type: "web", userId: "customer" }, publishedAgent.id);
-    expect((await openAgent(request("/"), publishedAgent.id, "read")).ok).toBe(true);
   });
 });

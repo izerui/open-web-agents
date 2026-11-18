@@ -7,6 +7,7 @@
 // - 回滚 = 把发布指针指回某个旧版本(不新建版本,秒级生效)。回滚不过门槛:旧版本当初已发布过。
 // - 对外入口(接口调用、API Key 会话)默认跑发布指针指向的版本;
 //   从未发布过的智能体跑草稿 —— 发布功能上线前创建的智能体行为不变。
+// - 只凭市场使用权的人跑市场版本(上架审核通过的那一版),发布与回滚都不改它。
 
 import { contentHash, hasUnpublishedChanges, snapshotOf } from "@/lib/modules/agent/domain/release";
 import type {
@@ -63,7 +64,7 @@ export interface Release extends AgentSnapshot {
 
 export class AgentReleases {
   constructor(
-    private readonly agents: Pick<AgentRepo, "get" | "upsert">,
+    private readonly agents: Pick<AgentRepo, "get" | "upsert" | "setKnowledge">,
     private readonly versions: AgentVersionRepo,
     /** 必填:没有绕过门槛的发布入口 */
     private readonly gate: PublishGate,
@@ -94,18 +95,23 @@ export class AgentReleases {
 
   /**
    * 把某个版本载入草稿,在它的基础上继续改。不影响已发布的版本。
+   * 资料也换成那一版的文档清单(文档写入后不再修改,旧版本引用的原文都还在)。
    * webhookUrl 与归属不属于版本内容,保持草稿原值。
    */
   async restoreToDraft(agent: Agent, version: number): Promise<Agent> {
     const v = await this.versions.get(agent.id, version);
     if (!v) throw new VersionNotFound(agent.id, version);
-    return this.agents.upsert({
+    await this.agents.upsert({
       ...agent,
       name: v.name,
       icon: v.icon,
       description: v.description,
       config: structuredClone(v.config),
     });
+    await this.agents.setKnowledge(agent.id, v.config.knowledge ?? []);
+    const saved = await this.agents.get(agent.id);
+    if (!saved) throw new VersionNotFound(agent.id, version);
+    return saved;
   }
 
   /**
@@ -169,6 +175,15 @@ export class AgentReleases {
     const keys = list
       .filter((a) => a.publishedVersion !== undefined)
       .map((a) => ({ agentId: a.id, version: a.publishedVersion as number }));
+    const found = await this.versions.getMany(keys);
+    return new Map(found.map((v) => [v.agentId, v]));
+  }
+
+  /** 市场条目:一次取齐各智能体上架审核通过的那一版(只凭市场使用权的人看到、运行的就是它)。 */
+  async marketOf(list: Agent[]): Promise<Map<string, AgentVersion>> {
+    const keys = list
+      .filter((a) => a.marketVersion !== undefined)
+      .map((a) => ({ agentId: a.id, version: a.marketVersion as number }));
     const found = await this.versions.getMany(keys);
     return new Map(found.map((v) => [v.agentId, v]));
   }

@@ -140,6 +140,16 @@ export function replayOrder(order: CreditOrder, input: CreateOrderRequest): void
   }
 }
 
+/** 待处理订单的有效期:超过它还没确认就算过期(7 天) */
+export const ORDER_TTL_MS = 7 * 24 * 3600_000;
+
+/** 待处理且超过有效期的订单显示为已过期(只是推算,库里仍是 pending) */
+export function withExpiry(order: CreditOrder, now = Date.now()): CreditOrder {
+  return order.status === "pending" && order.createdAt < now - ORDER_TTL_MS
+    ? { ...order, status: "expired" }
+    : order;
+}
+
 export function pendingOrder(
   id: string,
   input: CreateOrderRequest,

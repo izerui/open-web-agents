@@ -79,7 +79,7 @@ export OWA_DATABASE_URL="$BASE_DB/owa"
 export OWA_REDIS_URL="$REDIS_URL"
 export OWA_SESSION_SECRET=ci-session-secret-not-for-production
 export OWA_SECRET_KEY=ci-secret-key-not-for-production
-export OWA_AUTH_REQUIRED=1 OWA_SANDBOX=0 OWA_DATA_DIR=./data
+export OWA_SANDBOX=0 OWA_DATA_DIR=./data
 pnpm build >/dev/null 2>&1 && ok build || bad build
 
 step "job:e2e — 跳过构建 + 自动起停"

@@ -10,8 +10,7 @@ import { chargedCreate, designTransaction } from "@/lib/design-transaction";
 import { type Env, loadEnv } from "@/lib/env";
 import { MysqlGrantRepo } from "@/lib/modules/access/adapters/mysql-grant-repo";
 import { MysqlGroupRepo } from "@/lib/modules/access/adapters/mysql-group-repo";
-import { Authorizer, WEB_USER_ID } from "@/lib/modules/access/application/authorize";
-import { PUBLIC_PRINCIPAL } from "@/lib/modules/access/domain/grants";
+import { Authorizer } from "@/lib/modules/access/application/authorize";
 import type { GroupRepo } from "@/lib/modules/access/group-ports";
 import type { GrantRepo } from "@/lib/modules/access/ports";
 import { createClaudeSdkEngine } from "@/lib/modules/agent-engine/adapters/claude-sdk/default-engine";
@@ -55,11 +54,13 @@ import { MysqlAuditRepo } from "@/lib/modules/audit/adapters/mysql-audit-repo";
 import { AuditLog } from "@/lib/modules/audit/application/audit-log";
 import { MysqlBillingRepo } from "@/lib/modules/billing/adapters/mysql-billing-repo";
 import { MysqlPackageRepo } from "@/lib/modules/billing/adapters/mysql-package-repo";
+import { MysqlPaymentInstructions } from "@/lib/modules/billing/adapters/mysql-payment-instructions";
 import { MysqlRunChargeQuery } from "@/lib/modules/billing/adapters/mysql-run-charge-query";
 import { MysqlRunChargeStore } from "@/lib/modules/billing/adapters/mysql-run-charge-store";
 import { seedDefaultPackages } from "@/lib/modules/billing/application/default-packages";
 import { RunCharging } from "@/lib/modules/billing/application/run-charging";
 import type { PackageRepo } from "@/lib/modules/billing/package-ports";
+import type { PaymentInstructionsRepo } from "@/lib/modules/billing/payment-instructions-ports";
 import type { BillingRepo } from "@/lib/modules/billing/ports";
 import type { RunChargeQuery } from "@/lib/modules/billing/run-charge-ports";
 import { MysqlCapabilityRepo } from "@/lib/modules/capabilities/adapters/mysql-capability-repo";
@@ -177,7 +178,8 @@ export interface Container {
    * 运行时的 retrieveKnowledge 也走它,两边不会各算各的
    */
   searchKnowledge(
-    agentId: string,
+    /** 某一版的知识文档清单(config.knowledge) */
+    docIds: readonly string[],
     query: string,
   ): Promise<{ hits: ScoredChunk[]; context: string }>;
   orchestrator: RunOrchestrator;
@@ -222,6 +224,8 @@ export interface Container {
   runCharging: RunCharging;
   runCharges: RunChargeQuery;
   packages: PackageRepo;
+  /** 充值付款说明(管理员填写,用户在订单上看到) */
+  paymentInstructions: PaymentInstructionsRepo;
   variables: VariableRepo;
   /** MCP 测试连接:握手并列出工具,不调用工具(见 mcp-connection-check.ts) */
   mcpCheck: McpConnectionCheck;
@@ -282,27 +286,13 @@ function build(): Container {
   });
   const releases = new AgentReleases(agents, new MysqlAgentVersionRepo(db), releaseEvals);
   // 内置智能体:首次写入定义;之后没人改过就升级到代码里的新定义,有人改过就保留(见 seed-builtin.ts)。
-  // 它们归 system 所有,首次写入时(同一事务里)授予公开只读 —— 否则新注册用户在列表里看不到
-  const seedPublic = (definition: Agent, grantId: string) =>
-    seedBuiltin(
-      {
-        inRowLock: mysqlSeedInRowLock(db, {
-          id: grantId,
-          resourceType: "agent",
-          resourceId: definition.id,
-          principalType: "*",
-          principalId: PUBLIC_PRINCIPAL,
-          permission: "read",
-        }),
-      },
-      definition,
-    ).catch((err) =>
-      console.warn(
-        `[owa] 写入内置智能体 ${definition.id} 失败:`,
-        err instanceof Error ? err.message : err,
-      ),
-    );
-  void seedPublic(DEFAULT_AGENT, "grant-default-public");
+  // 它们归 system 所有;所有登录用户都能用,靠 isBuiltinAgent 规则,不写授权记录
+  void seedBuiltin({ inRowLock: mysqlSeedInRowLock(db) }, DEFAULT_AGENT).catch((err) =>
+    console.warn(
+      `[owa] 写入内置智能体 ${DEFAULT_AGENT.id} 失败:`,
+      err instanceof Error ? err.message : err,
+    ),
+  );
   // 私有执行器保留历史实体;新运行始终使用代码中的受限配置。
   void seedBuiltin(
     {
@@ -310,10 +300,7 @@ function build(): Container {
         db.transaction(async (tx) => {
           const txDb = tx as unknown as Db;
           await new MysqlGrantRepo(txDb).revokeAllForResource("agent", ARCHITECT_AGENT_ID);
-          return fn({
-            agents: new MysqlAgentRepo(txDb),
-            grantPublicRead: async () => {},
-          });
+          return fn({ agents: new MysqlAgentRepo(txDb) });
         }),
     },
     {
@@ -338,8 +325,10 @@ function build(): Container {
   // 给上连接池:带期限的写入(知识库上传)拿连接有界,整个写入在一个连接上完成
   const knowledge = new MysqlKnowledgeRepo(db, KNOWLEDGE_LIMITS, pool);
   const knowledgeChunks = new ChunkCache(knowledge);
-  const searchKnowledge = async (agentId: string, query: string) => {
-    const chunks = await knowledgeChunks.chunksOf(agentId);
+  /** 在一份文档清单(某一版的 config.knowledge)里检索 */
+  const searchKnowledge = async (docIds: readonly string[], query: string) => {
+    if (docIds.length === 0) return { hits: [], context: "" };
+    const chunks = await knowledgeChunks.chunksOf(docIds);
     if (chunks.length === 0) return { hits: [], context: "" };
     const hits = retrieve(query, chunks);
     return { hits, context: formatContext(hits) };
@@ -386,6 +375,7 @@ function build(): Container {
   });
   // 首次启动建好已确认的充值套餐档位;已有任何套餐就不动(见 default-packages.ts)
   const packages = new MysqlPackageRepo(db);
+  const paymentInstructions = new MysqlPaymentInstructions(db);
   void seedDefaultPackages(packages).catch((err) =>
     console.error("[packages] 默认套餐初始化失败:", err instanceof Error ? err.message : err),
   );
@@ -401,13 +391,9 @@ function build(): Container {
     apiKeys,
     sessions,
     agents,
-    grants,
-    authRequired: env.authRequired,
     currentUser: (req) => authService.currentUser(req),
     groupIdsOf: (userId) => groupRepo.groupIdsOf(userId),
     isUserActive: async (userId) => {
-      // 关闭登录的本地开发模式下,key 归属于没有账号行的固定主体
-      if (!env.authRequired && userId === WEB_USER_ID) return true;
       const u = await users.get(userId);
       return !!u && !u.disabled;
     },
@@ -470,7 +456,7 @@ function build(): Container {
         await fs.mkdir(dir, { recursive: true });
       }),
     // 知识检索:没有文档或没命中都返回空串,上层据此决定不注入
-    retrieveKnowledge: async (agentId, query) => (await searchKnowledge(agentId, query)).context,
+    retrieveKnowledge: async (docIds, query) => (await searchKnowledge(docIds, query)).context,
     resolveVariables: async (agentId, userId) => {
       return variableRepo.get(agentId, userId);
     },
@@ -621,6 +607,16 @@ function build(): Container {
   if (process.env.OWA_EMBEDDED_WORKER !== "0") {
     worker.start();
     webhooks.start();
+  } else {
+    // 拆进程部署时 web 侧不跑 worker 循环,但排队超时仍要有人判:独立 worker 全挂了、
+    // 或者压根没起来时,运行不能永远停在排队中、冻结的积分也不能一直占着。
+    // 与独立 worker 的回收并发也安全(条件更新,每条只有一方判定)
+    const queueTimer = setInterval(() => {
+      void worker.expireQueued().catch((err) => {
+        console.warn("[owa] 排队超时检查失败:", err instanceof Error ? err.message : err);
+      });
+    }, 60_000);
+    queueTimer.unref?.();
   }
 
   // 工作空间 GC:定期两层回收,防磁盘无界增长。失败只记日志,绝不影响主流程。
@@ -706,6 +702,7 @@ function build(): Container {
     runCharging,
     runCharges: new MysqlRunChargeQuery(db),
     packages,
+    paymentInstructions,
     variables: variableRepo,
     mcpCheck: new McpConnectionCheck({
       allowStdioMcp: env.allowStdioMcp,
@@ -732,6 +729,7 @@ function build(): Container {
         if (!agent) return undefined;
         return (await releases.at(agent, s.agentVersion)).config.inputSchema;
       },
+      hasPriorRun: async (s) => (await runs.listBySession(s.id)).length > 0,
       validateInput,
     }),
     audit: new AuditLog({

@@ -180,3 +180,41 @@ describe("variable injection", () => {
     expect(spec.systemPrompt).not.toContain("sk-real-secret");
   });
 });
+
+describe("固定值变量(随智能体共享)与启动参数替换", () => {
+  it("withFixedValues:固定值并入、优先于使用者填的;密钥不能有固定值", async () => {
+    const { withFixedValues } = await import("../build-spec");
+    const defs = [
+      { name: "REGION", required: true, secret: false, fixedValue: "cn-hangzhou" },
+      { name: "TOKEN", required: true, secret: true },
+      // 不合规的(密钥带固定值)在运行时也不采用
+      { name: "BAD", required: false, secret: true, fixedValue: "leak" },
+    ];
+    expect(withFixedValues(defs, { TOKEN: "mine", REGION: "user-tried" })).toEqual({
+      TOKEN: "mine",
+      REGION: "cn-hangzhou",
+    });
+  });
+
+  it("validateAgentConfig:密钥变量设固定值报错;普通变量可以", async () => {
+    const { validateAgentConfig } = await import("../validate-config");
+    const issues = validateAgentConfig({
+      systemPrompt: "p",
+      variables: [
+        { name: "A", required: false, secret: true, fixedValue: "x" },
+        { name: "B", required: false, secret: false, fixedValue: "y" },
+      ],
+    });
+    expect(issues.map((i) => i.field)).toEqual(["variables[0].fixedValue"]);
+  });
+
+  it("substituteMcpServer:启动参数里的 {{变量}} 也换成值", async () => {
+    const { substituteMcpServer } = await import("../build-spec");
+    expect(
+      substituteMcpServer(
+        { name: "s", type: "stdio", command: "node", args: ["--token={{T}}", "x"] },
+        { T: "v" },
+      ).args,
+    ).toEqual(["--token=v", "x"]);
+  });
+});

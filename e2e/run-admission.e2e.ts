@@ -96,7 +96,7 @@ describe("统一受理关卡", () => {
     return { status: res.status, body: {} as Err };
   };
 
-  it("API 会话 + inputSchema:纯文本与不合格输入 400,合格输入通过受理(与 invoke 同一份契约)", async () => {
+  it("API 会话 + inputSchema:第一轮纯文本与不合格输入 400,合格输入通过受理(与 invoke 同一份契约);之后可用自然语言", async () => {
     const agentId = await mkAgent("adm-schema", SCHEMA);
     const key = await mkKey(agentId);
     const s = await apiSession(key, agentId);
@@ -111,6 +111,9 @@ describe("统一受理关卡", () => {
     expect(bad.body.details).toBeTruthy();
     const ok = await run({ input: { topic: "基本不等式" } });
     expect(ok.status).toBe(200);
+    // 契约只管发起那一轮:之后可以用自然语言接着聊
+    const followUp = await run({ prompt: "再举一个例子" });
+    expect(followUp.status).toBe(200);
   });
 
   it("Key 限流对 API 会话同样生效:每分钟 1 次,第二次 429(scope=key)", async () => {

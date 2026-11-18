@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ignoredModelVars, loadEnv, parseEnv } from "@/lib/env";
+import { ignoredModelVars, loadEnv, parseEnv, wantsAuthOff } from "@/lib/env";
 import { afterEach, describe, expect, it } from "vitest";
 
 const base = {
@@ -41,6 +41,21 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...base, OWA_ALLOW_STDIO_MCP: "1" }).allowStdioMcp).toBe(true);
     expect(parseEnv({ ...base, OWA_ALLOW_STDIO_MCP: "true" }).allowStdioMcp).toBe(true);
     expect(parseEnv({ ...base, OWA_ALLOW_STDIO_MCP: "0" }).allowStdioMcp).toBe(false);
+  });
+});
+
+describe("wantsAuthOff:不再支持关闭登录,还设着 OWA_AUTH_REQUIRED=0 的启动时提醒", () => {
+  it("设成关闭的值才提醒;没设或设 1 不提醒", () => {
+    for (const v of ["0", "false", "OFF", " no "]) {
+      expect(wantsAuthOff({ ...base, OWA_AUTH_REQUIRED: v })).toBe(true);
+    }
+    for (const v of [undefined, "", "1", "true"]) {
+      expect(wantsAuthOff({ ...base, OWA_AUTH_REQUIRED: v })).toBe(false);
+    }
+  });
+
+  it("设了也不影响解析:一律要求登录(配置里不再有这个开关)", () => {
+    expect(parseEnv({ ...base, OWA_AUTH_REQUIRED: "0" })).not.toHaveProperty("authRequired");
   });
 });
 

@@ -1,7 +1,7 @@
 // 软删除智能体的端到端回归:删除后调用、Key、会话、版本都当它不存在;历史与审计保留;id 不可复用。
 
-import { beforeAll, describe, expect, it } from "vitest";
-import { Client, newUser, serverUp } from "./client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client, newAdmin, newUser, publishAndList, serverUp, shareTo } from "./client";
 
 type AgentRes = { agent?: { id: string } };
 
@@ -9,6 +9,8 @@ describe("删除智能体(软删除)", () => {
   let owner: Client;
   let editor: Client;
   let stranger: Client;
+  let admin: Client;
+  let restoreAdmin: () => Promise<void> = async () => {};
   const anon = new Client("anon-del");
 
   beforeAll(async () => {
@@ -16,6 +18,11 @@ describe("删除智能体(软删除)", () => {
     owner = await newUser("del-owner");
     editor = await newUser("del-editor");
     stranger = await newUser("del-stranger");
+    ({ admin, restore: restoreAdmin } = await newAdmin("del-admin"));
+  });
+
+  afterAll(async () => {
+    await restoreAdmin();
   });
 
   const mk = async (name: string) =>
@@ -26,12 +33,11 @@ describe("删除智能体(软删除)", () => {
       })
     ).body.agent?.id ?? "";
 
-  it("权限:被分享 write 的协作者不能删;无关的人 404;API Key 不能删", async () => {
+  it("权限:被分享的人(上架后分享给他)与无关的人删除都 404;API Key 不能删", async () => {
     const id = await mk("del-perm");
-    const editorEmail = (await editor.get<{ user?: { email: string } }>("/api/auth")).body.user
-      ?.email;
-    await owner.post(`/api/agents/${id}/share`, { target: editorEmail, permission: "write" });
-    expect((await editor.del(`/api/agents/${id}`)).status).toBe(403);
+    await publishAndList(owner, admin, id);
+    await shareTo(owner, id, editor);
+    expect((await editor.del(`/api/agents/${id}`)).status).toBe(404);
     expect((await stranger.del(`/api/agents/${id}`)).status).toBe(404);
     const key =
       (await owner.post<{ plaintext?: string }>("/api/keys", { name: "d", agentId: id })).body
@@ -108,7 +114,8 @@ describe("删除智能体(软删除)", () => {
     expect(again.body.error).toMatch(/已被使用/);
   });
 
-  it("内置智能体:普通用户删不了(不是所有者)", async () => {
-    expect((await owner.del("/api/agents/default")).status).toBe(403);
+  it("内置智能体:普通用户删不了(不是所有者,不确认存在 → 404),但仍能用", async () => {
+    expect((await owner.del("/api/agents/default")).status).toBe(404);
+    expect((await owner.post("/api/sessions", { agentId: "default" })).status).toBe(201);
   });
 });

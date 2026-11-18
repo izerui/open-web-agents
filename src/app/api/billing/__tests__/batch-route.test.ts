@@ -28,8 +28,17 @@ const USERS = [
   { id: "u3", email: "b@x.com", disabled: false },
   { id: "u4", email: "c@x.com", disabled: false },
 ];
+const collected = vi.hoisted(() => [] as string[]);
+
 vi.mock("@/lib/container", () => ({
   getContainer: () => ({
+    // 到账后收回欠款(这里只记下调用,补扣本身由 RunCharging 的测试覆盖)
+    runCharging: {
+      collectDebts: async (accountId: string) => {
+        collected.push(accountId);
+        return 0;
+      },
+    },
     billing: {
       credit: async (input: Parameters<InMemoryBillingRepo["credit"]>[0]) => {
         if (state.failCredit.delete(input.accountId)) throw new Error("connection lost");

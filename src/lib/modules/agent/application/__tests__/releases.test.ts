@@ -37,6 +37,32 @@ describe("AgentReleases", () => {
     expect(releases.hasUnpublishedChanges(a)).toBe(false);
   });
 
+  it("资料随版本冻结:改资料算草稿修改;载入旧版本时资料一起回去;保存表单不动资料", async () => {
+    const { agents, releases, get } = await setup();
+    await agents.setKnowledge("a1", ["d1"]);
+    const v1 = await releases.publish(await get(), "u1");
+    expect(v1.config.knowledge).toEqual(["d1"]);
+    // 改了一篇(换成新 id 的文档):草稿有未发布修改,发布版仍是原来那份
+    await agents.setKnowledge("a1", ["d1b", "d2"]);
+    expect(releases.hasUnpublishedChanges(await get())).toBe(true);
+    expect((await releases.resolve(await get())).config.knowledge).toEqual(["d1"]);
+    await releases.publish(await get(), "u1");
+    // 普通保存带了别的清单也不采用
+    await agents.upsert({ ...(await get()), config: { ...seed.config, knowledge: ["x"] } });
+    expect((await get()).config.knowledge).toEqual(["d1b", "d2"]);
+    // 载入 v1:资料也回到 v1 那份
+    await releases.restoreToDraft(await get(), 1);
+    expect((await get()).config.knowledge).toEqual(["d1"]);
+  });
+
+  it("表单的 revision 不含资料:传文档不会让正在编辑的表单自动保存撞上 409", async () => {
+    const { agents, get } = await setup();
+    const { agentRevision } = await import("@/lib/modules/agent/domain/revision");
+    const before = agentRevision(await get());
+    await agents.setKnowledge("a1", ["d1"]);
+    expect(agentRevision(await get())).toBe(before);
+  });
+
   it("发布后改草稿:默认仍跑已发布版本,并能看出草稿有未发布修改", async () => {
     const { agents, releases, get } = await setup();
     await releases.publish(await get(), "u1", "首版");

@@ -117,15 +117,19 @@ export function versionBadge({
   };
 }
 
-export type PickerGroup = "我的" | "分享给我" | "市场" | "内置";
-const PICKER_ORDER: PickerGroup[] = ["我的", "分享给我", "市场", "内置"];
+export type PickerGroup = "我的" | "分享给我" | "市场" | "内置" | "其他账号";
+const PICKER_ORDER: PickerGroup[] = ["我的", "分享给我", "市场", "内置", "其他账号"];
 
-/** 新会话弹层里智能体归哪一组。meId 为 null = 关闭登录的本地模式。 */
+/**
+ * 新会话弹层里智能体归哪一组。meId 为 null = 登录态还没读到,能编辑的先算「我的」。
+ * 分享给我的 = 上架的智能体被直接分享给了我;其他账号 = 管理员看到的别人的智能体
+ */
 export function agentGroupOf(agent: AgentSummary, meId: string | null): PickerGroup {
   if (agent.ownerId === "system") return "内置";
+  if (agent.sharedWithMe) return "分享给我";
   if (agent.canRead === false) return "市场";
   if (meId ? agent.ownerId === meId : agent.canWrite === true) return "我的";
-  return "分享给我";
+  return "其他账号";
 }
 
 /** 选这个智能体开新会话,跑的是草稿还是已发布版本(与 POST /api/sessions 的规则一致)。 */
@@ -135,15 +139,22 @@ export function runTargetLabel(agent: AgentSummary): string {
   if (agent.canWrite) {
     return `跑草稿，你有编辑权限（已发布 v${v}${agent.hasUnpublishedChanges ? "，草稿有未发布的修改" : ""}）`;
   }
-  return `跑已发布 v${v}`;
+  // 市场条目(含分享给我的)的 publishedVersion 就是审核通过的市场版本
+  return agent.canRead === false && agent.ownerId !== "system"
+    ? `跑审核过的 v${v}`
+    : `跑已发布 v${v}`;
 }
 
-/** 新会话弹层里每一项的说明:跑哪一版,外加分享来的是只读还是可编辑、市场的平均花费 */
+/** 新会话弹层里每一项的说明:跑哪一版,外加分享人、市场的平均花费 */
 export function pickerNote(agent: AgentSummary, group: PickerGroup): string {
   const target = runTargetLabel(agent);
   if (group === "分享给我") {
-    const by = agent.ownerName ? `${agent.ownerName} ${agent.isPublic ? "公开" : "分享"}，` : "";
-    return `${by}${agent.canWrite ? "可编辑" : "只读"}，${target}`;
+    const by = agent.author || agent.ownerName;
+    const price = formatPerRun(agent.avgCredits);
+    return `${by ? `${by} 分享，` : ""}${target}${price ? `，${price}` : ""}`;
+  }
+  if (group === "其他账号") {
+    return `${agent.ownerName ? `${agent.ownerName} 的，` : ""}${target}`;
   }
   if (group === "市场") {
     const price = formatPerRun(agent.avgCredits);
@@ -167,9 +178,14 @@ export function groupPickerAgents(
   }));
 }
 
-/** 对话头的智能体名:自己能编辑的去构建页,其他的去市场详情。 */
+/**
+ * 对话头的智能体名:自己能编辑的、平台内置的去它的页面(内置的是只读使用视图);
+ * 其他的(市场上架的、分享给我的)去市场详情。
+ */
 export function agentPageHref(agent: AgentSummary): string {
-  return agent.canWrite ? agentHref({ id: agent.id }) : `/market/${encodeURIComponent(agent.id)}`;
+  return agent.canWrite || agent.ownerId === "system"
+    ? agentHref({ id: agent.id })
+    : `/market/${encodeURIComponent(agent.id)}`;
 }
 
 const ATTACHMENT_MARK = "\n\n已上传到当前工作区的附件:\n";

@@ -1,6 +1,7 @@
 "use client";
 
 import { LoadError } from "@/components/load-error";
+import { refreshAdminPending } from "@/components/shell/use-admin-pending";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,6 +43,7 @@ import {
   TableCard,
   useTabParam,
 } from "./admin-ui";
+import { PaymentInstructionsEditor } from "./payment-instructions-editor";
 
 type Order = CreditOrder & { accountEmail?: string };
 type OrderPage = { items: Order[]; nextCursor?: string };
@@ -60,8 +62,14 @@ const STATUS: Record<Order["status"], string> = {
   pending: "待人工处理",
   credited: "积分已发放",
   cancelled: "已取消",
+  expired: "已过期",
 };
-const STATUS_VARIANT = { pending: "warning", credited: "success", cancelled: "default" } as const;
+const STATUS_VARIANT = {
+  pending: "warning",
+  credited: "success",
+  cancelled: "default",
+  expired: "default",
+} as const;
 const fresh = (): Draft => ({
   id: "",
   name: "",
@@ -81,6 +89,7 @@ const ORDER_FILTERS = [
   { value: "pending", label: "待人工处理" },
   { value: "credited", label: "积分已发放" },
   { value: "cancelled", label: "已取消" },
+  { value: "expired", label: "已过期" },
 ] as const;
 type OrderFilter = (typeof ORDER_FILTERS)[number]["value"];
 
@@ -240,6 +249,7 @@ export function PackagesAdmin() {
         },
       );
       toast.success(result.replayed ? "原订单已发放，没有重复入账" : "积分已发放");
+      void refreshAdminPending();
       setConfirming(null);
       setReason("");
       await loadOrders();
@@ -255,6 +265,7 @@ export function PackagesAdmin() {
         body: JSON.stringify({ action: "admin_cancel", reason: cancelReason.trim() }),
       });
       toast.success("订单已取消");
+      void refreshAdminPending();
       setCancelling(null);
       setCancelReason("");
       await loadOrders();
@@ -273,7 +284,7 @@ export function PackagesAdmin() {
   return (
     <AdminPage
       title="套餐与订单"
-      subtitle="固定积分包，长期有效。在线支付和自动扣费都没有启用，订单由管理员线下收款后人工确认。"
+      subtitle="固定积分包，长期有效。运行按实际用量扣积分；在线支付尚未开通，订单由管理员线下收款后人工确认。"
       tabs={
         <AdminTabs
           label="套餐与订单"
@@ -394,7 +405,7 @@ export function PackagesAdmin() {
           <p className="mt-2.5 text-xs text-muted-foreground">
             用户在「账户」的积分与套餐里只能看到上架中的套餐。
             <Link
-              href="/account/packages"
+              href="/account/billing?tab=packages"
               className="ml-1 text-foreground underline underline-offset-2"
             >
               看用户视角
@@ -403,6 +414,7 @@ export function PackagesAdmin() {
         </>
       ) : (
         <>
+          <PaymentInstructionsEditor />
           {stats && (
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Stat
@@ -530,7 +542,8 @@ export function PackagesAdmin() {
                         {when(order.createdAt)}
                       </td>
                       <td className={cn(TD, "text-right whitespace-nowrap")}>
-                        {order.status === "pending" ? (
+                        {/* 已过期的:用户迟到付了款,管理员核实后仍可确认 */}
+                        {order.status === "pending" || order.status === "expired" ? (
                           <span className="inline-flex gap-1.5">
                             <Button
                               size="sm"
@@ -769,7 +782,9 @@ export function PackagesAdmin() {
           </DialogHeader>
           <p className="flex items-start gap-2 rounded-xl border border-[#EBCB91] bg-[#FFFBF2] px-3 py-2.5 text-sm text-warning-text">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            确认后立即给对方发放积分，无法撤回。请先核对线下已收款。
+            {confirming?.status === "expired"
+              ? "这笔订单已过期（下单超过 7 天没确认）。确认后立即发放积分，无法撤回；请先核实确实收到了这笔款。"
+              : "确认后立即给对方发放积分，无法撤回。请先核对线下已收款。"}
           </p>
           {confirming && (
             <dl className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-xl bg-band px-4 py-3 text-sm">

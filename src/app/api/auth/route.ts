@@ -12,14 +12,12 @@ export async function GET(req: Request) {
   if (!user) {
     return Response.json({
       authenticated: false,
-      authRequired: env.authRequired,
       allowSignup: env.allowSignup,
     });
   }
   const webhookSecret = user.webhookSecretEnc ? secrets.decrypt(user.webhookSecretEnc) : null;
   return Response.json({
     authenticated: true,
-    authRequired: env.authRequired,
     user: {
       id: user.id,
       email: user.email,

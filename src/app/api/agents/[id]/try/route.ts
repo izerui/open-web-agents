@@ -28,15 +28,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id: agentId } = await params;
   const { auth } = getContainer();
   let principal: Principal;
+  let via: "access" | "market";
   try {
     principal = await webPrincipal(req);
-    await auth.assertCanInvoke(principal, agentId);
+    via = await auth.assertCanInvoke(principal, agentId);
   } catch (err) {
     const res = authErrorResponse(err);
     if (res) return res;
     throw err;
   }
-  return acceptInvoke(req, agentId, principal, "try");
+  return acceptInvoke(req, agentId, principal, "try", via);
 }
 
 /**

@@ -3,8 +3,8 @@
 // 与 access.e2e.ts 同一个理由:这些规则(限长、幂等、凭证覆盖、回调权限)
 // 单独看都有单测,但"路由到底有没有调它"只有从外面打进来才测得出。
 
-import { beforeAll, describe, expect, it } from "vitest";
-import { Client, newUser, serverUp } from "./client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client, newAdmin, newUser, publishAndList, serverUp, shareTo } from "./client";
 
 type AgentRes = { agent?: { id: string; webhookUrl?: string }; error?: string };
 type ListRes = {
@@ -122,13 +122,16 @@ describe("对外 invoke 的入口规则", () => {
 
 describe("webhook 的权限与地址策略", () => {
   let owner: Client;
-  let collaborator: Client;
+  let sharedUser: Client;
+  let restoreAdmin: () => Promise<void> = async () => {};
   let agentId: string;
 
   beforeAll(async () => {
     if (!(await serverUp())) throw new Error("e2e 需要一个跑着的服务");
     owner = await newUser("hookowner");
-    collaborator = await newUser("hookcollab");
+    sharedUser = await newUser("hookshared");
+    const { admin, restore } = await newAdmin("hookadmin");
+    restoreAdmin = restore;
     const a = await owner.post<AgentRes>("/api/agents", {
       name: `hook-${Date.now()}`,
       webhookUrl: "https://hooks.example.com/owa",
@@ -136,12 +139,13 @@ describe("webhook 的权限与地址策略", () => {
     });
     expect(a.status).toBe(201);
     agentId = a.body.agent?.id ?? "";
-    const email = (await collaborator.get<MeRes>("/api/auth")).body.user?.email;
-    const share = await owner.post(`/api/agents/${agentId}/share`, {
-      target: email,
-      permission: "write",
-    });
-    expect(share.status).toBeLessThan(300);
+    // 上架后分享给 sharedUser:他能用,但分享不授予任何修改权限
+    await publishAndList(owner, admin, agentId);
+    await shareTo(owner, agentId, sharedUser);
+  });
+
+  afterAll(async () => {
+    await restoreAdmin();
   });
 
   it("回调地址不能指向回环 / 云元数据", async () => {
@@ -156,31 +160,32 @@ describe("webhook 的权限与地址策略", () => {
     }
   });
 
-  it("有 write 权限的协作者看不到回调地址", async () => {
-    const list = await collaborator.get<ListRes>("/api/agents");
+  it("被分享的人看得到这个智能体,但看不到回调地址", async () => {
+    const list = await sharedUser.get<ListRes>("/api/agents");
     const a = (list.body.agents ?? []).find((x) => x.id === agentId);
     expect(a).toBeTruthy();
     expect(a?.webhookUrl).toBeUndefined();
-    expect(a?.canManageWebhook).toBe(false);
+    expect(a?.canManageWebhook).not.toBe(true);
+    expect(JSON.stringify(list.body)).not.toContain("hooks.example.com");
   });
 
-  it("协作者改不了回调地址 —— 否则能把所有者的调用结果转发走", async () => {
-    const r = await collaborator.post<AgentRes>("/api/agents", {
+  it("被分享的人改不了回调地址(404)—— 否则能把所有者的调用结果转发走", async () => {
+    const r = await sharedUser.post<AgentRes>("/api/agents", {
       id: agentId,
       name: "hook",
       webhookUrl: "https://attacker.example/steal",
       config: { systemPrompt: "p", model: "sonnet" },
     });
-    expect(r.status).toBe(403);
+    expect(r.status).toBe(404);
   });
 
-  it("协作者正常保存(不带回调字段)不会把所有者的回调清掉", async () => {
-    const r = await collaborator.post<AgentRes>("/api/agents", {
+  it("被分享的人保存(不带回调字段)也被拒(404),所有者的回调不受影响", async () => {
+    const r = await sharedUser.post<AgentRes>("/api/agents", {
       id: agentId,
       name: "hook-改名",
       config: { systemPrompt: "p2", model: "sonnet" },
     });
-    expect(r.status).toBe(201);
+    expect(r.status).toBe(404);
     const list = await owner.get<ListRes>("/api/agents");
     const a = (list.body.agents ?? []).find((x) => x.id === agentId);
     expect(a?.webhookUrl).toBe("https://hooks.example.com/owa");

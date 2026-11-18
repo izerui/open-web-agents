@@ -16,6 +16,8 @@ export type StudioAgent = AgentSummary & {
   updatedAt?: number | null;
   /** 是否已上架市场 */
   marketListed?: boolean;
+  /** 市场上的版本(上架审核通过的那一版);未上架为空 */
+  marketVersion?: number | null;
 };
 
 export type StudioTab = "mine" | "shared" | "all";
@@ -31,6 +33,7 @@ export type StudioKind = "mine" | "shared" | "builtin";
  */
 export const BUILT_IN_AGENT_IDS: readonly string[] = ["default", "agent-architect"];
 
+/** builtin = 平台内置;mine = 我建的;shared = 分享给我的(管理员看到的别人的智能体也归这里) */
 export function studioKind(a: StudioAgent): StudioKind {
   if (BUILT_IN_AGENT_IDS.includes(a.id)) return "builtin";
   return a.isOwner ? "mine" : "shared";
@@ -41,19 +44,25 @@ export function studioSource(a: StudioAgent): string {
   const kind = studioKind(a);
   if (kind === "builtin") return "平台内置";
   if (kind === "mine") return "我建的";
-  if (a.isPublic) return "公开";
+  if (!a.sharedWithMe) return a.ownerName ? `${a.ownerName} 的` : "其他账号的";
   return sharedByText(a) ?? "分享给我的";
 }
 
 /** 卡片 ID 后面的分享人(原型「id，X 分享」);不是分享来的或接口没给就不显示 */
 export function sharedByText(a: StudioAgent): string | null {
-  if (studioKind(a) !== "shared" || !a.ownerName) return null;
-  return `${a.ownerName} ${a.isPublic ? "公开" : "分享"}`;
+  if (studioKind(a) !== "shared" || !a.sharedWithMe) return null;
+  const by = a.author || a.ownerName;
+  return by ? `${by} 分享` : null;
 }
 
-/** 只有市场使用权的条目不是「我的」智能体(Builder 列表同样排除) */
+/**
+ * 工作室列出的:我能改的、平台内置的、分享给我的。
+ * 其余只有市场使用权的(市场上别人的智能体)不是「我的」智能体,去探索里找
+ */
 export function studioAgents(list: StudioAgent[]): StudioAgent[] {
-  return list.filter((a) => a.canRead !== false);
+  return list.filter(
+    (a) => a.canRead !== false || a.sharedWithMe === true || BUILT_IN_AGENT_IDS.includes(a.id),
+  );
 }
 
 export type BadgeKind =
@@ -79,9 +88,26 @@ export function studioBadges(a: StudioAgent): StudioBadge[] {
   if (kind === "shared") {
     out.push(
       a.canWrite === false
-        ? { kind: "read", label: "只读", variant: "outline", title: "只能查看和使用发布版" }
-        : { kind: "write", label: "可编辑", variant: "outline", title: "所有者给了你编辑权限" },
+        ? {
+            kind: "read",
+            label: "只能使用",
+            variant: "outline",
+            title: "上架的智能体直接分享给了你:能用、能克隆,看不到定义",
+          }
+        : {
+            kind: "write",
+            label: "管理员可改",
+            variant: "outline",
+            title: "别人的智能体;你是平台管理员,可以接管修改",
+          },
     );
+  } else if (kind === "builtin" && a.canWrite === false) {
+    out.push({
+      kind: "read",
+      label: "只能使用",
+      variant: "outline",
+      title: "平台内置,所有账号都能用",
+    });
   } else if (a.publishedVersion) {
     out.push({ kind: "published", label: `已发布 v${a.publishedVersion}`, variant: "success" });
     if (a.canWrite !== false && a.hasUnpublishedChanges) {
@@ -95,7 +121,23 @@ export function studioBadges(a: StudioAgent): StudioBadge[] {
   } else {
     out.push({ kind: "draft", label: "未发布", variant: "default", title: "调用方直接用草稿" });
   }
-  if (a.marketListed) out.push({ kind: "market", label: "已上架", variant: "outline" });
+  if (a.marketListed) {
+    const behind =
+      kind !== "shared" &&
+      a.marketVersion != null &&
+      a.publishedVersion != null &&
+      a.marketVersion !== a.publishedVersion;
+    out.push(
+      behind
+        ? {
+            kind: "market",
+            label: `市场 v${a.marketVersion}`,
+            variant: "outline",
+            title: `市场上是审核过的 v${a.marketVersion};v${a.publishedVersion} 要在「发布」里提交更新审核`,
+          }
+        : { kind: "market", label: "已上架", variant: "outline" },
+    );
+  }
   if (a.config.outputSchema) {
     out.push({
       kind: "api",

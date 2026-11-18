@@ -1,4 +1,5 @@
-// 市场上架申请(A13):所有者申请 → 管理员通过(复用 AgentMarket.setListing 上架)或驳回。
+// 市场上架申请(A13):所有者申请 → 管理员通过(市场版本设为申请的那一版)或驳回。
+// 已上架的智能体发了新版,同样要提交申请(更新审核),通过后市场才换成新版。
 
 import { randomUUID } from "node:crypto";
 import type { Subject } from "@/lib/modules/access/domain/grants";
@@ -13,7 +14,7 @@ import {
   type ListingRequestRepo,
   type ListingRequestStatus,
 } from "../listing-request-ports";
-import { type AgentMarket, MarketError } from "./catalog";
+import { type AgentMarket, MarketError, assertNoHardcodedSecrets } from "./catalog";
 
 /** 申请说明与驳回理由的长度上限(字符) */
 export const LISTING_TEXT_MAX = 500;
@@ -44,7 +45,7 @@ export class ListingRequests {
     private readonly deps: {
       repo: ListingRequestRepo;
       releases: Pick<AgentReleases, "publishedOf">;
-      market: Pick<AgentMarket, "setListing">;
+      market: Pick<AgentMarket, "approveListing">;
       now?: () => number;
       newId?: () => string;
     },
@@ -55,7 +56,7 @@ export class ListingRequests {
 
   /**
    * 只有所有者与管理员能申请、能看申请状态,且只限网页登录。
-   * 被授 write 的协作者能改草稿,但上架是把智能体对全平台公开使用,属于所有者的决定。
+   * 上架是把智能体对全平台公开使用,属于所有者的决定。
    */
   private assertOwner(principal: Principal, subject: Subject, agent: Agent) {
     const ok =
@@ -89,7 +90,12 @@ export class ListingRequests {
     }
     const published = (await this.deps.releases.publishedOf([agent])).get(agent.id);
     if (!published) throw new MarketError(409, "not_published", "请先发布智能体再申请上架");
-    if (agent.marketListed) throw new MarketError(409, "already_listed", "这个智能体已经在市场上");
+    // 要审核的这一版不能带写死的密钥(上架后所有使用者会共用);先改成变量
+    assertNoHardcodedSecrets(published.config);
+    // 已上架:当前发布版就是市场版本时无事可审;发了新版(或回滚到别的版本)才能申请更新
+    if (agent.marketListed && agent.marketVersion === published.version) {
+      throw new MarketError(409, "already_listed", `市场上已经是 v${published.version}`);
+    }
     const created = await this.deps.repo.create({
       id: this.newId(),
       agentId: agent.id,
@@ -130,8 +136,8 @@ export class ListingRequests {
   }
 
   /**
-   * 通过:先上架(沿用管理员直接上架的同一套校验:必须已发布、类别有效),再把申请标为通过。
-   * 顺序如此是因为上架可重复执行,而申请一旦标为通过就不能回到 pending ——
+   * 通过:先把市场版本设为申请里的那一版(审核的就是它,作者之后又发的版本不算),
+   * 再把申请标为通过。顺序如此是因为上架可重复执行,而申请一旦标为通过就不能回到 pending ——
    * 反过来做,上架失败时会留下一条「已通过」却没上架的申请。
    */
   async decide(principal: Principal, id: string, raw: unknown): Promise<ListingRequest> {
@@ -156,15 +162,17 @@ export class ListingRequests {
     if (found.status !== "pending") {
       throw new MarketError(409, "not_pending", "这条申请已经处理过了");
     }
-    // 通过:管理员选的类别优先,没选就用申请里的类别
+    // 通过:管理员选的类别优先,没选就用申请里的类别;都没有(更新审核)沿用已上架的类别
     let category: string | undefined;
     if (b.action === "approve") {
-      const chosen = b.category ?? found.requestedCategory;
-      if (!validCategory(chosen)) throw new MarketError(400, "invalid_category", "请选择有效类别");
-      category = chosen;
-    }
-    if (category) {
-      await this.deps.market.setListing(principal, found.agentId, { listed: true, category });
+      const chosen = (b.category as string | undefined) ?? found.requestedCategory;
+      if (chosen !== undefined && !validCategory(chosen)) {
+        throw new MarketError(400, "invalid_category", "请选择有效类别");
+      }
+      ({ category } = await this.deps.market.approveListing(principal, found.agentId, {
+        version: found.version,
+        category: chosen,
+      }));
     }
     const decided = await this.deps.repo.decide(id, {
       status: category ? "approved" : "rejected",

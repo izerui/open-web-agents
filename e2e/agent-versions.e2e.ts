@@ -3,8 +3,8 @@
 // 核心承诺:草稿怎么改都不影响对外调用方;发布后调用方拿到新版,回滚秒级生效;
 // 入参校验、结果、运行记录都对得上实际执行的那一版。这些都只有从 HTTP 入口打进来才测得出。
 
-import { beforeAll, describe, expect, it } from "vitest";
-import { Client, newUser, passDraftEval, serverUp } from "./client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client, newAdmin, newUser, passDraftEval, serverUp, setListed, shareTo } from "./client";
 
 type AgentRes = { agent?: { id: string }; error?: string };
 type ListRes = {
@@ -42,6 +42,8 @@ describe("智能体版本与发布", () => {
   let owner: Client;
   let reader: Client;
   let stranger: Client;
+  let admin: Client;
+  let restoreAdmin: () => Promise<void> = async () => {};
   let agentId = "";
   let key = "";
   const anon = new Client("anon");
@@ -67,13 +69,11 @@ describe("智能体版本与发布", () => {
     key =
       (await owner.post<{ plaintext?: string }>("/api/keys", { name: "ver", agentId })).body
         .plaintext ?? "";
-    const readerEmail = (await reader.get<{ user?: { email: string } }>("/api/auth")).body.user
-      ?.email;
-    const share = await owner.post(`/api/agents/${agentId}/share`, {
-      target: readerEmail,
-      permission: "read",
-    });
-    expect(share.status).toBe(201);
+    ({ admin, restore: restoreAdmin } = await newAdmin("ver-admin"));
+  });
+
+  afterAll(async () => {
+    await restoreAdmin();
   });
 
   it("从未发布:调用跑草稿(agentVersion 为 null),版本列表为空", async () => {
@@ -85,18 +85,27 @@ describe("智能体版本与发布", () => {
     expect(v.body.versions).toEqual([]);
   });
 
-  it("发布 v1;草稿没改时再发布返回 409 nothing_to_publish", { timeout: 60_000 }, async () => {
-    await passDraftEval(owner, agentId, { a: "门槛" });
-    const p = await owner.post<{ version?: { version: number } }>(
-      `/api/agents/${agentId}/versions`,
-      { note: "首版" },
-    );
-    expect(p.status).toBe(201);
-    expect(p.body.version?.version).toBe(1);
-    const again = await owner.post<{ code?: string }>(`/api/agents/${agentId}/versions`, {});
-    expect(again.status).toBe(409);
-    expect(again.body.code).toBe("nothing_to_publish");
-  });
+  it(
+    "发布 v1;草稿没改时再发布返回 409 nothing_to_publish;上架后分享给 reader",
+    {
+      timeout: 60_000,
+    },
+    async () => {
+      await passDraftEval(owner, agentId, { a: "门槛" });
+      const p = await owner.post<{ version?: { version: number } }>(
+        `/api/agents/${agentId}/versions`,
+        { note: "首版" },
+      );
+      expect(p.status).toBe(201);
+      expect(p.body.version?.version).toBe(1);
+      const again = await owner.post<{ code?: string }>(`/api/agents/${agentId}/versions`, {});
+      expect(again.status).toBe(409);
+      expect(again.body.code).toBe("nothing_to_publish");
+      // 分享只能分享已上架的:上架后推给 reader,reader 像市场使用者一样用
+      await setListed(admin, agentId, true);
+      await shareTo(owner, agentId, reader);
+    },
+  );
 
   it("改草稿(换成新的 inputSchema):调用方仍按 v1 的契约校验并执行 v1", async () => {
     expect((await save("v2 提示词", schemaB)).status).toBe(201);
@@ -122,16 +131,18 @@ describe("智能体版本与发布", () => {
     expect(runs.body.items?.find((r) => r.id === ok.body.taskId)?.agentVersion).toBe(1);
   });
 
-  it("只读者看到的是已发布版本;作者看到草稿", async () => {
+  it("被分享的人看到的是已发布版本且不含定义;作者看到草稿", async () => {
     const forReader = (await reader.get<ListRes>("/api/agents")).body.agents?.find(
       (a) => a.id === agentId,
     );
-    expect(forReader?.config.systemPrompt).toBe("v1 提示词");
+    expect(forReader).toBeDefined();
+    expect(forReader?.config.inputSchema).toEqual(schemaA);
+    expect(forReader?.config).not.toHaveProperty("systemPrompt");
     expect(forReader?.hasUnpublishedChanges).toBeUndefined();
     expect((await mine())?.config.systemPrompt).toBe("v2 提示词");
   });
 
-  it("网页会话:只读者锁定已发布版本,作者跟随草稿", async () => {
+  it("网页会话:被分享的人锁定已发布版本,作者跟随草稿", async () => {
     type S = { session?: { agentVersion?: number } };
     const r = await reader.post<S>("/api/sessions", { agentId });
     expect(r.body.session?.agentVersion).toBe(1);
@@ -189,10 +200,10 @@ describe("智能体版本与发布", () => {
     expect(a?.hasUnpublishedChanges).toBe(false);
   });
 
-  it("权限:只读者能看版本但不能发布/回滚;无关的人 404;API Key 不能发布", async () => {
-    expect((await versions(reader)).status).toBe(200);
-    expect((await reader.post(`/api/agents/${agentId}/versions`, {})).status).toBe(403);
-    expect((await reader.post(`/api/agents/${agentId}/versions/2/activate`, {})).status).toBe(403);
+  it("权限:被分享的人与无关的人看版本、发布、回滚都 404;API Key 不能发布", async () => {
+    expect((await versions(reader)).status).toBe(404);
+    expect((await reader.post(`/api/agents/${agentId}/versions`, {})).status).toBe(404);
+    expect((await reader.post(`/api/agents/${agentId}/versions/2/activate`, {})).status).toBe(404);
     expect((await versions(stranger)).status).toBe(404);
     expect((await stranger.post(`/api/agents/${agentId}/versions`, {})).status).toBe(404);
     const byKey = await anon.post(`/api/agents/${agentId}/versions`, {}, { "X-Api-Key": key });
@@ -268,7 +279,7 @@ describe("API Key 的智能体绑定与只读边界", () => {
     expect(JSON.stringify(r.body)).not.toContain("s3cret");
   });
 
-  it("知识库与分享:Key 碰不到 B;对 A 也只能读、不能改", async () => {
+  it("知识库与分享:Key 碰不到 B;对 A 知识库只能读、不能改,分享接口 404", async () => {
     expect((await anon.get(`/api/agents/${b}/knowledge`, withKey())).status).toBe(404);
     expect((await anon.get(`/api/agents/${a}/knowledge`, withKey())).status).toBe(200);
     expect(
@@ -280,7 +291,7 @@ describe("API Key 的智能体绑定与只读边界", () => {
     ).toBe(404);
     expect(
       (await anon.post(`/api/agents/${a}/share`, { target: "public" }, withKey())).status,
-    ).toBe(403);
+    ).toBe(404);
   });
 });
 

@@ -32,6 +32,15 @@ export function contentHash(s: AgentSnapshot): string {
   return createHash("sha256").update(stableStringify(s)).digest("hex");
 }
 
+/**
+ * 智能体设计器的基线摘要:不含知识文档清单。设计器不改资料(保存时沿用目标当前的清单),
+ * 设计进行中有人传了文档,不该把这次设计判为「目标已被修改」。
+ */
+export function designBaseHash(agent: Agent): string {
+  const s = snapshotOf(agent);
+  return contentHash({ ...s, config: { ...s.config, knowledge: undefined } });
+}
+
 /** 草稿与已发布版本不同(从未发布的智能体不算 —— 它没有"已发布"可比)。 */
 export function hasUnpublishedChanges(agent: Agent): boolean {
   if (agent.publishedVersion === undefined) return false;

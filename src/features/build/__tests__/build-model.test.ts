@@ -256,32 +256,35 @@ describe("railStatus:左栏每个智能体的状态", () => {
     ],
     [{ id: "a", isOwner: true, publishedVersion: 3 }, "已发布 v3", "ok"],
     [{ id: "a", isOwner: true, publishedVersion: null }, "草稿，未发布", ""],
-    [{ id: "a", isOwner: false, canWrite: false }, "分享给我，只读", ""],
-    [{ id: "a", isOwner: false, canWrite: true }, "分享给我，可编辑", ""],
-    [{ id: "default", isOwner: false, publishedVersion: 1, canWrite: false }, "内置，只读", ""],
-    [{ id: "default", isOwner: false, publishedVersion: null, canWrite: false }, "内置，只读", ""],
-    [{ id: "a", isOwner: false, canWrite: false, isPublic: true }, "公开，只读", ""],
-    [{ id: "default", isOwner: true, publishedVersion: 1 }, "内置，已发布 v1", "ok"],
-    [{ id: "a", isOwner: false, canWrite: false, ownerName: "luojing" }, "luojing 分享，只读", ""],
-    [{ id: "a", isOwner: false, canWrite: true, ownerName: "luojing" }, "luojing 分享，可编辑", ""],
+    // 不是自己的:分享给我的、市场上的只能使用;能改的只有平台管理员
+    [{ id: "a", isOwner: false, canWrite: false, sharedWithMe: true }, "分享给我，只能使用", ""],
+    [{ id: "a", isOwner: false, canWrite: false }, "市场，只能使用", ""],
+    [{ id: "a", isOwner: false, canWrite: true }, "管理员可改", ""],
     [
-      { id: "a", isOwner: false, canWrite: false, isPublic: true, ownerName: "luojing" },
-      "公开，只读",
+      { id: "a", isOwner: false, canWrite: true, ownerName: "luojing" },
+      "luojing 的，管理员可改",
       "",
     ],
+    [{ id: "default", isOwner: false, publishedVersion: 1, canWrite: false }, "内置，只能使用", ""],
+    [
+      { id: "default", isOwner: false, publishedVersion: null, canWrite: false },
+      "内置，只能使用",
+      "",
+    ],
+    [{ id: "default", isOwner: true, publishedVersion: 1 }, "内置，已发布 v1", "ok"],
   ])("%j", (a, text, tone) => {
     expect(railStatus(a)).toEqual({ text, tone });
   });
 });
 
 describe("分享人:只读视图、页头用的文案", () => {
-  it("shareModeText:有分享人时写明谁分享的", () => {
-    expect(shareModeText({ id: "a", ownerName: "luojing" })).toBe("luojing 分享给你");
-    expect(shareModeText({ id: "a" })).toBe("分享给你");
-    expect(shareModeText({ id: "a", isPublic: true, ownerName: "luojing" })).toBe(
-      "luojing 公开给所有账号",
+  it("shareModeText:内置写平台内置;市场上的写作者,分享给我的写明", () => {
+    expect(shareModeText({ id: "a", canRead: false, author: "luojing" })).toBe(
+      "市场智能体 · luojing 发布",
     );
-    expect(shareModeText({ id: "a", isPublic: true })).toBe("公开给所有账号");
+    expect(shareModeText({ id: "a", canRead: false, author: "luojing", sharedWithMe: true })).toBe(
+      "市场智能体 · luojing 发布，分享给你",
+    );
     expect(shareModeText({ id: "default", ownerName: "x" })).toBe("平台内置");
   });
   it("ownerLabel:所有者一栏", () => {
@@ -291,7 +294,7 @@ describe("分享人:只读视图、页头用的文案", () => {
   });
   it("readonlyHeaderText:页头「只读，X 所有」", () => {
     expect(readonlyHeaderText({ id: "a", ownerName: "luojing" })).toBe("只读，luojing 所有");
-    expect(readonlyHeaderText({ id: "a" })).toBe("只读，分享给你");
+    expect(readonlyHeaderText({ id: "a", canRead: false })).toBe("只读，市场智能体");
     expect(readonlyHeaderText({ id: "default" })).toBe("只读，平台内置");
     expect(readonlyHeaderText(null)).toBe("只读，所有者管理");
   });
@@ -305,9 +308,6 @@ describe("分享人:只读视图、页头用的文案", () => {
     const listed = { id: "a", marketListed: true, isOwner: false, ownerName: "wl" };
     expect(shareModeText(listed)).toBe("市场智能体 · wl 发布");
     expect(readonlyHeaderText(listed)).toBe("只读，市场智能体 · wl 发布");
-    expect(shareModeText({ id: "a", marketListed: true, isOwner: false, isPublic: true })).toBe(
-      "市场智能体",
-    );
   });
 });
 

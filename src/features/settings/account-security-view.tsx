@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SpacePage } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
-import { isAdminView, useMe } from "@/lib/use-me";
+import { useMe } from "@/lib/use-me";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -58,9 +58,7 @@ export function AccountSecurityView() {
 
   const who = me?.user
     ? `${me.user.email}，${me.user.role === "admin" ? "管理员" : "普通账号"}`
-    : isAdminView(me)
-      ? "本地模式（未开启登录），没有可修改的密码"
-      : undefined;
+    : undefined;
 
   return (
     <SpacePage side="account" title="账号安全" subtitle={who}>

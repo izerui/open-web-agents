@@ -5,7 +5,7 @@ import type { Agent } from "@/lib/modules/agent/ports";
 
 /**
  * 回调的投递记录、测试、重发:只给智能体所有者与平台管理员,且只限网页登录。
- * 与"谁能设置回调地址"同一条规则 —— 投递记录里有回调地址与结果状态,协作者与 API Key 都不该看。
+ * 与"谁能设置回调地址"同一条规则 —— 投递记录里有回调地址与结果状态,API Key 不该看。
  */
 export async function openWebhookOwner(
   req: Request,

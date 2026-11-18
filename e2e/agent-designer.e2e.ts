@@ -1,6 +1,14 @@
 // HTTP contract only: no model calls or writes of generated skill packages.
-import { beforeAll, describe, expect, it } from "vitest";
-import { Client, newUser, passDraftEval, serverUp } from "./client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  Client,
+  newAdmin,
+  newUser,
+  passDraftEval,
+  publishAndList,
+  serverUp,
+  shareTo,
+} from "./client";
 
 type Draft = {
   name: string;
@@ -46,6 +54,8 @@ const draft = (): Draft => ({
 describe("platform AI editor", () => {
   let user: Client;
   let other: Client;
+  let admin: Client;
+  let restoreAdmin: () => Promise<void> = async () => {};
   let key: string;
   const api = new Client("designer-api");
   const path = (id: string) => `/api/agents/design/${id}`;
@@ -97,10 +107,15 @@ describe("platform AI editor", () => {
     if (!(await serverUp())) throw new Error("e2e requires a running test server");
     user = await newUser("designer");
     other = await newUser("designer-other");
+    ({ admin, restore: restoreAdmin } = await newAdmin("designer-admin"));
     const issued = await user.post<{ plaintext: string }>("/api/keys", { name: "designer-test" });
     expect(issued.status).toBe(201);
     key = issued.body.plaintext;
     expect(key).toBeTruthy();
+  });
+
+  afterAll(async () => {
+    await restoreAdmin();
   });
 
   it("hides the executor and denies all ordinary entry points", async () => {
@@ -110,7 +125,7 @@ describe("platform AI editor", () => {
       expect(list.body.agents.some((a) => a.id === EXECUTOR)).toBe(false);
       const requests: [string, string, unknown?][] = [
         ["POST", "/api/sessions", { agentId: EXECUTOR }],
-        ["POST", `/api/agents/${EXECUTOR}/share`, { target: "public", permission: "write" }],
+        ["POST", `/api/agents/${EXECUTOR}/share`, { target: "public" }],
         ["GET", `/api/agents/${EXECUTOR}/share`],
         ["POST", `/api/agents/${EXECUTOR}/versions`, { note: "must fail" }],
         [
@@ -339,7 +354,7 @@ describe("platform AI editor", () => {
     expect(final.config.mcpServers?.[0]?.url).toBe("https://mcp.example.com/v2");
   });
 
-  it("denies foreign/read-only source selection and unknown resource references", async () => {
+  it("denies foreign/shared source selection and unknown resource references", async () => {
     const source = await createAgent(other);
     const id = await start();
     const before = await inspect(id);
@@ -351,14 +366,9 @@ describe("platform AI editor", () => {
         })
       ).status,
     ).toBe(403);
-    expect(
-      (
-        await other.post(`/api/agents/${source}/share`, {
-          target: "public",
-          permission: "read",
-        })
-      ).status,
-    ).toBe(201);
+    // 上架并分享给本人:分享不授予读定义的权限,仍不能选作资源来源
+    await publishAndList(other, admin, source);
+    await shareTo(other, source, user);
     expect(
       (
         await user.patch(path(id), {
@@ -374,16 +384,7 @@ describe("platform AI editor", () => {
     expect(result.body.code).toBe("invalid_config");
   });
 
-  it("source permission boundary: read grants cannot be referenced; revoking write invalidates an old preview", async () => {
-    const email = (await user.get<{ user: { email: string } }>("/api/auth")).body.user.email;
-    const share = async (source: string, permission: "read" | "write") => {
-      const r = await other.post<{ grant: { id: string } }>(`/api/agents/${source}/share`, {
-        target: email,
-        permission,
-      });
-      expect(r.status).toBe(201);
-      return r.body.grant.id;
-    };
+  it("source permission boundary: shared agents cannot be referenced; a deleted own source invalidates an old preview", async () => {
     const skillConfig = {
       systemPrompt: "Shared",
       model: "sonnet",
@@ -396,42 +397,42 @@ describe("platform AI editor", () => {
       ],
     };
 
-    // 只分享给本人 read:不能选作资源来源
-    const readOnly = await createAgent(other, { config: skillConfig });
-    await share(readOnly, "read");
+    // 别人上架后分享给本人:能用但看不到定义 —— 不能选作资源来源,技能正文不外泄
+    const shared = await createAgent(other, { config: skillConfig });
+    await publishAndList(other, admin, shared);
+    await shareTo(other, shared, user);
     const id1 = await start();
     const before = await inspect(id1);
     const denied = await user.patch(path(id1), {
       revision: before.revision,
-      resourceAgentIds: [readOnly],
+      resourceAgentIds: [shared],
     });
     expect(denied.status).toBe(403);
     expect(JSON.stringify(await inspect(id1))).not.toContain("shared-script-marker");
+    const listed = (await user.get<{ agents: SavedAgent[] }>("/api/agents")).body.agents;
+    expect(JSON.stringify(listed)).not.toContain("shared-script-marker");
 
-    // 分享 write:可以引用、能看到正文;撤销后旧预览不能应用,也不会建出带这份技能的智能体
-    const writable = await createAgent(other, { config: skillConfig });
-    const grantId = await share(writable, "write");
+    // 自己的来源:可以引用、能看到正文;来源删除后旧预览不能应用,也不会建出带这份技能的智能体
+    const own = await createAgent(user, { config: skillConfig });
     const id2 = await start();
-    const available = await edit(id2, draft(), [writable]);
+    const available = await edit(id2, draft(), [own]);
     const refs = available.resources.filter((r) => r.kind === "skill").map((r) => r.ref);
     expect(refs).toHaveLength(1);
-    const ready = await edit(id2, { ...draft(), skillRefs: refs }, [writable]);
+    const ready = await edit(id2, { ...draft(), skillRefs: refs }, [own]);
     expect(ready.issues).toEqual([]);
     expect(JSON.stringify(ready.changes)).toContain("shared-script-marker");
 
-    const revoked = await other.del(`/api/agents/${writable}/share?grantId=${grantId}`);
-    expect(revoked.status).toBeLessThan(300);
+    expect((await user.del(`/api/agents/${own}`)).status).toBe(200);
     const listBefore = (await user.get<{ agents: { id: string }[] }>("/api/agents")).body.agents;
     const stale = await apply(id2, ready.previewToken);
     expect(stale.status).toBeGreaterThanOrEqual(400);
     expect(stale.status).toBeLessThan(500);
     const listAfter = (await user.get<{ agents: SavedAgent[] }>("/api/agents")).body.agents;
-    // 旧预览没有建出新智能体;带这份技能的只有分享给本人只读的那个来源(只读本来就能看到技能正文)
     expect(listAfter.map((a) => a.id).sort()).toEqual(listBefore.map((a) => a.id).sort());
     expect(
       listAfter.filter((a) => JSON.stringify(a).includes("shared-script-marker")).map((a) => a.id),
-    ).toEqual([readOnly]);
-    // 撤销后重新查看:来源失效被明确指出,预览里不再带正文
+    ).toEqual([]);
+    // 删除后重新查看:来源失效被明确指出,预览里不再带正文
     const after = await inspect(id2);
     expect(after.issues.some((i) => i.field === "resources")).toBe(true);
     expect(JSON.stringify(after)).not.toContain("shared-script-marker");

@@ -34,6 +34,8 @@ interface Row {
   seedHash: string | null;
   marketListed: number;
   marketCategory: string | null;
+  marketVersion: number | null;
+  knowledge: unknown;
 }
 
 const COLUMNS = {
@@ -51,10 +53,13 @@ const COLUMNS = {
   seedHash: agents.seedHash,
   marketListed: agents.marketListed,
   marketCategory: agents.marketCategory,
+  marketVersion: agents.marketVersion,
+  knowledge: agents.knowledge,
 };
 
 function toAgent(r: Row): Agent {
   const config = r.config as AgentConfig;
+  const knowledge = Array.isArray(r.knowledge) ? (r.knowledge as string[]) : [];
   return {
     id: r.id,
     ownerId: r.ownerId,
@@ -67,12 +72,15 @@ function toAgent(r: Row): Agent {
     seedHash: r.seedHash ?? undefined,
     marketListed: r.marketListed === 1,
     marketCategory: r.marketCategory ?? undefined,
+    marketVersion: r.marketVersion ?? undefined,
     // 两个 schema 都单列存储(要按它们做接口契约查询/展示),回填进 config 供上层使用。
     // input_schema 这一列建表时就有,但此前【从没被读写过】—— 一个死列配一句谎话注释。
     config: {
       ...config,
       inputSchema: (r.inputSchema as JsonSchema | null) ?? undefined,
       outputSchema: (r.outputSchema as JsonSchema | null) ?? undefined,
+      // 知识文档清单同样单列存储;没有文档时不带这个键,内容摘要与没有知识库时一致
+      knowledge: knowledge.length ? knowledge : undefined,
     },
   };
 }
@@ -108,7 +116,7 @@ export class MysqlAgentRepo implements AgentRepo {
     if (filter.ownerId !== undefined) conds.push(eq(agents.ownerId, filter.ownerId));
     if (filter.ids?.length) conds.push(inArray(agents.id, filter.ids));
     if (filter.includeMarket)
-      conds.push(and(eq(agents.marketListed, 1), isNotNull(agents.publishedVersion)) as SQL);
+      conds.push(and(eq(agents.marketListed, 1), isNotNull(agents.marketVersion)) as SQL);
     if (filter.includePublished) conds.push(isNotNull(agents.publishedVersion));
     if (conds.length === 0) return [];
     const rows = await this.db
@@ -131,7 +139,8 @@ export class MysqlAgentRepo implements AgentRepo {
   }
 
   async upsert(a: Agent): Promise<Agent> {
-    const { inputSchema, outputSchema, ...restConfig } = a.config;
+    // 知识文档清单不随保存写入(只由 setKnowledge 维护):旧表单整份保存时不能把刚传的文档冲掉
+    const { inputSchema, outputSchema, knowledge: _knowledge, ...restConfig } = a.config;
     const values = {
       id: a.id,
       ownerId: a.ownerId || this.defaultOwnerId,
@@ -162,6 +171,13 @@ export class MysqlAgentRepo implements AgentRepo {
     return saved;
   }
 
+  async setKnowledge(id: string, docIds: string[]): Promise<void> {
+    await this.db
+      .update(agents)
+      .set({ knowledge: docIds.length ? docIds : null })
+      .where(eq(agents.id, id));
+  }
+
   async lockRow(id: string): Promise<void> {
     // 行不存在时 FOR UPDATE 锁住的是这个键所在的间隙,同 id 的插入同样要等
     await this.db.execute(sql`SELECT id FROM agents WHERE id = ${id} FOR UPDATE`);
@@ -169,14 +185,17 @@ export class MysqlAgentRepo implements AgentRepo {
 
   async setMarketListing(
     id: string,
-    listing: { listed: boolean; category: string },
+    listing: { listed: boolean; category: string; version?: number },
   ): Promise<boolean> {
     if (isSystemAgent(id)) return false;
+    // 上架不给版本 = 当前发布版
+    const version = listing.version ?? agents.publishedVersion;
     const result = await this.db
       .update(agents)
       .set({
         marketListed: listing.listed ? 1 : 0,
         marketCategory: listing.category,
+        marketVersion: listing.listed ? sql`${version}` : null,
       })
       .where(
         and(
@@ -188,10 +207,7 @@ export class MysqlAgentRepo implements AgentRepo {
                   .select({ agentId: agentVersions.agentId })
                   .from(agentVersions)
                   .where(
-                    and(
-                      eq(agentVersions.agentId, agents.id),
-                      eq(agentVersions.version, agents.publishedVersion),
-                    ),
+                    and(eq(agentVersions.agentId, agents.id), eq(agentVersions.version, version)),
                   ),
               )
             : undefined,

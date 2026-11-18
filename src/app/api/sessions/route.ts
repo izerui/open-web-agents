@@ -114,7 +114,7 @@ export async function GET(req: Request) {
 
 /** 新建会话:分配独立工作目录(= 项目 = 工作空间,一对一),并记下归属。 */
 export async function POST(req: Request) {
-  const { sessions, env, auth, agents, grants, releases } = getContainer();
+  const { sessions, env, auth, agents, releases } = getContainer();
 
   let principal: Awaited<ReturnType<typeof auth.resolveWeb>>;
   try {
@@ -160,8 +160,9 @@ export async function POST(req: Request) {
     );
   }
   const agentId = body.agentId ?? body.assistantId ?? "default";
+  let via: "access" | "market";
   try {
-    await auth.assertCanInvoke(principal, agentId);
+    via = await auth.assertCanInvoke(principal, agentId);
   } catch (err) {
     const res = authErrorResponse(err);
     if (res) return res;
@@ -175,14 +176,13 @@ export async function POST(req: Request) {
    * - 不传模式时,网页上能改这个智能体的人(作者)跟随草稿 —— 改完马上能试;
    *   其他人跑已发布版本,作者没发布的改动不会出现在他们的对话里。
    * 从未发布的智能体一律跑草稿。
+   * 只凭市场使用权的人(没有分享、不是作者)锁定市场版本 —— 上架审核通过的那一版。
    */
   let agentVersion: number | undefined;
   const agent = await agents.get(agentId);
   let canUseDraft = false;
   if (agent && principal.type === "web") {
-    const subject = await auth.subjectOf(principal);
-    const list = await grants.listForResource("agent", agentId);
-    canUseDraft = hasResourceAccess(subject, agent, "write", list);
+    canUseDraft = hasResourceAccess(await auth.subjectOf(principal), agent);
   }
   if (trial && !canUseDraft) {
     return Response.json(
@@ -200,7 +200,12 @@ export async function POST(req: Request) {
     return Response.json({ error: "智能体尚未发布", code: "not_published" }, { status: 409 });
   }
   // 试聊走到这里时 canUseDraft 必为 true,不会锁定版本 —— 固定跑草稿
-  if (agent?.publishedVersion !== undefined && (body.versionMode === "published" || !canUseDraft)) {
+  if (via === "market") {
+    agentVersion = agent?.marketVersion;
+  } else if (
+    agent?.publishedVersion !== undefined &&
+    (body.versionMode === "published" || !canUseDraft)
+  ) {
     agentVersion = (await releases.resolve(agent)).version ?? undefined;
   }
 

@@ -50,15 +50,14 @@ const ROW =
  */
 export function MeView() {
   const { me, loading } = useMe();
-  const local = me?.authRequired === false && !me.user;
-  const balance = useBalance(Boolean(me?.authenticated || me?.authRequired === false));
+  const balance = useBalance(Boolean(me?.authenticated));
   const logout = useLogout();
   /** 登出确认:窄屏是底部抽屉(原型 mobile.html),桌面是居中弹窗 */
   const [confirm, setConfirm] = useState<"sheet" | "dialog" | null>(null);
-  const hints = useRowHints(Boolean(me?.authenticated && !local), Boolean(me && !loading));
+  const hints = useRowHints(Boolean(me?.authenticated), Boolean(me && !loading));
   const email = me?.user?.email ?? "";
-  const name = local ? "本地模式" : (email.split("@")[0] ?? email);
-  const role = local ? "匿名管理员" : isAdminView(me) ? "管理员" : "普通账号";
+  const name = email.split("@")[0] ?? email;
+  const role = isAdminView(me) ? "管理员" : "普通账号";
   const rows = [
     ...MORE_ROWS,
     ...(isAdminView(me) ? [{ href: "/admin/accounts", label: "平台管理", icon: ShieldCheck }] : []),
@@ -74,11 +73,11 @@ export function MeView() {
         ) : (
           <div className="mb-2 flex items-center gap-3.5">
             <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[#D9D1C1] text-[22px] font-semibold text-[#3B362D]">
-              {local ? "本" : email ? initialsOf(email) : "?"}
+              {email ? initialsOf(email) : "?"}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[19px] font-semibold">{name || "账号信息未读取到"}</p>
-              {!local && email && <p className="truncate text-sm text-muted-foreground">{email}</p>}
+              {email && <p className="truncate text-sm text-muted-foreground">{email}</p>}
             </div>
             <Badge variant="outline" className="shrink-0">
               {role}
@@ -114,10 +113,10 @@ export function MeView() {
           </section>
         )}
 
-        <RowList rows={meAccountRows(local)} hints={hints} />
+        <RowList rows={meAccountRows()} hints={hints} />
         <RowList rows={rows} />
 
-        {me?.authenticated && !local && (
+        {me?.authenticated && (
           <div className="mb-3 rounded-[18px] border border-border bg-card px-3">
             <button
               type="button"

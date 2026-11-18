@@ -2,7 +2,7 @@
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { navFor, spaceOf } from "@/lib/nav/routes";
-import { useMe } from "@/lib/use-me";
+import { isAdminView, useMe } from "@/lib/use-me";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,6 +11,7 @@ import { CommandPalette } from "./command-palette";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { type SideKind, SideNav } from "./side-nav";
 import { TopNav } from "./top-nav";
+import { PendingBadge, useAdminPending } from "./use-admin-pending";
 
 /**
  * 全站外壳(coze-v3「对话搭建」):60px 顶栏 + 可选的 220px 左侧栏 + 主区。
@@ -33,6 +34,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const { me } = useMe();
+  const pending = useAdminPending(isAdminView(me));
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -101,6 +103,7 @@ export function AppShell({
                 )}
               >
                 {s.label}
+                {s.key === "admin" && <PendingBadge n={pending} label="个充值订单待确认" />}
               </Link>
             ))}
           </nav>

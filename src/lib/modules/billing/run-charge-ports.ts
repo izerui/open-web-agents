@@ -99,6 +99,8 @@ export interface RunChargeStore {
   runForSettle(runId: string): Promise<RunForSettle | null>;
   /** 运行已经结束但还没结清的:open 的,以及 provisional 且用量已补记的(清扫补结算用) */
   openOfFinishedRuns(limit: number): Promise<string[]>;
+  /** 账户还欠着的运行(欠额 > 0),先发生的在前:充值到账后据此补扣 */
+  owingRuns(accountId: string): Promise<{ runId: string; owedMicro: bigint }[]>;
 }
 
 /** 在一个事务里使用计费存储 */

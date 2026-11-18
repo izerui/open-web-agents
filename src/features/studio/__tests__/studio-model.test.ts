@@ -50,18 +50,19 @@ describe("studioBadges", () => {
       labels(a("x", { marketListed: true, config: { outputSchema: { type: "object" } } })),
     ).toEqual(["default:未发布", "outline:已上架", "outline:接口"]);
   });
-  it("分享来的:只读 / 可编辑,不显示草稿状态", () => {
+  it("分享给我的:只能使用;管理员看到别人的:管理员可改;都不显示草稿状态", () => {
     expect(
       labels(
         a("y", {
           isOwner: false,
           canWrite: false,
+          sharedWithMe: true,
           publishedVersion: 2,
           hasUnpublishedChanges: true,
         }),
       ),
-    ).toEqual(["outline:只读"]);
-    expect(labels(a("y", { isOwner: false, canWrite: true }))).toEqual(["outline:可编辑"]);
+    ).toEqual(["outline:只能使用"]);
+    expect(labels(a("y", { isOwner: false, canWrite: true }))).toEqual(["outline:管理员可改"]);
   });
   it("内置", () => {
     expect(labels(a("default", { publishedVersion: 1 }))).toEqual([
@@ -97,22 +98,35 @@ describe("studioSource", () => {
   it("来源文案", () => {
     expect(studioSource(a("x"))).toBe("我建的");
     expect(studioSource(a("default", { isOwner: false }))).toBe("平台内置");
-    expect(studioSource(a("y", { isOwner: false }))).toBe("分享给我的");
-    expect(studioSource(a("z", { isOwner: false, isPublic: true }))).toBe("公开");
-    expect(studioSource(a("y", { isOwner: false, ownerName: "luojing" }))).toBe("luojing 分享");
+    expect(studioSource(a("y", { isOwner: false, sharedWithMe: true }))).toBe("分享给我的");
+    expect(studioSource(a("y", { isOwner: false, sharedWithMe: true, author: "luojing" }))).toBe(
+      "luojing 分享",
+    );
+    // 管理员看到的别人的
+    expect(studioSource(a("z", { isOwner: false, ownerName: "wl" }))).toBe("wl 的");
+    expect(studioSource(a("z", { isOwner: false }))).toBe("其他账号的");
   });
   it("sharedByText:卡片 ID 后面的分享人(原型「id，X 分享」)", () => {
-    expect(sharedByText(a("y", { isOwner: false, ownerName: "luojing" }))).toBe("luojing 分享");
-    expect(sharedByText(a("y", { isOwner: false }))).toBeNull();
-    expect(sharedByText(a("y", { isOwner: false, isPublic: true, ownerName: "x" }))).toBe("x 公开");
+    expect(sharedByText(a("y", { isOwner: false, sharedWithMe: true, author: "luojing" }))).toBe(
+      "luojing 分享",
+    );
+    expect(sharedByText(a("y", { isOwner: false, sharedWithMe: true }))).toBeNull();
+    expect(sharedByText(a("y", { isOwner: false, ownerName: "x" }))).toBeNull();
     expect(sharedByText(a("y", { isOwner: true, ownerName: "x" }))).toBeNull();
     expect(sharedByText(a("default", { isOwner: false, ownerName: "x" }))).toBeNull();
   });
 });
 
 describe("studioAgents", () => {
-  it("去掉只有市场使用权的条目", () => {
-    expect(studioAgents([a("x"), a("m", { canRead: false })]).map((x) => x.id)).toEqual(["x"]);
+  it("去掉只有市场使用权的条目;分享给我的与平台内置的留下", () => {
+    expect(
+      studioAgents([
+        a("x"),
+        a("m", { canRead: false }),
+        a("s", { canRead: false, sharedWithMe: true }),
+        a("default", { canRead: false }),
+      ]).map((x) => x.id),
+    ).toEqual(["x", "s", "default"]);
   });
 });
 

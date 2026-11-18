@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { type Subject, hasResourceAccess } from "@/lib/modules/access/domain/grants";
-import type { GrantRepo } from "@/lib/modules/access/ports";
 import type { StoragePort } from "@/lib/modules/artifacts/ports";
 import type { EnqueueRequest } from "@/lib/modules/run/application/enqueue";
 import type { RunRepo } from "@/lib/modules/run/ports";
@@ -24,7 +23,7 @@ import {
   resolveDesign,
   stateForToken,
 } from "../domain/design";
-import { contentHash, snapshotOf } from "../domain/release";
+import { designBaseHash, snapshotOf } from "../domain/release";
 import { diffSnapshots } from "../domain/snapshot-diff";
 import { DESIGN_EXECUTOR_ID, isSystemAgent } from "../domain/system-agent";
 import { type ModelCatalogView, validateAgentConfig } from "../domain/validate-config";
@@ -45,7 +44,6 @@ export class DesignError extends BrandedError {
 export interface DesignTx {
   agents: AgentRepo;
   sessions: SessionRepo;
-  grants: GrantRepo;
   runs: Pick<RunRepo, "get">;
 
   busy(): Promise<boolean>;
@@ -68,11 +66,7 @@ export class AgentDesigner {
 
   private async target(tx: DesignTx, subject: Subject, id: string): Promise<Agent> {
     const agent = await tx.agents.get(id);
-    if (
-      !agent ||
-      isSystemAgent(id) ||
-      !hasResourceAccess(subject, agent, "write", await tx.grants.listForResource("agent", id))
-    ) {
+    if (!agent || isSystemAgent(id) || !hasResourceAccess(subject, agent)) {
       throw new DesignError(403, "forbidden", "目标智能体或资源来源不存在,或已无编辑权限");
     }
     return agent;
@@ -142,7 +136,12 @@ export class AgentDesigner {
     try {
       const resolved = resolveDesign(state.draft, resources);
       const restoredConfig = restoreMcpSecrets(resolved.config, target?.config, state.mcpBaseline);
-      candidate = { ...resolved, icon: target?.icon, config: restoredConfig };
+      // 设计器不改资料:候选沿用目标当前的知识文档清单
+      candidate = {
+        ...resolved,
+        icon: target?.icon,
+        config: { ...restoredConfig, knowledge: target?.config.knowledge },
+      };
       const models = await this.deps.modelCatalogView?.();
       issues.push(
         ...validateAgentConfig(candidate.config, {
@@ -153,7 +152,7 @@ export class AgentDesigner {
     } catch (err) {
       issues.push({ field: "draft", message: err instanceof Error ? err.message : "草稿无法解析" });
     }
-    const conflict = state.baseHash !== (target ? contentHash(snapshotOf(target)) : null);
+    const conflict = state.baseHash !== (target ? designBaseHash(target) : null);
     const before = target
       ? snapshotOf(target)
       : { name: "", config: { systemPrompt: "", model: "sonnet" as const } };
@@ -179,7 +178,7 @@ export class AgentDesigner {
       previewToken: designHash({
         state: stateForToken(state),
         candidate,
-        current: target ? contentHash(snapshotOf(target)) : null,
+        current: target ? designBaseHash(target) : null,
       }),
     };
   }
@@ -259,7 +258,7 @@ export class AgentDesigner {
         // 与新建带目标的会话一致:基线取目标当前内容,目标本身也作为资源来源
         state = {
           ...state,
-          baseHash: contentHash(snapshotOf(bound)),
+          baseHash: designBaseHash(bound),
           mcpBaseline: mcpBaselineOf(bound),
           resourceAgentIds: state.resourceAgentIds.includes(bound.id)
             ? state.resourceAgentIds
@@ -278,7 +277,7 @@ export class AgentDesigner {
       let next: DesignState;
       if (input.reset) {
         next = {
-          baseHash: target ? contentHash(snapshotOf(target)) : null,
+          baseHash: target ? designBaseHash(target) : null,
           resourceAgentIds: target ? [target.id] : [],
           draft: draftOf(target),
           mcpBaseline: mcpBaselineOf(target),
@@ -336,13 +335,17 @@ export class AgentDesigner {
       );
       const resolved = resolveDesign(state.draft, resources);
       const restoredConfig = restoreMcpSecrets(resolved.config, target?.config, state.mcpBaseline);
-      const candidate = { ...resolved, icon: target?.icon, config: restoredConfig };
+      const candidate = {
+        ...resolved,
+        icon: target?.icon,
+        config: { ...restoredConfig, knowledge: target?.config.knowledge },
+      };
       // 资源在预览到应用之间改变时不能静默使用另一个版本。
       if (
         designHash({
           state: stateForToken(state),
           candidate,
-          current: target ? contentHash(snapshotOf(target)) : null,
+          current: target ? designBaseHash(target) : null,
         }) !== token
       ) {
         throw new DesignError(409, "preview_changed", "资源配置已变化,请重新查看差异");
@@ -363,7 +366,7 @@ export class AgentDesigner {
         title: `设计:${agent.name}`,
         designState: {
           ...state,
-          baseHash: contentHash(snapshotOf(agent)),
+          baseHash: designBaseHash(agent),
           draft: draftOf(agent),
           mcpBaseline: mcpBaselineOf(agent),
         },

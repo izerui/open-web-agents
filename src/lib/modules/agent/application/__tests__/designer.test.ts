@@ -103,7 +103,7 @@ async function setup(opts: { target?: Agent; legacy?: boolean } = {}) {
   const busy = vi.fn(async () => false);
   const enqueue = vi.fn<DesignTx["enqueue"]>(async () => {});
   const inSession: DesignerDeps["inSession"] = (id, fn) =>
-    sessions.withWorkspaceLock(id, () => fn({ agents, sessions, grants, runs, busy, enqueue }));
+    sessions.withWorkspaceLock(id, () => fn({ agents, sessions, runs, busy, enqueue }));
   const designer = new AgentDesigner({
     inSession,
     storage,
@@ -363,6 +363,20 @@ describe("AgentDesigner", () => {
     ).toMatchObject({
       conflict: false,
       draft: { name: "Other editor" },
+    });
+  });
+
+  it("设计进行中有人传了资料:不算目标被修改,保存时沿用目标当前的资料", async () => {
+    const h = await setup({ target });
+    await h.agents.setKnowledge(target.id, ["doc-1"]);
+    const view = await h.inspect();
+    expect(view.conflict).toBe(false);
+    expect(view.changes.some((c) => c.path.includes("knowledge"))).toBe(false);
+    await h.edit({ ...view.draft, systemPrompt: "Edited with docs" });
+    const saved = await h.designer.apply(owner, "design", (await h.inspect()).previewToken);
+    expect(saved.saved.config).toMatchObject({
+      systemPrompt: "Edited with docs",
+      knowledge: ["doc-1"],
     });
   });
 
@@ -790,36 +804,31 @@ describe("AgentDesigner", () => {
     ).toBe("https://example.test/new");
   });
 
-  it("rejects read-only, foreign and system resource sources; revoked write grants stop saving", async () => {
+  it("rejects foreign (even when shared to me) and system resource sources; losing ownership stops saving", async () => {
     const h = await setup();
     const foreign = { ...source, id: "foreign", ownerId: "other" };
     await h.agents.upsert(foreign);
     await h.agents.upsert({ ...source, id: DESIGN_EXECUTOR_ID });
+    // 分享不授予读、改权限:分享给我的智能体也不能当资源来源
     await h.grants.grant({
       id: "grant",
       resourceId: foreign.id,
       resourceType: "agent",
       principalId: owner.userId,
       principalType: "user",
-      permission: "read",
+      permission: "use",
     });
     for (const id of [foreign.id, DESIGN_EXECUTOR_ID, "missing"]) {
       await expect(h.edit(validDraft(), [id])).rejects.toMatchObject({ status: 403 });
     }
-    await h.grants.revoke("grant");
-    await h.grants.grant({
-      id: "write",
-      resourceId: foreign.id,
-      resourceType: "agent",
-      principalId: owner.userId,
-      principalType: "user",
-      permission: "write",
-    });
-    await h.edit({ ...validDraft(), skillRefs: [resourceRef(foreign.id, "skill", "report")] }, [
-      foreign.id,
+    // 自己的智能体可以当来源;之后不归自己了(转给别人),再保存就被拦下
+    const mine = { ...source, id: "mine-source", ownerId: owner.userId };
+    await h.agents.upsert(mine);
+    await h.edit({ ...validDraft(), skillRefs: [resourceRef(mine.id, "skill", "report")] }, [
+      mine.id,
     ]);
     const old = await h.inspect();
-    await h.grants.revoke("write");
+    await h.agents.upsert({ ...mine, ownerId: "other" });
     const revoked = await h.inspect();
     expect(revoked.resources).toEqual([]);
     expect(revoked.issues.length).toBeGreaterThan(0);

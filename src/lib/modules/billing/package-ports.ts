@@ -1,4 +1,4 @@
-/** 永久积分包与人工确认发放订单;无支付、续费或过期状态。可供客户端 type-only 引用。 */
+/** 永久积分包与人工确认发放订单;没有在线支付与续费。可供客户端 type-only 引用。 */
 export interface CreditPackage {
   id: string;
   name: string;
@@ -29,7 +29,11 @@ export interface CreditOrder {
   creditsMicro: string;
   priceMinor: string;
   currency: "CNY" | "USD";
-  status: "pending" | "credited" | "cancelled";
+  /**
+   * expired:待处理超过 ORDER_TTL_MS 没有确认,按下单时间推算、不入库(库里仍是 pending)。
+   * 用户不能再付这一单(重新下单即可);管理员收到迟到的款仍可确认它
+   */
+  status: "pending" | "credited" | "cancelled" | "expired";
   createdAt: number;
   creditedAt?: number;
   creditedBy?: string;
@@ -70,6 +74,9 @@ export interface PackageRepo {
   listOrders(query?: OrderQuery): Promise<{ items: CreditOrder[]; nextCursor?: string }>;
 
   cancelOrder(id: string, accountId: string): Promise<CreditOrder>;
+
+  /** 还在有效期内、等管理员处理的订单数(管理区角标用;已过期的不算) */
+  countPendingOrders(): Promise<number>;
 
   /** 人工确认与钱包入账原子完成;已发放订单重放原确认信息,不重复入账。 */
   confirmOrder(

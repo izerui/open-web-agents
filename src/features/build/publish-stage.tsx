@@ -20,14 +20,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { notifyAgentCatalogChanged } from "@/lib/agent-catalog";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
-import { PUBLIC_PRINCIPAL } from "@/lib/modules/access/domain/grants";
 import type { SnapshotChange } from "@/lib/modules/agent/domain/snapshot-diff";
 import { MARKET_CATEGORIES } from "@/lib/modules/market/domain/catalog";
 import { cn } from "@/lib/utils";
 import {
   Check,
   Eye,
-  Globe,
   Loader2,
   Lock,
   RefreshCw,
@@ -57,11 +55,11 @@ import {
 import { Banner, CodeBlock, Seg, StageTitle, SubHead, Tag, TextButton } from "./ui";
 import type { VersionMeta } from "./use-build-data";
 
+/** 一条分享:把上架的智能体推给某个账号或组 */
 interface Grant {
   id: string;
-  principalType: "user" | "group" | "*";
+  principalType: "user" | "group";
   principalId: string;
-  permission: "read" | "write";
   label?: string | null;
 }
 
@@ -89,6 +87,7 @@ export function PublishStage({
   saving,
   canManage,
   listed,
+  marketVersion,
   beforePublish,
   onPublished,
   onRestored,
@@ -113,6 +112,8 @@ export function PublishStage({
   /** 所有者或管理员:分享、上架、删除 */
   canManage: boolean;
   listed: boolean;
+  /** 市场上的版本(上架审核通过的那一版) */
+  marketVersion?: number | null;
   beforePublish: () => Promise<boolean>;
   onPublished: (version: number) => void;
   onRestored: () => void;
@@ -482,13 +483,12 @@ export function PublishStage({
           agentId={agentId}
           publishedVersion={publishedVersion}
           listed={listed}
+          marketVersion={marketVersion}
           onDelete={del.ask}
           deletable={!BUILT_IN.includes(agentId)}
         />
       ) : (
-        <Banner icon={<Lock />}>
-          这个智能体不归你管。公开、分享、上架与删除只有所有者能操作。
-        </Banner>
+        <Banner icon={<Lock />}>这个智能体不归你管。分享、上架与删除只有所有者能操作。</Banner>
       )}
 
       <Dialog open={diff !== null} onOpenChange={(o) => !o && setDiff(null)}>
@@ -539,12 +539,14 @@ function SharePanel({
   agentId,
   publishedVersion,
   listed,
+  marketVersion,
   onDelete,
   deletable,
 }: {
   agentId: string;
   publishedVersion: number | null;
   listed: boolean;
+  marketVersion?: number | null;
   onDelete: () => void;
   deletable: boolean;
 }) {
@@ -554,7 +556,6 @@ function SharePanel({
   const [groups, setGroups] = useState<Group[]>([]);
   const [kind, setKind] = useState<"user" | "group">("user");
   const [who, setWho] = useState("");
-  const [perm, setPerm] = useState<"read" | "write">("read");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [listing, setListing] = useState<ListingState>({ kind: "loading" });
@@ -581,22 +582,19 @@ function SharePanel({
     void fetchListingRequest(agentId).then(setListing);
   }, [reload, agentId]);
 
-  const publicGrant = grants?.find(
-    (g) => g.principalType === "*" || g.principalId === PUBLIC_PRINCIPAL,
-  );
-  const targeted = (grants ?? []).filter(
-    (g) => g.principalType === "user" || g.principalType === "group",
-  );
-  const lv = listingView({ state: listing, publishedVersion, listed });
+  const targeted = grants ?? [];
+  // 分享是把上架的智能体直接推给对方:没上架(或没有审核通过的版本)不能分享
+  const canShare = listed && marketVersion != null;
+  const lv = listingView({ state: listing, publishedVersion, listed, marketVersion });
 
-  async function share(target: string, permission: "read" | "write") {
+  async function share(target: string) {
     setBusy(true);
     setMsg("");
     try {
       await fetchJson(`${base}/share`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target, permission }),
+        body: JSON.stringify({ target }),
       });
       await reload();
       return true;
@@ -610,9 +608,9 @@ function SharePanel({
 
   function revoke(g: Grant, what: string) {
     confirm.ask({
-      title: `撤销${what}？`,
-      description: "对方将立即失去访问权限。",
-      confirmLabel: "撤销",
+      title: `取消${what}？`,
+      description: "对方的列表里不再显示它。它仍在市场上，对方还能在市场里找到。",
+      confirmLabel: "取消分享",
       destructive: true,
       onConfirm: async () => {
         try {
@@ -621,7 +619,7 @@ function SharePanel({
           });
           await reload();
         } catch (e) {
-          setMsg(`撤销失败：${errorText(e)}`);
+          setMsg(`取消失败：${errorText(e)}`);
         }
       },
     });
@@ -630,32 +628,10 @@ function SharePanel({
   return (
     <>
       <div className="mb-2.5 overflow-hidden rounded-xl border border-border">
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-line-soft px-3 py-2.5 text-sm">
-          <Globe className="size-4 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <div className="font-medium">
-              公开给所有账号 {publicGrant && <Tag tone="ok">已公开</Tag>}
-            </div>
-            <div className="text-[13px] text-muted-foreground">
-              只读：任何登录账号都能使用{publishedVersion !== null ? "发布版" : "草稿"}
-              、查看配置。公开不等于上架市场。
-            </div>
-          </div>
-          <Button
-            size="sm"
-            variant={publicGrant ? "outline" : "default"}
-            disabled={busy || grants === null}
-            onClick={() =>
-              publicGrant ? revoke(publicGrant, "公开") : void share("public", "read")
-            }
-          >
-            {publicGrant ? "取消公开" : "公开"}
-          </Button>
-        </div>
         <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5 text-sm">
           <Store className="size-4 shrink-0" />
           <div className="min-w-0 flex-1">
-            <div className="font-medium">申请上架市场</div>
+            <div className="font-medium">{lv.update ? "更新市场版本" : "申请上架市场"}</div>
             <div
               className={cn(
                 "text-[13px] text-muted-foreground",
@@ -678,7 +654,7 @@ function SharePanel({
                     setListError("");
                   }}
                 >
-                  <option value="">选择类别</option>
+                  <option value="">{lv.update ? "类别不变" : "选择类别"}</option>
                   {MARKET_CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -706,18 +682,23 @@ function SharePanel({
             variant="outline"
             disabled={!lv.canSubmit || busy}
             onClick={async () => {
-              if (!listCategory) return setListError("先选一个类别，管理员审核时默认上架到这里");
+              if (!listCategory && !lv.update)
+                return setListError("先选一个类别，管理员审核时默认上架到这里");
               setBusy(true);
               const r = await submitListingRequest(agentId, {
                 note: listNote,
-                category: listCategory,
+                category: listCategory || undefined,
               }).catch((e) => ({
                 ok: false as const,
                 message: errorText(e),
               }));
               setBusy(false);
               if (r.ok) {
-                toast.success("已提交上架申请，等待管理员审核");
+                toast.success(
+                  lv.update
+                    ? "已提交更新审核，通过后市场才会更新"
+                    : "已提交上架申请，等待管理员审核",
+                );
                 setListNote("");
                 setListCategory("");
                 setListing({ kind: "ok", request: r.request });
@@ -734,9 +715,9 @@ function SharePanel({
 
       <SubHead>
         <span>
-          定向分享
+          分享给账号或组
           <span className="ml-2 font-normal text-muted-foreground">
-            分享给某个账号或组，权限只读或可编辑
+            把上架的智能体直接推给对方，对方不用去市场里找；能用、能克隆，看不到定义
           </span>
         </span>
       </SubHead>
@@ -746,7 +727,7 @@ function SharePanel({
           e.preventDefault();
           const t = who.trim();
           if (!t) return setMsg(kind === "user" ? "填写对方的账号邮箱" : "选择一个组");
-          const ok = await share(kind === "group" ? `group:${t}` : t, perm);
+          const ok = await share(kind === "group" ? `group:${t}` : t);
           if (ok) {
             setWho("");
             toast.success("已分享");
@@ -789,25 +770,21 @@ function SharePanel({
             ))}
           </NativeSelect>
         )}
-        <NativeSelect
-          aria-label="权限"
-          className="w-[150px]"
-          value={perm}
-          onChange={(e) => setPerm(e.target.value as "read" | "write")}
-        >
-          <option value="read">只读</option>
-          <option value="write">可编辑</option>
-        </NativeSelect>
-        <Button type="submit" size="sm" disabled={busy}>
+        <Button type="submit" size="sm" disabled={busy || !canShare}>
           分享
         </Button>
       </form>
+      {!canShare && (
+        <p className="mt-0 mb-2 text-[13px] text-muted-foreground">
+          上架到市场后才能分享。想给团队里的人用，先在上面申请上架。
+        </p>
+      )}
       {msg && <p className="mt-0 mb-2 text-[13px] text-destructive">{msg}</p>}
       <div className="overflow-hidden rounded-xl border border-border">
         {grants === null ? (
           <div className="px-3 py-2.5 text-sm text-muted-foreground">载入中…</div>
         ) : targeted.length === 0 ? (
-          <div className="px-3 py-2.5 text-sm text-muted-foreground">还没有定向分享</div>
+          <div className="px-3 py-2.5 text-sm text-muted-foreground">还没有分享给谁</div>
         ) : (
           targeted.map((g) => {
             const name = g.label ?? g.principalId;
@@ -826,9 +803,9 @@ function SharePanel({
                 <span className="min-w-0 truncate">
                   {g.principalType === "group" ? `${name}（组）` : name}
                 </span>
-                <Tag>{g.permission === "write" ? "可编辑" : "只读"}</Tag>
+                {!canShare && <Tag>下架中，暂不可用</Tag>}
                 <TextButton className="ml-auto" disabled={busy} onClick={() => revoke(g, what)}>
-                  撤销
+                  取消分享
                 </TextButton>
               </div>
             );

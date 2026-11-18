@@ -40,14 +40,17 @@ if (!url) {
     ...over,
   });
 
-  /** 翻完所有页,只留本用例的账号 */
+  /**
+   * 翻完所有页,只留本用例的账号。上限只防死循环:测试库是共用的,别的用例(及历次运行)
+   * 留下的暂记会越积越多,固定几百页迟早翻不完
+   */
   async function all(
     mine: Set<string>,
     opts: Parameters<MysqlRunChargeQuery["listPending"]>[0],
   ): Promise<PendingChargeItem[]> {
     const out: PendingChargeItem[] = [];
     let cursor: string | undefined;
-    for (let i = 0; i < 500; i++) {
+    for (let i = 0; i < 1_000_000; i++) {
       const page = await query.listPending({ ...opts, cursor });
       out.push(...page.items.filter((x) => mine.has(x.accountId)));
       if (!page.nextCursor) return out;

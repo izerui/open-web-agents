@@ -1,6 +1,11 @@
 // 构建页「档案」的纯逻辑:表单草稿 ↔ 智能体配置、自动保存的闸门、九节的摘要与是否已填、高级参数。
 // 组件只负责摆放;这里的判断都有单测(src/features/build/__tests__/profile-model.test.ts)。
 
+import {
+  type SecretSpot,
+  extractSecretsToVariables,
+  findHardcodedSecrets,
+} from "@/lib/modules/agent/domain/mcp-secrets";
 import { PERMISSION_MODES, type PermissionMode } from "@/lib/shared";
 import { findPathConflict, isSafeSkillPath } from "@/lib/shared/skill-package";
 
@@ -93,6 +98,9 @@ export interface VariableDraft {
   description: string;
   required: boolean;
   secret: boolean;
+  /** 固定值:作者给定、随智能体共享(克隆和使用者直接用);false = 每人自己填。密钥不能是固定值 */
+  fixed: boolean;
+  fixedValue: string;
 }
 
 export interface ProfileDraft {
@@ -276,14 +284,20 @@ export function draftFromAgent(
       cfg.unattendedApproval === "allow" || cfg.unattendedApproval === "deny"
         ? cfg.unattendedApproval
         : "",
-    variables: arr<{ name?: string; description?: string; required?: boolean; secret?: boolean }>(
-      cfg.variables,
-    ).map((v) => ({
+    variables: arr<{
+      name?: string;
+      description?: string;
+      required?: boolean;
+      secret?: boolean;
+      fixedValue?: string;
+    }>(cfg.variables).map((v) => ({
       uid: uid(),
       name: v.name ?? "",
       description: v.description ?? "",
       required: v.required === true,
       secret: v.secret === true,
+      fixed: typeof v.fixedValue === "string" && v.secret !== true,
+      fixedValue: typeof v.fixedValue === "string" ? v.fixedValue : "",
     })),
     advancedText: advancedOf(cfg),
   };
@@ -301,6 +315,64 @@ export function overlayConfig(
   // 旧版"技能名"字段从未生效;表单已改用技能包,不再回写它
   cleared.add("skills");
   return Object.fromEntries(Object.entries({ ...base, ...form }).filter(([k]) => !cleared.has(k)));
+}
+
+/** 这一行 MCP 里写死的密钥(env 还没写成合法 JSON 时先不判断) */
+export function rowSecrets(m: McpDraft): SecretSpot[] {
+  try {
+    return findHardcodedSecrets([mcpOfRow(m)]);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 一键转成变量:把这一行 MCP 里写死的密钥换成 {{变量}},补上「每人自己填」的密钥变量。
+ * 返回新的表单草稿,以及要存成作者自己那一份的值(变量名 → 原值)。
+ */
+export function convertRowSecrets(
+  d: ProfileDraft,
+  rowUid: string,
+  newUid: () => string,
+): { draft: ProfileDraft; values: Record<string, string> } {
+  const row = d.mcpServers.find((m) => m.uid === rowUid);
+  if (!row) return { draft: d, values: {} };
+  const { config, extracted } = extractSecretsToVariables({
+    systemPrompt: "",
+    model: "sonnet",
+    mcpServers: [mcpOfRow(row)],
+    variables: d.variables
+      .filter((v) => v.name.trim())
+      .map((v) => ({ name: v.name.trim(), required: v.required, secret: v.secret })),
+  });
+  if (extracted.length === 0) return { draft: d, values: {} };
+  const server = config.mcpServers?.[0];
+  const nextRow: McpDraft = {
+    ...row,
+    url: server?.url ?? row.url,
+    argsText: server?.args ? server.args.join("\n") : row.argsText,
+    envText: server?.env ? JSON.stringify(server.env, null, 2) : row.envText,
+  };
+  const added = (config.variables ?? []).slice(d.variables.filter((v) => v.name.trim()).length);
+  return {
+    draft: {
+      ...d,
+      mcpServers: d.mcpServers.map((m) => (m.uid === rowUid ? nextRow : m)),
+      variables: [
+        ...d.variables,
+        ...added.map((v) => ({
+          uid: newUid(),
+          name: v.name,
+          description: v.description ?? "",
+          required: true,
+          secret: true,
+          fixed: false,
+          fixedValue: "",
+        })),
+      ],
+    },
+    values: Object.fromEntries(extracted.map((e) => [e.name, e.value])),
+  };
 }
 
 /** 构建器里的一行 MCP → 配置;保存与测试连接共用。env 不是字符串键值 JSON 时抛错 */
@@ -473,6 +545,8 @@ export function saveBodyOf(
       ...(v.description.trim() ? { description: v.description.trim() } : {}),
       required: v.required,
       secret: v.secret,
+      // 固定值随智能体共享;密钥一律每人自己填
+      ...(v.fixed && !v.secret ? { fixedValue: v.fixedValue } : {}),
     }));
   const advanced = d.advancedText.trim()
     ? (JSON.parse(d.advancedText) as Record<string, unknown>)
@@ -717,6 +791,8 @@ export const newVariable = (uid: string): VariableDraft => ({
   description: "",
   required: false,
   secret: false,
+  fixed: false,
+  fixedValue: "",
 });
 
 /** 变量名自动转大写,只保留 A-Z0-9_ */

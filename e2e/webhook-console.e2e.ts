@@ -2,8 +2,8 @@
 // e2e 起不了可达的回调接收端(回环地址始终被策略拦截),测试投递指向一个永不可解析的
 // .invalid 域名:验证"失败如实记录、地址脱敏、权限"。成功路径由单测(假发送器)覆盖。
 
-import { beforeAll, describe, expect, it } from "vitest";
-import { Client, newUser, serverUp } from "./client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client, newAdmin, newUser, publishAndList, serverUp, shareTo } from "./client";
 
 type AgentRes = { agent?: { id: string } };
 type Delivery = { trigger: string; ok: boolean; url: string; error?: string; runId?: string };
@@ -14,6 +14,8 @@ describe("回调投递记录与操作", () => {
   let owner: Client;
   let reader: Client;
   let stranger: Client;
+  let admin: Client;
+  let restoreAdmin: () => Promise<void> = async () => {};
   let agentId = "";
   let plainAgentId = "";
   let key = "";
@@ -39,11 +41,16 @@ describe("回调投递记录与操作", () => {
           config: { systemPrompt: "p", model: "sonnet" },
         })
       ).body.agent?.id ?? "";
-    const readerEmail = (await reader.get<{ user?: { email: string } }>("/api/auth")).body.user
-      ?.email;
-    await owner.post(`/api/agents/${agentId}/share`, { target: readerEmail, permission: "read" });
+    // 上架后分享给 reader:他只能用,碰不到回调配置与投递记录
+    ({ admin, restore: restoreAdmin } = await newAdmin("wh-admin"));
+    await publishAndList(owner, admin, agentId);
+    await shareTo(owner, agentId, reader);
     key =
       (await owner.post<{ plaintext?: string }>("/api/keys", { name: "wh" })).body.plaintext ?? "";
+  });
+
+  afterAll(async () => {
+    await restoreAdmin();
   });
 
   it("测试投递:接口 200,失败如实记录;记录里的地址去掉了查询串与令牌", async () => {
@@ -67,9 +74,10 @@ describe("回调投递记录与操作", () => {
     expect((await owner.post(`/api/agents/${plainAgentId}/webhook/test`, {})).status).toBe(409);
   });
 
-  it("权限:只读协作者 403,无关的人 404,API Key 拿不到", async () => {
-    expect((await reader.get(`/api/agents/${agentId}/webhook/deliveries`)).status).toBe(403);
-    expect((await reader.post(`/api/agents/${agentId}/webhook/test`, {})).status).toBe(403);
+  it("权限:被分享的人与无关的人都 404,API Key 拿不到", async () => {
+    expect((await reader.get(`/api/agents/${agentId}/webhook/deliveries`)).status).toBe(404);
+    expect((await reader.post(`/api/agents/${agentId}/webhook/test`, {})).status).toBe(404);
+    expect((await stranger.post(`/api/agents/${agentId}/webhook/test`, {})).status).toBe(404);
     expect((await stranger.get(`/api/agents/${agentId}/webhook/deliveries`)).status).toBe(404);
     const byKey = await anon.get(`/api/agents/${agentId}/webhook/deliveries`, { "X-Api-Key": key });
     expect([401, 403]).toContain(byKey.status);
@@ -170,7 +178,7 @@ describe("回调投递记录与操作", () => {
   );
 
   it(
-    "回调快照(共享智能体):默认地址 A 受理后改成 B,首投与自动重试仍投 A、所有者签名;显式地址用调用方的(未配)密钥",
+    "回调快照(上架并分享的智能体):默认地址 A 受理后改成 B,首投与自动重试仍投 A、所有者签名;显式地址用调用方的(未配)密钥",
     { timeout: 120_000 },
     async () => {
       const snapOwner = await newUser("snap-owner");
@@ -184,9 +192,8 @@ describe("回调投递记录与操作", () => {
       const id =
         (await snapOwner.post<AgentRes>("/api/agents", { name, webhookUrl: A, config })).body.agent
           ?.id ?? "";
-      const callerEmail = (await caller.get<{ user?: { email: string } }>("/api/auth")).body.user
-        ?.email;
-      await snapOwner.post(`/api/agents/${id}/share`, { target: callerEmail, permission: "read" });
+      await publishAndList(snapOwner, admin, id);
+      await shareTo(snapOwner, id, caller);
       const callerKey =
         (await caller.post<{ plaintext?: string }>("/api/keys", { name: "snap", agentId: id })).body
           .plaintext ?? "";

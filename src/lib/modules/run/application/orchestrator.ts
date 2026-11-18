@@ -7,6 +7,7 @@ import {
   buildSpec,
   checkRequiredVariables,
   splitVariables,
+  withFixedValues,
 } from "@/lib/modules/agent/domain/build-spec";
 import type { AgentConfig } from "@/lib/modules/agent/domain/config";
 import { validateStructured } from "@/lib/modules/agent/domain/validate-output";
@@ -103,7 +104,8 @@ export interface OrchestratorDeps {
    * 按本轮输入检索智能体知识库,返回可直接注入提示词的文本(无命中则空串)。
    * 检索失败不该让整轮运行失败 —— 降级成"没有知识库"继续跑。
    */
-  retrieveKnowledge?: (agentId: string, query: string) => Promise<string>;
+  /** 在这一版的知识文档清单(config.knowledge)里检索 */
+  retrieveKnowledge?: (docIds: readonly string[], query: string) => Promise<string>;
   /** 按智能体+计费账号读取变量值,运行前注入配置。 */
   resolveVariables?: (agentId: string, userId: string) => Promise<Record<string, string>>;
 }
@@ -145,6 +147,10 @@ export class RunOrchestrator {
   async execute(cmd: RunCommand, signal: AbortSignal): Promise<RunResult> {
     const session = await this.deps.sessions.get(cmd.sessionId);
     if (!session) throw new Error(`session not found: ${cmd.sessionId}`);
+    // 会话已删除就不跑:不调模型、不扣费,也不把删掉的工作目录重新建出来
+    if (session.status === "deleted") {
+      return { status: "failed", error: { kind: "aborted", message: "会话已删除" } };
+    }
 
     let config = cmd.agentConfig;
     if (!config) {
@@ -234,15 +240,20 @@ export class RunOrchestrator {
       },
       env: { ...(this.deps.baseEnv ?? {}) },
     };
-    // 知识检索:命中才注入。检索挂了就当没有知识库,不牵连整轮运行
-    const knowledgeContext = this.deps.retrieveKnowledge
-      ? await this.deps.retrieveKnowledge(session.agentId, cmd.prompt).catch(() => "")
-      : "";
+    // 知识检索:只在这次运行锁定的那一版资料里找(随配置一起冻结在版本里),命中才注入。
+    // 检索挂了就当没有知识库,不牵连整轮运行
+    const knowledgeContext =
+      this.deps.retrieveKnowledge && config.knowledge?.length
+        ? await this.deps.retrieveKnowledge(config.knowledge, cmd.prompt).catch(() => "")
+        : "";
 
-    const resolvedVariables =
+    // 使用者自己填的,加上作者给定的固定值(见 VariableDef.fixedValue)
+    const resolvedVariables = withFixedValues(
+      config.variables,
       session.billingUserId && this.deps.resolveVariables
         ? await this.deps.resolveVariables(session.agentId, session.billingUserId)
-        : {};
+        : {},
+    );
 
     const missing = checkRequiredVariables(config.variables, resolvedVariables);
     if (missing.length > 0) throw new MissingRequiredVariables(missing);

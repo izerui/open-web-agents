@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * 上架申请队列(A13,管理端)。`?status=pending|approved|rejected`,不带则全部。
- * 每条附上智能体名、申请人邮箱、所有者邮箱、当前发布版与该版的评测结论,审核时不必再跳页查。
+ * 每条附上申请那一版的名称与评测结论、申请人与所有者邮箱、当前发布版与市场版本,审核时不必再跳页查。
  */
 export async function GET(req: Request) {
   try {
@@ -38,17 +38,11 @@ async function enrich(ctx: Ctx, list: ListingRequest[]) {
       a ? [[a.id, a] as const] : [],
     ),
   );
-  const published = await ctx.releases.publishedOf([...agents.values()]);
-  // 公开(所有账号只读可见)与否:审核时要看,不必再跳到智能体列表查
-  const publicIds = new Set(
-    (await ctx.grants.listForType("agent"))
-      .filter((g) => g.principalType === "*")
-      .map((g) => g.resourceId),
-  );
   return Promise.all(
     list.map(async (r) => {
       const agent = agents.get(r.agentId);
-      const current = published.get(r.agentId);
+      // 审核的是申请里的那一版:名称、说明与评测结论都按它给,不是作者之后又发的版本
+      const current = agent ? await ctx.releases.get(r.agentId, r.version).catch(() => null) : null;
       let evalState: string | undefined;
       let evalPassed: number | undefined;
       let evalTotal: number | undefined;
@@ -74,7 +68,8 @@ async function enrich(ctx: Ctx, list: ListingRequest[]) {
         ownerEmail: agent ? await emailOf(agent.ownerId) : undefined,
         publishedVersion: agent?.publishedVersion,
         marketListed: agent?.marketListed === true,
-        isPublic: publicIds.has(r.agentId),
+        /** 市场上现在的版本(审核通过的那一版);未上架为 null。有它即「更新审核」 */
+        marketVersion: agent?.marketListed ? (agent.marketVersion ?? null) : null,
         /** 智能体当前的市场类别;旧申请没有申请类别时审核以它为默认。没有为 null */
         agentCategory: agent?.marketCategory ?? null,
         deleted: !agent,

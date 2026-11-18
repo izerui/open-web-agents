@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { sortByCredits } from "./billing-display";
 import { formatPrice, parsePrice, priceParts } from "./money";
 import { OrderNo } from "./order-no";
+import { PaymentInstructionsBox, usePaymentInstructions } from "./payment-instructions";
 
 type Order = CreditOrder & { accountEmail?: string };
 type OrderPage = { items: Order[]; nextCursor?: string };
@@ -45,7 +46,12 @@ type Draft = {
   enabled: boolean;
   version: number | null;
 };
-const STATUS = { pending: "待人工处理", credited: "积分已发放", cancelled: "已取消" };
+const STATUS = {
+  pending: "待人工处理",
+  credited: "积分已发放",
+  cancelled: "已取消",
+  expired: "已过期",
+};
 const fresh = (): Draft => ({
   id: "",
   name: "",
@@ -554,7 +560,7 @@ export function PackageView({
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
         <p className="text-sm text-muted-foreground">
-          固定积分包，积分长期有效。当前订单由管理员人工处理；在线支付与模型自动扣费尚未启用。
+          固定积分包，积分长期有效。运行按实际用量扣积分；充值目前由管理员人工处理，在线支付尚未开通。
         </p>
         <Link href={admin ? "/admin/billing" : "/account/billing"} className="text-sm underline">
           查看积分账户
@@ -699,7 +705,8 @@ export function PackageView({
                         </td>
                         <td className="whitespace-nowrap px-2 py-3">{STATUS[order.status]}</td>
                         <td className="px-2 py-3">
-                          {order.status === "pending" && (
+                          {(order.status === "pending" ||
+                            (admin && order.status === "expired")) && (
                             <Button
                               size="sm"
                               variant="outline"
@@ -743,6 +750,7 @@ const ORDER_TONE = {
   pending: "warning",
   credited: "success",
   cancelled: "outline",
+  expired: "outline",
 } as const;
 
 /** 个人「充值与订单」页签(原型 account-billing 的 packages):积分包卡片 + 我的订单表 */
@@ -775,6 +783,7 @@ function UserPackages({
 }) {
   const ordersRef = useRef<HTMLElement>(null);
   const scrolled = useRef(false);
+  const [instructions] = usePaymentInstructions();
   // 积分包卡片载入后版面才稳定,这时再滚到订单表;只滚一次
   useEffect(() => {
     if (!focusOrders || scrolled.current || (packages === null && !catalogError)) return;
@@ -785,7 +794,7 @@ function UserPackages({
     <>
       <Banner icon={<Info />}>
         积分包是固定额度，买到就长期有效。下单后由管理员人工确认收款并发放积分；
-        <b>在线支付和自动扣费都没有启用</b>，创建订单不会扣款。
+        <b>在线支付尚未开通</b>，创建订单不会扣款。运行按实际用量从积分里扣。
         {onOpenAccount && (
           <button
             type="button"
@@ -796,6 +805,7 @@ function UserPackages({
           </button>
         )}
       </Banner>
+      <PaymentInstructionsBox value={instructions} />
       {catalogError ? (
         <div className="mb-4 rounded-2xl border border-border bg-card">
           <EmptyState
@@ -950,7 +960,14 @@ function UserPackages({
                       <Badge variant={ORDER_TONE[order.status]}>{STATUS[order.status]}</Badge>
                       {order.status === "pending" && (
                         <div className="mt-0.5 text-xs text-muted-foreground">
-                          等待管理员确认收款
+                          {instructions === null
+                            ? "管理员还没填写付款方式，请联系管理员付款"
+                            : "按上方付款方式付款后，等待管理员确认收款"}
+                        </div>
+                      )}
+                      {order.status === "expired" && (
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          7 天内未确认，已过期。如已付款请联系管理员；需要的话重新下单
                         </div>
                       )}
                       {order.status === "credited" && order.confirmationReason && (

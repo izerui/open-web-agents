@@ -76,6 +76,12 @@ export type ChargedCreate = <T>(
     runs: Pick<RunRepo, "create" | "findByIdempotencyKey">;
     /** 锁住账户(持有到事务结束):同一账户的受理在这里排队 */
     lockAccount: (accountId: string) => Promise<void>;
+    /**
+     * 在事务里以共享锁读会话:还在(没被删除)为 true。删除会话先把它标为已删除、再取消其中的运行;
+     * 入队在这里排在删除之后就看到已删除而拒绝,排在之前则插入的运行会被随后的取消收走 ——
+     * 不会留下一条在已删除会话里照常执行、照常扣费的运行。
+     */
+    sessionLive?: (sessionId: string) => Promise<boolean>;
     admit: (req: AdmitRequest) => Promise<PinnedPricing>;
   }) => Promise<T>,
 ) => Promise<T>;
@@ -110,6 +116,7 @@ export class RunEnqueuer {
 
     const session = await this.deps.sessions.get(req.sessionId);
     if (!session) throw new EnqueueTargetMissing(`session not found: ${req.sessionId}`);
+    if (session.status === "deleted") throw new EnqueueTargetMissing("会话已删除");
     const agent = await this.deps.agents.get(session.agentId);
     if (!agent) throw new EnqueueTargetMissing(`agent not found: ${session.agentId}`);
 
@@ -155,7 +162,10 @@ export class RunEnqueuer {
     if (!this.deps.charged) return this.deps.runs.create(newRun(null));
     // 没有可记账的账号就不受理 —— 否则这类会话里的运行全都不扣费
     if (!accountId) throw new ChargeRejected("billing_account_missing");
-    return this.deps.charged(async ({ runs, lockAccount, admit }) => {
+    return this.deps.charged(async ({ runs, lockAccount, admit, sessionLive }) => {
+      if (sessionLive && !(await sessionLive(req.sessionId))) {
+        throw new EnqueueTargetMissing("会话已删除");
+      }
       // 同键并发:两个请求都过了入口的重放查询。后到的在账户锁上等先到的提交,
       // 拿到锁后先重查幂等键 —— 否则它会先撞上"额度只够一次"被拒(402),
       // 根本走不到插入时的重复键判断,调用方拿不回原任务

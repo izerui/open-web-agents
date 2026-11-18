@@ -3,7 +3,7 @@ import { apiError } from "@/lib/api-error";
 import { getContainer } from "@/lib/container";
 import { authErrorResponse } from "@/lib/modules/access/application/authorize";
 import { KnowledgeLimitExceeded } from "@/lib/modules/knowledge/domain/limits";
-import { requirePermission } from "./_lib/access";
+import { requirePermission, visibleDocIds } from "./_lib/access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     // 列表只回标题、时间、字数与是否参与检索(不含正文),read 权限即可
     const r = await requirePermission(req, id, "read");
     if (r.error) return r.error;
-    return Response.json(await knowledge.list(id));
+    return Response.json(await knowledge.list(await visibleDocIds(r)));
   } catch (err) {
     const res = authErrorResponse(err);
     if (res) return res;
@@ -79,12 +79,12 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     const docId = new URL(req.url).searchParams.get("docId");
     if (!docId) return Response.json({ error: "docId is required" }, { status: 400 });
 
-    // 只能删本智能体的文档,防止拿别智能体的 docId 越权删除
+    // 只能删本智能体草稿里的文档,防止拿别智能体的 docId 越权删除。
+    // 只是从草稿里拿掉:已发布的版本还引用着原文,发布新版本前使用者照旧用得到
     const doc = await knowledge.get(docId);
-    if (!doc || doc.agentId !== id) {
+    if (!doc || doc.agentId !== id || !(await knowledge.remove(id, docId))) {
       return Response.json({ error: "该文档不属于本智能体" }, { status: 404 });
     }
-    await knowledge.delete(docId);
     await getContainer().audit.record({
       actor: r.principal,
       action: "knowledge.delete",
@@ -129,18 +129,19 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       return Response.json({ error: "该文档不属于本智能体" }, { status: 404 });
     }
 
-    const updated = await knowledge.update(body.docId, {
+    // 存一份新的换掉草稿里的旧文档(id 会变);旧的原文留给引用它的已发布版本
+    const updated = await knowledge.update(id, body.docId, {
       title: body.title?.trim(),
       content: body.content,
     });
-    if (!updated) return Response.json({ error: "更新失败" }, { status: 500 });
+    if (!updated) return Response.json({ error: "该文档不属于本智能体" }, { status: 404 });
 
     await getContainer().audit.record({
       actor: r.principal,
       action: "knowledge.update",
       resource: { type: "agent", id },
       ownerId: r.agent.ownerId,
-      details: { docId: body.docId, title: updated.title },
+      details: { docId: body.docId, newDocId: updated.id, title: updated.title },
       req,
     });
 

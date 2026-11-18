@@ -60,14 +60,29 @@ export interface AgentConfig {
   starters?: string[];
   /** 智能体需要使用者提供的变量(密钥、地址等),值按用户存储,不在配置里。 */
   variables?: VariableDef[];
+  /**
+   * 用到的知识文档 id(按加入顺序)。文档写入后不再修改(改一篇 = 存一份新的换掉旧的),
+   * 所以 id 清单就代表了资料内容:随配置冻结进版本、参与内容摘要(评测与发布门槛据此绑定资料),
+   * 运行时只检索这份清单里的文档。只由知识库接口维护,保存配置时带了也不采用。
+   */
+  knowledge?: string[];
 }
 
+/**
+ * 智能体需要的变量。两种:
+ * - 每人自己填(不设 fixedValue):值按使用者存放,密钥(secret)加密且不回显 —— 自己用、市场使用、
+ *   克隆一份,都是各用各的。密钥一律是这种。
+ * - 固定值(设了 fixedValue):作者给定、随智能体共享,克隆和市场使用者直接用、不用填。
+ *   只能用于非密钥的普通配置(服务地址、区域、项目名);别人看得到。
+ */
 export interface VariableDef {
   name: string;
   description?: string;
   required: boolean;
   /** true = 值加密存储且 GET 时脱敏。 */
   secret: boolean;
+  /** 固定值:随智能体共享,所有使用者直接用;只能用于非密钥变量 */
+  fixedValue?: string;
 }
 
 /**
@@ -96,6 +111,7 @@ const AGENT_CONFIG_KEYS: Record<keyof AgentConfig, true> = {
   unattendedApproval: true,
   starters: true,
   variables: true,
+  knowledge: true,
 };
 
 /** 只取 AgentConfig 认识的字段。 */

@@ -72,7 +72,7 @@ export async function GET(req: Request) {
  * 明文【只在本次响应里返回一次】—— 库里只有哈希,丢了只能重新签发。
  */
 export async function POST(req: Request) {
-  const { apiKeys, agents, grants, auth, env, audit } = getContainer();
+  const { apiKeys, agents, auth, env, audit } = getContainer();
 
   let ownerId: string;
   let isAdmin: boolean;
@@ -125,8 +125,7 @@ export async function POST(req: Request) {
     boundAgentName = a?.name;
     const principal = await auth.resolveWeb(req);
     const subject = await auth.subjectOf(principal);
-    const list = await grants.listForResource("agent", body.agentId);
-    if (!a || !canInvokeAgent(principal, a, subject, list).allowed) {
+    if (!a || !canInvokeAgent(principal, a, subject).allowed) {
       return Response.json({ error: "agent not found" }, { status: 404 });
     }
   }

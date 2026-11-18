@@ -130,6 +130,24 @@ export class InMemoryRunRepo implements RunRepo {
     return out;
   }
 
+  async expireQueued(before: number): Promise<Run[]> {
+    const out: Run[] = [];
+    for (const run of this.runs.values()) {
+      if (run.state === "pending" && (this.createdAt.get(run.id) ?? 0) < before) {
+        run.state = "failed";
+        out.push({ ...run });
+      }
+    }
+    return out;
+  }
+
+  async oldestQueuedAgeMs(): Promise<number | null> {
+    const queued = [...this.runs.values()]
+      .filter((r) => r.state === "pending")
+      .map((r) => this.createdAt.get(r.id) ?? Date.now());
+    return queued.length ? Date.now() - Math.min(...queued) : null;
+  }
+
   async get(id: string): Promise<Run | null> {
     const run = this.runs.get(id);
     return run ? { ...run } : null;

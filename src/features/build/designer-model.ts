@@ -100,7 +100,7 @@ export function nextStepFor(e: NextEvent): NextStep {
 
 /** 报错是积分不足:显示充值链接 */
 export function needsRecharge(msg: string): boolean {
-  return /积分不足|insufficient_(credits|balance)/.test(msg);
+  return /积分不足|欠款|insufficient_(credits|balance)|outstanding_debt/.test(msg);
 }
 
 type RefView = {

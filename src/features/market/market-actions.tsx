@@ -117,11 +117,15 @@ export function useAgentActions() {
     clone: (agentId: string, name?: string) =>
       guard("clone", async () => {
         try {
-          const result = await fetchJson<{ agent: { id: string; name: string } }>(
-            `/api/agents/${encodeURIComponent(agentId)}/clone`,
-            { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
-          );
-          toast.success(cloneDoneText(name, result.agent.name));
+          const result = await fetchJson<{
+            agent: { id: string; name: string };
+            variablesToFill?: { name: string }[];
+          }>(`/api/agents/${encodeURIComponent(agentId)}/clone`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
+          });
+          toast.success(cloneDoneText(name, result.agent.name, result.variablesToFill));
           router.push(agentHref({ id: result.agent.id }));
         } catch (error) {
           toast.error(`克隆失败：${errorText(error)}`);
@@ -130,9 +134,19 @@ export function useAgentActions() {
   };
 }
 
-/** 克隆成功的提示(原型:已克隆「X」到我的智能体);不知道原名时说新草稿的名字 */
-export function cloneDoneText(sourceName: string | undefined, copyName: string): string {
-  return sourceName ? `已克隆「${sourceName}」到我的智能体` : `已克隆为「${copyName}」`;
+/**
+ * 克隆成功的提示(原型:已克隆「X」到我的智能体);不知道原名时说新草稿的名字。
+ * 有要每人自己填的变量(含 MCP 里的密钥)时一并说:密钥属于使用的人,克隆过来要填自己的
+ */
+export function cloneDoneText(
+  sourceName: string | undefined,
+  copyName: string,
+  toFill: readonly { name: string }[] = [],
+): string {
+  const done = sourceName ? `已克隆「${sourceName}」到我的智能体` : `已克隆为「${copyName}」`;
+  return toFill.length
+    ? `${done}。还要填写你自己的：${toFill.map((v) => v.name).join("、")}（在对话里「管理变量」）`
+    : done;
 }
 
 /** 克隆前的确认:说清复制了什么、新草稿叫什么、之后不会同步。 */

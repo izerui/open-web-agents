@@ -16,10 +16,8 @@ export async function currentUserFromCookies(): Promise<User | null> {
   return authService.currentUser(req);
 }
 
-/** 未登录就送去登录页。关闭登录要求时(本地开发)直接放行。 */
+/** 未登录就送去登录页。 */
 export async function requireLogin(): Promise<void> {
-  const { env } = getContainer();
-  if (!env.authRequired) return;
   if (!(await currentUserFromCookies())) redirect("/login");
 }
 
@@ -36,10 +34,6 @@ export async function requireLogin(): Promise<void> {
  * 把他扔到一个错误页,不如送回他本来该待的地方。
  */
 export async function requireAdmin(): Promise<void> {
-  const { env } = getContainer();
-  // 本地开发关掉登录时,authorize 会发一个匿名 admin,页面同样按管理员放行
-  if (!env.authRequired) return;
-
   const user = await currentUserFromCookies();
   if (!user) redirect("/login");
   if (user.role !== "admin") redirect("/");

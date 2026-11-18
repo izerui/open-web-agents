@@ -10,10 +10,11 @@ function substituteVars(text: string, vars: Record<string, string>): string {
   return text.replace(VAR_PATTERN, (match, name: string) => vars[name] ?? match);
 }
 
-/** 单个 MCP 的 url 与 env 里的 {{变量}} 换成值;没有值的原样留着。运行与测试连接共用 */
+/** 单个 MCP 的 url、env 与启动参数里的 {{变量}} 换成值;没有值的原样留着。运行与测试连接共用 */
 export function substituteMcpServer(s: McpDef, allVars: Record<string, string>): McpDef {
   return {
     ...s,
+    ...(s.args ? { args: s.args.map((a) => substituteVars(a, allVars)) } : {}),
     ...(s.env
       ? {
           env: Object.fromEntries(
@@ -38,6 +39,22 @@ export class MissingRequiredVariables extends Error {
     super(`缺少必填变量: ${missing.join(", ")}`);
     this.name = "MissingRequiredVariables";
   }
+}
+
+/**
+ * 这次运行实际用的变量值:使用者自己填的,加上作者给定的固定值(固定值优先 —— 它是智能体的一部分,
+ * 使用者不填也不覆盖)。
+ */
+export function withFixedValues(
+  defs: VariableDef[] | undefined,
+  userValues: Record<string, string>,
+): Record<string, string> {
+  const fixed = Object.fromEntries(
+    (defs ?? [])
+      .filter((d) => !d.secret && typeof d.fixedValue === "string")
+      .map((d) => [d.name, d.fixedValue as string]),
+  );
+  return { ...userValues, ...fixed };
 }
 
 export function checkRequiredVariables(

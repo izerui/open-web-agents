@@ -61,10 +61,12 @@ export interface AgentSummary {
     inputSchema?: Record<string, unknown>;
     outputSchema?: Record<string, unknown>;
   } | null;
-  /** 是否已公开分享 */
-  isPublic?: boolean;
+  /** 上架的智能体被直接分享给了我(新会话弹层与工作室归到「分享给我的」) */
+  sharedWithMe?: boolean;
   /** 市场条目:近 50 次成功运行的平均实扣积分(没有样本为 null),新会话弹层显示单价 */
   avgCredits?: number | null;
+  /** 市场条目:作者(邮箱 @ 前那段) */
+  author?: string | null;
   /** 当前用户能否修改 */
   canWrite?: boolean;
   canRead?: boolean;

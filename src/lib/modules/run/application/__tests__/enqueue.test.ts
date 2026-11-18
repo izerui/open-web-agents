@@ -80,6 +80,41 @@ describe("RunEnqueuer", () => {
     expect(charged.calls).toBe(1);
   });
 
+  it("会话已删除:拒绝入队;事务里复查到已删除同样拒绝,不走到计费受理", async () => {
+    const { runs, sessions, agents, versions, enqueuer } = await setup();
+    await sessions.create({ id: "gone", agentId: "a1", workspaceDir: "/w", ownerId: "u1" });
+    await sessions.update("gone", { status: "deleted" });
+    await expect(
+      enqueuer.enqueue({ runId: "r-gone", sessionId: "gone", prompt: "hi" }),
+    ).rejects.toBeInstanceOf(EnqueueTargetMissing);
+    expect(await runs.getPayload("r-gone")).toBeNull();
+
+    // 入口读到时还在,删除在受理事务开始前落库:sessionLive 复查为 false
+    await sessions.create({ id: "racing", agentId: "a1", workspaceDir: "/w", ownerId: "u1" });
+    let admitted = 0;
+    const racing = new RunEnqueuer({
+      runs,
+      sessions,
+      agents,
+      releases: new AgentReleases(agents, versions, UNGATED),
+      charged: (fn) =>
+        fn({
+          runs,
+          lockAccount: async () => {},
+          sessionLive: async () => false,
+          admit: async () => {
+            admitted++;
+            return null as never;
+          },
+        }),
+    });
+    await expect(
+      racing.enqueue({ runId: "r-racing", sessionId: "racing", prompt: "hi" }),
+    ).rejects.toBeInstanceOf(EnqueueTargetMissing);
+    expect(admitted).toBe(0);
+    expect(await runs.getPayload("r-racing")).toBeNull();
+  });
+
   it("会话锁定的版本不存在:按目标缺失拒绝,而不是悄悄改跑草稿", async () => {
     const { sessions, enqueuer } = await setup();
     await sessions.create({ id: "ghost", agentId: "a1", workspaceDir: "/w", agentVersion: 9 });

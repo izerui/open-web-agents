@@ -3,18 +3,19 @@
 import { BUILT_IN_AGENT_IDS } from "@/features/studio/studio-model";
 
 /**
- * 智能体右侧的状态:内置的写「内置」,别人分享来的写「分享」(公开的写「公开」),
+ * 智能体右侧的状态:内置的写「内置」,分享给我的写「分享」,管理员看到的别人的写「其他账号」,
  * 自己的写发布状态。内置和分享来的不是你在改的草稿,一律写「草稿」会误导。
  */
 export function agentStatusText(a: {
   id?: string;
   isOwner?: boolean;
-  isPublic?: boolean;
+  sharedWithMe?: boolean;
   publishedVersion?: number | null;
   hasUnpublishedChanges?: boolean;
 }): string {
   if (a.id && BUILT_IN_AGENT_IDS.includes(a.id)) return "内置";
-  if (a.isOwner === false) return a.isPublic ? "公开" : "分享";
+  if (a.sharedWithMe) return "分享";
+  if (a.isOwner === false) return "其他账号";
   if (!a.publishedVersion) return "草稿";
   return a.hasUnpublishedChanges
     ? `v${a.publishedVersion} · 有改动未发布`

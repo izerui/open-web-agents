@@ -10,7 +10,7 @@ import {
   pptxOrdered,
   xlsxWithGaps,
 } from "../src/lib/modules/knowledge/adapters/__tests__/fixtures/make";
-import { BASE, type Client, newUser, serverUp } from "./client";
+import { BASE, type Client, newAdmin, newUser, publishAndList, serverUp, shareTo } from "./client";
 
 const databaseUrl = process.env.OWA_E2E_DATABASE_URL;
 
@@ -79,7 +79,7 @@ describe("知识库上传文件", () => {
     );
   });
 
-  it("检索测试:命中片段与实际注入文本;没命中说明不带资料;别人看不到;只读者能测", async () => {
+  it("检索测试:命中片段与实际注入文本;没命中说明不带资料;无关的人与被分享的人都 404", async () => {
     const hit = await owner.post<{ hits: { docTitle: string; text: string }[]; context: string }>(
       `/api/agents/${agentId}/knowledge/search`,
       { query: "差旅住宿标准是多少" },
@@ -106,19 +106,25 @@ describe("知识库上传文件", () => {
       (await upload(stranger, agentId, [{ name: "a.txt", bytes: new TextEncoder().encode("x") }]))
         .status,
     ).toBe(404);
-    const email = (await stranger.get<{ user: { email: string } }>("/api/auth")).body.user.email;
-    expect(
-      (await owner.post(`/api/agents/${agentId}/share`, { target: email, permission: "read" }))
-        .status,
-    ).toBe(201);
+    // 上架后分享给他:分享只给使用权,检索测试与上传仍然 404(不确认存在)
+    const { admin, restore } = await newAdmin("kb-upload-admin");
+    try {
+      await publishAndList(owner, admin, agentId);
+      await shareTo(owner, agentId, stranger);
+    } finally {
+      await restore();
+    }
     expect(
       (await stranger.post(`/api/agents/${agentId}/knowledge/search`, { query: "差旅" })).status,
-    ).toBe(200);
-    // 只读不能上传
+    ).toBe(404);
     expect(
       (await upload(stranger, agentId, [{ name: "a.txt", bytes: new TextEncoder().encode("x") }]))
         .status,
-    ).toBe(403);
+    ).toBe(404);
+    // 所有者照常能测
+    expect(
+      (await owner.post(`/api/agents/${agentId}/knowledge/search`, { query: "差旅" })).status,
+    ).toBe(200);
   });
 
   it("PPT 拖动过页面:入库正文与页码按展示顺序,不按文件编号", async () => {

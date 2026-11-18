@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { getContainer } from "@/lib/container";
 import { authErrorResponse } from "@/lib/modules/access/application/authorize";
 import { cloneAgentInTransaction } from "@/lib/modules/agent/application/clone-agent";
-import { pickAgentConfig, redactAgentConfigForClone } from "@/lib/modules/agent/domain/config";
+import { pickAgentConfig } from "@/lib/modules/agent/domain/config";
+import { extractSecretsToVariables } from "@/lib/modules/agent/domain/mcp-secrets";
 import { isSystemAgent } from "@/lib/modules/agent/domain/system-agent";
 
 export const runtime = "nodejs";
@@ -21,13 +22,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const source = await agents.get(id);
-    if (!source || !source.marketListed || source.publishedVersion == null) {
+    if (!source || !source.marketListed || source.marketVersion == null) {
       return Response.json({ error: "只能克隆已上架到市场的智能体" }, { status: 403 });
     }
 
-    const published = await releases.get(id, source.publishedVersion);
+    // 克隆的是市场上审核通过的那一版,不是作者之后发布、还没审核的版本
+    const published = await releases.get(id, source.marketVersion);
     if (!published) {
-      return Response.json({ error: "已发布版本不可用" }, { status: 404 });
+      return Response.json({ error: "市场版本不可用" }, { status: 404 });
     }
 
     const body = (await req.json().catch(() => ({}))) as {
@@ -35,27 +37,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       includeKnowledge?: boolean;
     };
 
-    const clonedConfig = redactAgentConfigForClone(published.config);
-    const { escapeHatch: _, ...safeConfig } = clonedConfig;
+    // 密钥属于使用的人:MCP 里写死的密钥换成「每人自己填」的变量,值不带过去,克隆的人填自己的。
+    // 固定值变量连同值一起带过去;其余普通配置原样保留(作者在构建页被提示过「别人克隆时看得到」)
+    const { config: converted, extracted } = extractSecretsToVariables(published.config);
+    const { escapeHatch: _, ...safeConfig } = converted;
     const picked = pickAgentConfig(safeConfig);
 
     const clonedName = body.name?.trim() || `${published.name}（副本）`;
     const clonedId = randomUUID().replace(/-/g, "").slice(0, 24);
     const includeKnowledge = body.includeKnowledge !== false;
 
+    // 资料同样取市场版本那一份(随配置冻结在版本里),不是作者之后改过、还没审核的草稿
     const fullDocs: { title: string; content: string }[] = [];
     if (includeKnowledge) {
-      const listing = await knowledge.list(id);
-      for (const item of listing.docs) {
-        const doc = await knowledge.get(item.id);
-        if (!doc) {
-          return Response.json(
-            { error: `知识库文档「${item.title}」读取失败，克隆中止` },
-            { status: 500 },
-          );
-        }
-        fullDocs.push({ title: doc.title, content: doc.content });
+      const ids = published.config.knowledge ?? [];
+      const docs = await knowledge.getMany(ids);
+      if (docs.length !== ids.length) {
+        return Response.json({ error: "知识库文档读取失败，克隆中止" }, { status: 500 });
       }
+      for (const doc of docs) fullDocs.push({ title: doc.title, content: doc.content });
     }
 
     const result = await cloneAgentInTransaction(
@@ -84,13 +84,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       ownerId: subject.userId,
       details: {
         sourceAgentId: id,
-        sourceVersion: source.publishedVersion,
+        sourceVersion: source.marketVersion,
         knowledgeCopied: result.knowledgeCopied,
       },
       req,
     });
 
-    return Response.json(result, { status: 201 });
+    // 克隆完要提示:这几个变量要填自己的值(MCP 密钥转来的,以及原本就要每人自己填的必填变量)
+    const toFill = (converted.variables ?? [])
+      .filter((v) => v.required && v.fixedValue === undefined)
+      .map((v) => ({
+        name: v.name,
+        secret: v.secret,
+        fromMcp: extracted.find((e) => e.name === v.name)?.server ?? null,
+      }));
+    return Response.json({ ...result, variablesToFill: toFill }, { status: 201 });
   } catch (err) {
     const response = authErrorResponse(err);
     if (response) return response;

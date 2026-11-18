@@ -1,6 +1,6 @@
 import type { Db } from "@/lib/db/client";
 import { accessGrants } from "@/lib/db/schema";
-import type { Grant, Permission, ResourceType } from "@/lib/modules/access/domain/grants";
+import type { Grant, ResourceType } from "@/lib/modules/access/domain/grants";
 import type { GrantRepo, NewGrant } from "@/lib/modules/access/ports";
 import { and, eq } from "drizzle-orm";
 
@@ -29,7 +29,7 @@ function toGrant(r: Row): Grant {
     resourceId: r.resourceId,
     principalType: r.principalType as Grant["principalType"],
     principalId: r.principalId,
-    permission: r.permission as Permission,
+    permission: r.permission,
   };
 }
 

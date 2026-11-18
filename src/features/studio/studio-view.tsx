@@ -23,7 +23,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AgentCard, AgentTable } from "./agent-card";
 import { NewAgentDialog } from "./new-agent-dialog";
-import { ReadonlyDrawer } from "./readonly-drawer";
 import {
   type NewMode,
   type StudioAgent,
@@ -89,7 +88,6 @@ export function StudioView({
   const [q, setQ] = useState("");
   const [view, setView] = useState<"card" | "list">("card");
   const [newOpen, setNewOpen] = useState(initialNew);
-  const [readonly, setReadonly] = useState<StudioAgent | null>(null);
   const [deleting, setDeleting] = useState<StudioAgent | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
@@ -133,9 +131,9 @@ export function StudioView({
     if (!open && pathname === "/agents/new") router.replace("/agents");
   }
 
+  // 不能改的(分享给我的、平台内置的)同样进它的页面:那里是只读的使用视图,能用、能克隆
   function open(agent: StudioAgent) {
-    if (agent.canWrite === false) setReadonly(agent);
-    else router.push(agentHref({ id: agent.id }));
+    router.push(agentHref({ id: agent.id }));
   }
 
   /** 软删除:接口调用、分享随之失效;历史会话与运行记录保留(与 Builder 同一个接口) */
@@ -338,7 +336,6 @@ export function StudioView({
         initialDesc={initialDesc}
         takenIds={takenIds}
       />
-      <ReadonlyDrawer agent={readonly} onOpenChangeAction={(v) => !v && setReadonly(null)} />
       <Dialog open={!!deleting} onOpenChange={(v) => !v && !deleteBusy && setDeleting(null)}>
         <DialogContent className="sm:max-w-[460px]">
           <DialogTitle>删除「{deleting?.name}」？</DialogTitle>
