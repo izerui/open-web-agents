@@ -173,10 +173,19 @@ test.describe("知识库编辑浏览器验收", () => {
 
     await page.unroute(`**/api/agents/${agentId}/knowledge`);
 
-    // 验证 A 确实被保存了
-    const res = await context.request.get(`${BASE}/api/agents/${agentId}/knowledge/${docAId}`);
-    const body = (await res.json()) as { content: string };
-    expect(body.content).toBe("文档A的修改后正文");
+    // 验证 A 确实被保存了。编辑是存一份新文档换掉旧的(id 会变),按草稿清单里的标题找当前那篇
+    const contentOf = async (title: string) => {
+      const list = (await (
+        await context.request.get(`${BASE}/api/agents/${agentId}/knowledge`)
+      ).json()) as { docs: { id: string; title: string }[] };
+      const id = list.docs.find((d) => d.title === title)?.id;
+      const res = await context.request.get(`${BASE}/api/agents/${agentId}/knowledge/${id}`);
+      return ((await res.json()) as { content: string }).content;
+    };
+    expect(await contentOf("文档A")).toBe("文档A的修改后正文");
+    // 旧 id 的原文保留(留给引用它的已发布版本)
+    const old = await context.request.get(`${BASE}/api/agents/${agentId}/knowledge/${docAId}`);
+    expect(((await old.json()) as { content: string }).content).toBe("文档A的原始正文内容");
 
     // 关键: B 的编辑→保存仍可用(saving 没有卡住)
     await panel.getByRole("button", { name: "编辑" }).click();
@@ -187,8 +196,7 @@ test.describe("知识库编辑浏览器验收", () => {
     await expect(docPre(panel)).toContainText("文档B的修改后正文", { timeout: 5_000 });
 
     // API 验证 B 也确实保存了
-    const resB = await context.request.get(`${BASE}/api/agents/${agentId}/knowledge/${docBId}`);
-    const bodyB = (await resB.json()) as { content: string };
-    expect(bodyB.content).toBe("文档B的修改后正文");
+    await expect.poll(() => contentOf("文档B")).toBe("文档B的修改后正文");
+    expect(docBId).toBeTruthy();
   });
 });

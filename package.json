@@ -17,6 +17,7 @@
     "worker:prod": "node --import tsx src/worker.ts",
     "test:e2e": "bash scripts/e2e.sh",
     "test:e2e:run": "vitest run --config vitest.e2e.config.ts",
+    "test:e2e-ui": "playwright test",
     "ci:dryrun": "bash scripts/ci-dryrun.sh"
   },
   "dependencies": {

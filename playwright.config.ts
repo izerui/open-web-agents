@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
-  testDir: "./playwright",
+  testDir: "./e2e-ui",
   timeout: 60_000,
   retries: 0,
   use: {

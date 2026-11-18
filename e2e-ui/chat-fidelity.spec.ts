@@ -25,11 +25,14 @@ const agents = [
     publishedVersion: 3,
   },
   {
+    // 分享给我的:上架的智能体被直接推给了我(市场摘要,看不到定义)
     id: "shared-agent",
     name: "合同条款检查",
     canWrite: false,
-    canRead: true,
-    ownerId: "someone",
+    canRead: false,
+    sharedWithMe: true,
+    marketListed: true,
+    author: "someone",
     config: { model: "sonnet" },
     publishedVersion: 2,
   },
@@ -532,6 +535,6 @@ test("F15 F16 F17:新会话弹层、斜杠菜单、附件菜单", async ({ page 
   await page.getByRole("button", { name: "新会话" }).first().click();
   const dialog = page.getByRole("dialog", { name: "新会话" });
   await expect(dialog).toContainText("「外币发票汇率」还在运行");
-  await expect(dialog).toContainText("只读，跑已发布 v2");
+  await expect(dialog).toContainText("someone 分享，跑审核过的 v2");
   await shot(page, "chat-new-dialog");
 });

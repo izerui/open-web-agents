@@ -76,7 +76,7 @@
 - `src/components/shell/{app-shell,top-nav,me-menu,command-palette,side-nav}.tsx` —— 新外壳（Task 5）
 - `src/components/space-shell.tsx`、`src/components/ide/ide-frame.tsx` —— 改为新外壳上的薄包装，阶段 3/5 后删除（Task 5）
 - 删除：`src/components/ide/status-bar.tsx`（无引用）、`agent-tree.tsx`、`tool-list.tsx` 中仅被旧外壳使用的部分（Task 5 末尾按引用核对后删）
-- `playwright/*.spec.ts` —— 更新地址（Task 6）
+- `e2e-ui/*.spec.ts` —— 更新地址（Task 6）
 
 ### Task 1: 设计令牌（暖纸浅色）
 
@@ -195,7 +195,7 @@
 
 ### Task 6: 阶段 1 验收
 
-**Files:** Modify `playwright/*.spec.ts`（地址改新路由：`/agents?id=review-a` → `/agents/review-a`，`/?session=` → `/chat?session=`，`/settings/*` → 新地址；断言里依赖旧外壳 DOM 的选择器改为按角色 / 文案定位）
+**Files:** Modify `e2e-ui/*.spec.ts`（地址改新路由：`/agents?id=review-a` → `/agents/review-a`，`/?session=` → `/chat?session=`，`/settings/*` → 新地址；断言里依赖旧外壳 DOM 的选择器改为按角色 / 文案定位）
 
 - [ ] **Step 1:** 更新 playwright 用例地址与选择器
 - [ ] **Step 2:** `pnpm typecheck && pnpm lint && pnpm test && pnpm build` 全绿

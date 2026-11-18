@@ -21,3 +21,4 @@ dump.rdb
 
 # Playwright 测试运行产物(失败截图、trace 等),每次跑测试都会重新生成
 /test-results/
+/playwright-report/

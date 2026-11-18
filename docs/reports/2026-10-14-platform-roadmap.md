@@ -231,7 +231,7 @@ AI 编辑是平台基础功能,不是用户需要管理、分享或发布的业�
 - 发布面板在评测结束、草稿保存后自动重读评测结论,有 Playwright 正向验收,没做去掉刷新逻辑后的反向验证。
 - `biome check .` 的既有报错(均与近期改动无关):
   `src/app/api/sessions/[id]/files/route.ts` 一处格式;
-  `playwright/knowledge-edit.spec.ts`、`skill-files.spec.ts`、`media-preview.spec.ts` 的非空断言与格式;
+  `e2e-ui/knowledge-edit.spec.ts`、`skill-files.spec.ts`、`media-preview.spec.ts` 的非空断言与格式;
   `test-results*/.last-run.json` 格式(随上一条取消跟踪一起解决)。
 
 ## 验收原则

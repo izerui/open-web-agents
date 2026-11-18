@@ -220,7 +220,7 @@ test("F15:新会话弹层显示市场单价", async () => {
   await page.goto("/chat?session=s1");
   await page.getByRole("button", { name: "新会话" }).first().click();
   const dialog = page.getByRole("dialog", { name: "新会话" });
-  await expect(dialog).toContainText("市场，跑已发布 v2，约 3.5 积分/次");
+  await expect(dialog).toContainText("市场，跑审核过的 v2，约 3.5 积分/次");
   await shot(page, "F15-new-dialog-market-price");
   await page.keyboard.press("Escape");
 });
