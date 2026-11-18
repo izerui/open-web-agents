@@ -124,6 +124,8 @@ export function ChargeSummary({
   }, [load]);
 
   const total = rows ? totalOf(rows) : null;
+  // 免除过欠款才多出一列「已免除」(不收钱但算用量,合计里含它);平时表格不变
+  const showWaived = total !== null && total.waivedMicro !== "0";
   /** 这一行是不是明细正在看的那一项(维度取值与时间范围都对得上) */
   const isActive = (r: ChargeSummaryRow) => {
     const p = drillParams(by, r);
@@ -190,7 +192,11 @@ export function ChargeSummary({
       >
         <CardHead
           title={platform ? "全平台消耗汇总" : "消耗汇总"}
-          meta="合计 = 实际扣除 + 欠额 + 冻结中"
+          meta={
+            showWaived
+              ? "合计 = 实际扣除 + 欠额 + 已免除 + 冻结中"
+              : "合计 = 实际扣除 + 欠额 + 冻结中"
+          }
           actions={
             <>
               <fieldset
@@ -259,13 +265,18 @@ export function ChargeSummary({
                     "次数",
                     "实际扣除",
                     "欠额",
+                    ...(showWaived ? ["已免除"] : []),
                     "冻结中",
                     "合计",
-                  ].map((t, i) => (
+                  ].map((t, i, all) => (
                     <th
                       scope="col"
                       key={t}
-                      className={cn(tb.th, i === 0 ? tb.first : tb.right, i === 5 && tb.last)}
+                      className={cn(
+                        tb.th,
+                        i === 0 ? tb.first : tb.right,
+                        i === all.length - 1 && tb.last,
+                      )}
                     >
                       {t}
                     </th>
@@ -318,6 +329,11 @@ export function ChargeSummary({
                     >
                       {amount(r.owedMicro)}
                     </td>
+                    {showWaived && (
+                      <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                        {amount(r.waivedMicro)}
+                      </td>
+                    )}
                     <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
                       {amount(r.reservedMicro)}
                     </td>
@@ -341,6 +357,11 @@ export function ChargeSummary({
                     <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
                       {amount(total.owedMicro)}
                     </td>
+                    {showWaived && (
+                      <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                        {amount(total.waivedMicro)}
+                      </td>
+                    )}
                     <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
                       {amount(total.reservedMicro)}
                     </td>

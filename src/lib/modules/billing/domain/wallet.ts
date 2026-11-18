@@ -9,8 +9,10 @@ import {
   type Reservation,
   type ReserveRequest,
   type SettleRequest,
+  type WaiverRecord,
   type WalletBalance,
 } from "../ports";
+import { creditsAmount } from "./credits-display";
 
 export const MAX_MICRO_CREDITS = 10n ** 30n - 1n;
 
@@ -46,6 +48,46 @@ export function validateCredit(input: CreditRequest): void {
   textOf(input.idempotencyKey, "idempotencyKey", 128);
   textOf(input.actorId, "actorId", 36);
   textOf(input.reason, "reason", 512);
+}
+
+/**
+ * 人工发放、扣回的流水引用就是管理员给的幂等键。系统自己的引用有固定前缀(订单、批量、运行、免除),
+ * 统计与流水说明按前缀区分来源 —— 幂等键不能用这些前缀,否则人工发放会被算成订单或批量。
+ */
+const RESERVED_REFERENCE = /^(package-order|batch|run|waive):/;
+
+export function isReservedReference(key: string): boolean {
+  return RESERVED_REFERENCE.test(key);
+}
+
+/**
+ * 一次免除操作的标记:由管理员请求的幂等键算出(16 位十六进制),写进每笔免除流水的引用
+ * `waive:<标记>:<运行>:<此前已免除>`。重试同一请求时按标记找回这次免除过的各笔。
+ * 用摘要而不是原文:幂等键可能很长、含冒号,原文放不进 128 字的引用,也不好按前缀查。
+ */
+export function waiverTag(idempotencyKey: string): string {
+  return billingKey("waive", idempotencyKey).slice(0, 16);
+}
+
+export function validateWaiver(input: WaiverRecord): void {
+  accountOf(input.accountId);
+  amountOf(input.amountMicroCredits, "amountMicroCredits", true);
+  textOf(input.reference, "reference", 128);
+  textOf(input.actorId, "actorId", 36);
+  textOf(input.reason, "reason", 512);
+}
+
+/** 扣回:可用余额减去 amount;不够扣时说明最多能扣多少 */
+export function debitBalance(balance: WalletBalance, amount: string): WalletBalance {
+  const available = BigInt(balance.availableMicroCredits) - BigInt(amount);
+  if (available < 0n) {
+    throw new BillingError(
+      409,
+      "insufficient_balance",
+      `可用积分不够扣:当前可用 ${creditsAmount(balance.availableMicroCredits)} 积分(冻结中的不能扣)`,
+    );
+  }
+  return { ...balance, availableMicroCredits: available.toString() };
 }
 
 export function validateRefund(input: RefundRequest): void {

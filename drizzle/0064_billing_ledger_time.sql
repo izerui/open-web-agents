@@ -1,0 +1,1 @@
+CREATE INDEX `idx_billing_ledger_time` ON `billing_ledger` (`created_at`);

@@ -11,11 +11,24 @@ export async function followRun(args: {
 }): Promise<void> {
   let cursor = "0-0";
   let done = false;
+  /**
+   * 这次连接游标前进了:说明运行在推进,重连次数从头算。
+   * 只认游标:事件通道不可用时服务端每次连上都会先发一条不带游标的「看不到实时过程」,
+   * 若把它也算作进展,运行一直不落终态时会无限重连
+   */
+  let progressed = false;
+  let degradedShown = false;
   const onEvent = (event: AgentEvent) => {
     if (event.kind === "result") done = true;
+    // 「看不到实时过程」每次重连都会再发一次,只显示一次
+    if (event.kind === "status" && event.state === "degraded") {
+      if (degradedShown) return;
+      degradedShown = true;
+    }
     args.push(event);
   };
   const onCursor = (id: string) => {
+    if (id !== cursor) progressed = true;
     cursor = id;
   };
   if (args.initial) {
@@ -41,12 +54,16 @@ export async function followRun(args: {
         throw new Error(body?.error ?? `重新连接运行失败(HTTP ${response.status})`);
       }
       if (!response.body) throw new Error("无响应流");
+      progressed = false;
       await readEventStream(response.body, onEvent, onCursor);
       lastError = undefined;
     } catch (err) {
       if (args.signal.aborted) return;
       lastError = err;
     }
+    // 【重连次数只数「连续白连」】长任务里连接被代理掐断是常事,只要每次重连都收到了新事件,
+    // 就不该累计到上限后报「结局未知」;连续 5 次什么也没收到才放弃
+    if (progressed) attempt = 0;
   }
   if (!done && !args.signal.aborted) {
     args.push({

@@ -10,6 +10,7 @@ import type { Agent } from "@/lib/modules/agent/ports";
 import type { ApiKeyRepo, NewApiKey } from "@/lib/modules/identity/ports";
 import { InMemorySessionRepo } from "@/lib/modules/session/adapters/in-memory-session-repo";
 import { vi } from "vitest";
+import { InMemoryListingRequestRepo } from "../adapters/in-memory-listing-request-repo";
 import { AgentMarket } from "../application/catalog";
 
 export const publishedAgent: Agent = {
@@ -97,8 +98,18 @@ export async function fixture() {
       return id ? { id, role: id === "admin" ? "admin" : "user" } : null;
     },
   });
+  const listingRequests = new InMemoryListingRequestRepo();
   return {
     agents,
+    listingRequests,
+    // 内存仓储没有事务:直接用同一组仓储(MySQL 下是锁住智能体行的事务,见 container.listingTx)
+    listingTx: <T>(
+      _agentId: string,
+      fn: (tx: {
+        agents: typeof agents;
+        listingRequests: InMemoryListingRequestRepo;
+      }) => Promise<T>,
+    ) => fn({ agents, listingRequests }),
     versions,
     releases,
     sessions,

@@ -1,7 +1,9 @@
 "use client";
 
+import { failureExit } from "@/features/billing/failure-exit";
 import type { AgentEvent } from "@/lib/shared";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import Link from "next/link";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { joinPromptAttachments, splitPromptAttachments } from "./chat-view.logic";
@@ -784,6 +786,7 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
             text: "这一轮失败了",
             Icon: AlertTriangle,
           };
+  const exit = event.status === "cancelled" ? null : failureExit(event.summary ?? "");
   return (
     <div className={cn("rounded-[14px] border px-3.5 py-3", look.box)}>
       <div className={cn("flex items-center gap-1.5 text-sm font-semibold", look.title)}>
@@ -800,6 +803,15 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
           {JSON.stringify(event.structured, null, 2)}
         </pre>
       )}
+      {exit?.kind === "recharge" && (
+        <p className="mt-2 text-sm">
+          <Link href="/account/billing?tab=packages" className="font-medium underline">
+            去充值
+          </Link>
+          <span className="ml-2 text-muted-foreground">到账后回来重新发送即可</span>
+        </p>
+      )}
+      {exit?.kind === "limit" && <p className="mt-2 text-sm text-muted-foreground">{exit.text}</p>}
     </div>
   );
 }

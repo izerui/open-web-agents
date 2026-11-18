@@ -268,4 +268,73 @@ describe("ListingRequests:申请与审核的规则", () => {
     expect(await service.list(ADMIN[0], "approved")).toEqual([]);
     await expect(service.list(ADMIN[0], "bogus")).rejects.toMatchObject({ status: 400 });
   });
+
+  it("作者撤回待审核的申请:状态 withdrawn,之后可重新提交;别人不能撤;管理员不能再处理", async () => {
+    const r = await service.submit(...OWNER, await agent(), {});
+    await expect(
+      service.withdraw(web("other"), subj("other"), await agent()),
+    ).rejects.toMatchObject({ status: 403 });
+    const w = await service.withdraw(...OWNER, await agent());
+    expect(w).toMatchObject({
+      id: r.id,
+      status: "withdrawn",
+      reason: "作者撤回",
+      decidedBy: "owner",
+    });
+    await expect(
+      service.decide(ADMIN[0], r.id, { action: "approve", category: "general" }),
+    ).rejects.toMatchObject({ status: 409, code: "not_pending" });
+    await expect(service.withdraw(...OWNER, await agent())).rejects.toMatchObject({
+      status: 409,
+      code: "no_pending",
+    });
+    expect(await service.list(ADMIN[0], "pending")).toEqual([]);
+    expect((await service.list(ADMIN[0], "withdrawn")).map((x) => x.id)).toEqual([r.id]);
+    await expect(service.submit(...OWNER, await agent(), {})).resolves.toMatchObject({
+      status: "pending",
+    });
+  });
+
+  it("closePending:关掉待审核的申请(下架、删除时用);没有待审的返回 null", async () => {
+    expect(await service.closePending(publishedAgent.id, "owner", "作者下架")).toBeNull();
+    const r = await service.submit(...OWNER, await agent(), {});
+    expect(await service.closePending(publishedAgent.id, "owner", "智能体已删除")).toMatchObject({
+      id: r.id,
+      status: "withdrawn",
+      reason: "智能体已删除",
+    });
+  });
+});
+
+describe("AgentMarket.unlistOwn:作者自己下架", () => {
+  it("所有者与管理员可以下架,不用审核;别人、API Key 不行;没上架 → 409", async () => {
+    const container = await fixture();
+    const agent = async () => {
+      const a = await container.agents.get(publishedAgent.id);
+      if (!a) throw new Error("missing agent");
+      return a;
+    };
+    await expect(container.market.unlistOwn(...OWNER, await agent())).rejects.toMatchObject({
+      status: 409,
+      code: "not_listed",
+    });
+    await container.agents.setMarketListing(publishedAgent.id, {
+      listed: true,
+      category: "research",
+    });
+    await expect(
+      container.market.unlistOwn(web("other"), subj("other"), await agent()),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      container.market.unlistOwn(
+        { type: "apiKey", keyId: "k", ownerId: "owner" },
+        subj("owner"),
+        await agent(),
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(container.market.unlistOwn(...OWNER, await agent())).resolves.toMatchObject({
+      listed: false,
+    });
+    expect(await agent()).toMatchObject({ marketListed: false, marketVersion: undefined });
+  });
 });

@@ -1,5 +1,6 @@
 import { Workbench } from "@/features/workbench/workbench";
 import { getContainer } from "@/lib/container";
+import { loginRedirectTarget } from "@/lib/server-guard";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -14,7 +15,7 @@ export default async function ChatPage({
   {
     const h = await headers();
     const req = new Request("http://internal/", { headers: { cookie: h.get("cookie") ?? "" } });
-    if (!(await authService.currentUser(req))) redirect("/login");
+    if (!(await authService.currentUser(req))) redirect(await loginRedirectTarget());
   }
   const { session, agent } = await searchParams;
   if (session) {

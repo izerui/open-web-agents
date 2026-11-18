@@ -35,10 +35,13 @@ const MODES = {
 export function LoginForm({
   firstRun,
   allowSignup,
+  next = "/",
 }: {
   firstRun: boolean;
   /** 平台关闭自助注册时不展示注册入口(第一个账号始终可以注册)。 */
   allowSignup: boolean;
+  /** 登录成功后去哪:被页面守卫送来时是原页面(已由服务端收成站内路径) */
+  next?: string;
 }) {
   const router = useRouter();
   // 首次部署(库里还没有用户)默认落在注册页,省掉"先注册再登录"的困惑
@@ -77,7 +80,7 @@ export function LoginForm({
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? `请求失败（HTTP ${res.status}）`);
       toast.success(authSuccessText(mode, firstRun));
-      router.replace("/");
+      router.replace(next);
       router.refresh();
     } catch (e) {
       setError(errorText(e));

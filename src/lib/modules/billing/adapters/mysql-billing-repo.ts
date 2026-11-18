@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Db } from "@/lib/db/client";
 import { billingLedger, billingReservations, billingWallets } from "@/lib/db/schema";
-import { and, desc, eq, lt, or } from "drizzle-orm";
+import { and, desc, eq, like, lt, or } from "drizzle-orm";
 import {
   accountOf,
   assertCreditReplay,
@@ -10,6 +10,7 @@ import {
   assertSettleReplay,
   billingKey,
   creditBalance,
+  debitBalance,
   emptyWallet,
   entryOf,
   ledgerPage,
@@ -20,18 +21,21 @@ import {
   validateRefund,
   validateReserve,
   validateSettle,
+  validateWaiver,
 } from "../domain/wallet";
 import {
   BillingError,
   type BillingRepo,
   type BillingRepoOptions,
   type CreditRequest,
+  type DebitRequest,
   type LedgerEntry,
   type LedgerQuery,
   type RefundRequest,
   type Reservation,
   type ReserveRequest,
   type SettleRequest,
+  type WaiverRecord,
   type WalletBalance,
 } from "../ports";
 
@@ -198,6 +202,85 @@ export class MysqlBillingRepo implements BillingRepo {
         );
         await this.append(tx, next, entry);
         return { balance: next, entry, replayed: false };
+      });
+    } catch (error) {
+      if (duplicate(error)) throw new BillingError(409, "ledger_conflict", "流水标识冲突");
+      throw error;
+    }
+  }
+
+  /** 同一幂等键已记过这类流水就返回它(重放) */
+  private async prior(tx: Tx, accountId: string, kind: LedgerEntry["kind"], reference: string) {
+    const [row] = await tx
+      .select()
+      .from(billingLedger)
+      .where(eq(billingLedger.operationKey, billingKey(accountId, kind, reference)))
+      .limit(1);
+    return row ? ledgerOf(row) : null;
+  }
+
+  async debit(input: DebitRequest) {
+    validateCredit(input);
+    try {
+      return await this.inWallet(input.accountId, async (tx, wallet) => {
+        const prior = await this.prior(tx, input.accountId, "debit", input.idempotencyKey);
+        if (prior) {
+          assertCreditReplay(prior, input);
+          return { balance: wallet, entry: prior, replayed: true };
+        }
+        const next = debitBalance(wallet, input.amountMicroCredits);
+        const entry = entryOf(
+          next,
+          "debit",
+          input.amountMicroCredits,
+          input.idempotencyKey,
+          this.entryId(),
+          this.now(),
+          { actorId: input.actorId, reason: input.reason },
+        );
+        await this.append(tx, next, entry);
+        return { balance: next, entry, replayed: false };
+      });
+    } catch (error) {
+      if (duplicate(error)) throw new BillingError(409, "ledger_conflict", "流水标识冲突");
+      throw error;
+    }
+  }
+
+  async findWaivers(accountId: string, tag: string): Promise<LedgerEntry[]> {
+    accountOf(accountId);
+    if (!/^[0-9a-f]{16}$/.test(tag)) return [];
+    const rows = await this.db
+      .select()
+      .from(billingLedger)
+      .where(
+        and(
+          eq(billingLedger.accountKey, billingKey(accountId)),
+          eq(billingLedger.kind, "waive"),
+          like(billingLedger.reference, `waive:${tag}:%`),
+        ),
+      )
+      .orderBy(billingLedger.createdAt, billingLedger.id);
+    return rows.map(ledgerOf);
+  }
+
+  async recordWaiver(input: WaiverRecord): Promise<LedgerEntry> {
+    validateWaiver(input);
+    try {
+      return await this.inWallet(input.accountId, async (tx, wallet) => {
+        const prior = await this.prior(tx, input.accountId, "waive", input.reference);
+        if (prior) return prior;
+        const entry = entryOf(
+          wallet,
+          "waive",
+          input.amountMicroCredits,
+          input.reference,
+          this.entryId(),
+          this.now(),
+          { actorId: input.actorId, reason: input.reason },
+        );
+        await this.append(tx, wallet, entry);
+        return entry;
       });
     } catch (error) {
       if (duplicate(error)) throw new BillingError(409, "ledger_conflict", "流水标识冲突");

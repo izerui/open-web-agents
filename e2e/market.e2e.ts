@@ -310,4 +310,102 @@ describe.skipIf(!databaseUrl)("market end-to-end", () => {
       (await customer.post("/api/sessions", { agentId: id, versionMode: "draft" })).status,
     ).toBe(403);
   });
+
+  it("作者可以撤回待审核的申请、自己下架(不用审核);下架会关掉待审的更新申请;别人不行", async () => {
+    // 撤回上架申请
+    const id = await create();
+    const req1 = await owner.post<{ request: { id: string } }>(
+      `/api/agents/${id}/listing-request`,
+      {
+        category: "research",
+      },
+    );
+    expect(req1.status).toBe(201);
+    expect((await customer.del(`/api/agents/${id}/listing-request`)).status).toBe(404);
+    const w = await owner.del<{ request: { status: string; reason: string } }>(
+      `/api/agents/${id}/listing-request`,
+    );
+    expect(w.status).toBe(200);
+    expect(w.body.request).toMatchObject({ status: "withdrawn", reason: "作者撤回" });
+    expect(
+      (
+        await admin.post(`/api/admin/market/requests/${req1.body.request.id}`, {
+          action: "approve",
+        })
+      ).status,
+    ).toBe(409);
+    const again = await owner.del<{ code: string }>(`/api/agents/${id}/listing-request`);
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe("no_pending");
+
+    // 自己下架:先上架,再发新版并提交更新审核,然后下架
+    expect((await admin.patch(context(id), listing)).status).toBe(200);
+    expect((await customer.get(context(id))).status).toBe(200);
+    expect((await customer.del(`/api/agents/${id}/listing`)).status).toBe(404);
+    expect(
+      (
+        await owner.post("/api/agents", {
+          id,
+          name: "Published market research v2",
+          config: { systemPrompt: secret, model: "sonnet" },
+        })
+      ).status,
+    ).toBe(201);
+    await passDraftEval(owner, id, { query: "v2" });
+    expect((await owner.post(`/api/agents/${id}/versions`, {})).status).toBe(201);
+    const req2 = await owner.post<{ request: { id: string } }>(
+      `/api/agents/${id}/listing-request`,
+      {},
+    );
+    expect(req2.status).toBe(201);
+    expect((await owner.del(`/api/agents/${id}/listing`)).status).toBe(200);
+    expect((await customer.get(context(id))).status).toBe(404);
+    const latest = await owner.get<{ request: { id: string; status: string; reason: string } }>(
+      `/api/agents/${id}/listing-request`,
+    );
+    expect(latest.body.request).toMatchObject({
+      id: req2.body.request.id,
+      status: "withdrawn",
+      reason: "作者下架",
+    });
+    expect(
+      (await owner.get<{ wasListed: boolean }>(`/api/agents/${id}/listing-request`)).body.wasListed,
+    ).toBe(true);
+    // 已下架再下架 → 409;审计里有记录
+    expect((await owner.del(`/api/agents/${id}/listing`)).status).toBe(409);
+    const audit = await owner.get<{ items: { action: string }[] }>("/api/audit?limit=50");
+    const actions = audit.body.items.map((e) => e.action);
+    expect(actions).toContain("market.unlist_self");
+    expect(actions).toContain("market.listing_withdraw");
+  });
+
+  it("管理员「通过」与作者「撤回」同时发生:作者撤回成功的,智能体不会上架;申请状态与上架状态一致", async () => {
+    for (let round = 0; round < 4; round++) {
+      const id = await create();
+      const req = await owner.post<{ request: { id: string } }>(
+        `/api/agents/${id}/listing-request`,
+        {
+          category: "research",
+        },
+      );
+      expect(req.status).toBe(201);
+      const [approve, withdraw] = await Promise.all([
+        admin.post(`/api/admin/market/requests/${req.body.request.id}`, { action: "approve" }),
+        owner.del(`/api/agents/${id}/listing-request`),
+      ]);
+      // 恰好一方成功
+      expect([approve.status, withdraw.status].sort()).toEqual([200, 409]);
+      const latest = await owner.get<{ request: { status: string } }>(
+        `/api/agents/${id}/listing-request`,
+      );
+      const listedNow = (await customer.get(context(id))).status === 200;
+      if (withdraw.status === 200) {
+        expect(latest.body.request.status).toBe("withdrawn");
+        expect(listedNow).toBe(false);
+      } else {
+        expect(latest.body.request.status).toBe("approved");
+        expect(listedNow).toBe(true);
+      }
+    }
+  });
 });

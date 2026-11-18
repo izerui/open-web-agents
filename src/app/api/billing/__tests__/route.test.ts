@@ -35,6 +35,7 @@ vi.mock("@/lib/container", () => ({
     billing,
     runCharges: {
       monthUsageByAccount: async () => new Map(),
+      owedOf: async () => 0n,
       describeRuns: async (accountId: string, runIds: string[]) => {
         refLookups.push({ accountId, runIds });
         return new Map(

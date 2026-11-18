@@ -1,3 +1,4 @@
+import type { LedgerEntry } from "@/lib/modules/billing/ports";
 import { describe, expect, it } from "vitest";
 import {
   type LedgerRefs,
@@ -52,7 +53,7 @@ const refs: LedgerRefs = {
   runs: { [RUN]: { agentName: "报销审核助手", source: "web" } },
   orders: { [ORDER]: { packageName: "标准包" } },
 };
-const e = (kind: "credit" | "reserve" | "settle" | "refund", reference: string, extra = {}) => ({
+const e = (kind: LedgerEntry["kind"], reference: string, extra = {}) => ({
   kind,
   reference,
   amountMicroCredits: "32800000",
@@ -111,6 +112,17 @@ describe("ledgerNote:流水「说明」写成可读的句子,不露内部引用"
     );
     expect(ledgerNote(e("credit", "batch:k1", { reason: "活动" }), refs)).toBe("批量发放：活动");
     expect(ledgerNote(e("credit", "credit-1"), refs)).toBe("人工发放");
+  });
+  it("扣回与免除欠款写原因;免除带运行短号与智能体名", () => {
+    expect(ledgerNote(e("debit", "key-1", { reason: "误发" }), refs)).toBe("扣回：误发");
+    expect(
+      ledgerNote(e("waive", `waive:0123456789abcdef:${RUN}:0`, { reason: "故障" }), refs),
+    ).toBe("免除运行 3cf2edae（报销审核助手）的欠款：故障");
+    expect(parseLedgerRef(`waive:0123456789abcdef:${RUN}:27750000`)).toEqual({
+      type: "waive",
+      runId: RUN,
+    });
+    expect(ledgerRefIds([{ reference: `waive:0123456789abcdef:${RUN}:0` }]).runIds).toEqual([RUN]);
   });
   it("认不出的引用:有原因写原因,否则写「其他」,不露原文", () => {
     expect(ledgerNote(e("settle", "weird:thing"), refs)).toBe("其他");

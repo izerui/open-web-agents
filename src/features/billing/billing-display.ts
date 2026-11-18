@@ -1,6 +1,7 @@
 // 积分与套餐页的展示判断:纯函数,便于测试。
 
 import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
+import type { LedgerOverview } from "@/lib/modules/billing/domain/ledger-overview";
 import type { LedgerEntry } from "@/lib/modules/billing/ports";
 import { parseCredits } from "@/lib/modules/capabilities/domain/catalog";
 
@@ -43,6 +44,11 @@ export function ledgerKind(
       return e.amountMicroCredits === "0"
         ? { label: "释放冻结", sign: "", tone: "outline" }
         : { label: "结算", sign: "-", tone: "default" };
+    case "debit":
+      return { label: "扣回", sign: "-", tone: "warning" };
+    case "waive":
+      // 不动余额:金额是免掉的欠款,不带正负号
+      return { label: "免除欠款", sign: "", tone: "outline" };
   }
 }
 
@@ -65,6 +71,8 @@ export function chargeStatus(c: {
   state: "open" | "provisional" | "settled";
   owedMicro: string | null;
   refundedMicro: string | null;
+  /** 管理员免除的欠额 */
+  waivedMicro?: string | null;
   incomplete: boolean;
 }): { label: string; tone: "warning" | "success" | "destructive" | "default"; note: string } {
   const has = (v: string | null) => Boolean(v && v !== "0");
@@ -90,6 +98,13 @@ export function chargeStatus(c: {
   }
   if (has(c.owedMicro)) return { label: "待核对", tone: "default", note: "余额不足补扣" };
   if (c.incomplete) return { label: "待核对", tone: "default", note: "用量不完整" };
+  if (has(c.waivedMicro ?? null)) {
+    return {
+      label: "欠款已免除",
+      tone: "default",
+      note: `管理员免除了 ${creditsAmount(c.waivedMicro as string)} 积分欠款`,
+    };
+  }
   if (refunded) return { label: "多扣已退还", tone: "success", note: refunded };
   return { label: "已结算", tone: "success", note: "" };
 }
@@ -204,5 +219,22 @@ export function reconTotals(
     costMicro: cost.toString(),
     estimatedMicro: est.toString(),
     chargedMicro: charged.toString(),
+  };
+}
+
+/** 积分账目的几个合计:未消耗余额(可用 + 冻结中)、本月流入、本月消耗(months 新的在前,第一个是本月) */
+export function ledgerOverviewTotals(
+  o: Pick<LedgerOverview, "months" | "available" | "reserved">,
+): {
+  unspent: string;
+  thisMonthInflow: string;
+  thisMonthConsumed: string;
+} {
+  const m = o.months[0];
+  const inflow = m ? BigInt(m.inflow.order) + BigInt(m.inflow.manual) + BigInt(m.inflow.batch) : 0n;
+  return {
+    unspent: (BigInt(o.available) + BigInt(o.reserved)).toString(),
+    thisMonthInflow: inflow.toString(),
+    thisMonthConsumed: m?.consumed ?? "0",
   };
 }

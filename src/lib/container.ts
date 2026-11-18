@@ -160,6 +160,15 @@ export interface Container {
   groups: GroupRepo;
   /** 市场上架申请(A13) */
   listingRequests: ListingRequestRepo;
+  /**
+   * 改上架状态的串行化:锁住智能体行,在同一事务里读写上架申请与上架状态。
+   * 管理员通过申请、作者撤回申请、作者自己下架都走这里 —— 否则「通过」先把智能体上架、
+   * 再去改申请状态,中间插进来的撤回或下架会被它覆盖(申请显示已撤回,智能体却回到了市场)。
+   */
+  listingTx<T>(
+    agentId: string,
+    fn: (tx: { agents: AgentRepo; listingRequests: ListingRequestRepo }) => Promise<T>,
+  ): Promise<T>;
   users: UserRepo;
   secrets: SecretBox;
   authService: AuthService;
@@ -662,6 +671,16 @@ function build(): Container {
     grants,
     groups: groupRepo,
     listingRequests: new MysqlListingRequestRepo(db),
+    listingTx: (agentId, fn) =>
+      db.transaction(
+        async (tx) => {
+          const txDb = tx as unknown as Db;
+          const txAgents = new MysqlAgentRepo(txDb);
+          await txAgents.lockRow(agentId);
+          return fn({ agents: txAgents, listingRequests: new MysqlListingRequestRepo(txDb) });
+        },
+        { isolationLevel: "read committed" },
+      ),
     users,
     secrets,
     authService,

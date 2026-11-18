@@ -2,6 +2,8 @@
 //   GET  /api/agents/[id]/listing-request → { request: ListingRequest | null }
 //   POST /api/agents/[id]/listing-request  body { note?, category? } → 201 { request };
 //        400 invalid_category;409 not_published / pending_exists / already_listed
+//   DELETE /api/agents/[id]/listing-request → 作者撤回待审核的申请;409 no_pending / not_pending
+//   DELETE /api/agents/[id]/listing        → 作者自己下架(不用审核,重新上架仍要申请);409 not_listed
 // 已上架的智能体发了新版也走这个申请(更新审核):市场上一直是审核通过的那一版,通过后才换成新版。
 // 调用集中在这里;接口不存在(404)时页面显示「上架申请暂不可用」而不是报错。
 
@@ -9,7 +11,7 @@ import { MARKET_CATEGORIES } from "@/lib/modules/market/domain/catalog";
 
 export interface ListingRequest {
   id: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "withdrawn";
   version: number;
   note?: string | null;
   reason?: string | null;
@@ -25,7 +27,12 @@ export type ListingState =
   | { kind: "loading" }
   | { kind: "unavailable" }
   | { kind: "error"; message: string }
-  | { kind: "ok"; request: ListingRequest | null };
+  | {
+      kind: "ok";
+      request: ListingRequest | null;
+      /** 上过市场、现在已下架 */
+      wasListed?: boolean;
+    };
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -39,8 +46,8 @@ export async function fetchListingRequest(
     const res = await fetcher(url(agentId), { cache: "no-store" });
     if (res.status === 404) return { kind: "unavailable" };
     if (!res.ok) return { kind: "error", message: `HTTP ${res.status}` };
-    const data = (await res.json()) as { request?: ListingRequest | null };
-    return { kind: "ok", request: data.request ?? null };
+    const data = (await res.json()) as { request?: ListingRequest | null; wasListed?: boolean };
+    return { kind: "ok", request: data.request ?? null, wasListed: data.wasListed === true };
   } catch (e) {
     return { kind: "error", message: e instanceof Error ? e.message : String(e) };
   }
@@ -80,6 +87,30 @@ export async function submitListingRequest(
   };
 }
 
+/** 撤回待审核的申请;成功返回撤回后的申请 */
+export async function withdrawListingRequest(
+  agentId: string,
+  fetcher: Fetcher = fetch,
+): Promise<{ ok: true; request: ListingRequest } | { ok: false; message: string }> {
+  const res = await fetcher(url(agentId), { method: "DELETE" });
+  const data = (await res.json().catch(() => ({}))) as { request?: ListingRequest; error?: string };
+  if (res.ok && data.request) return { ok: true, request: data.request };
+  return { ok: false, message: data.error || `HTTP ${res.status}` };
+}
+
+/** 作者自己从市场下架 */
+export async function unlistFromMarket(
+  agentId: string,
+  fetcher: Fetcher = fetch,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const res = await fetcher(`/api/agents/${encodeURIComponent(agentId)}/listing`, {
+    method: "DELETE",
+  });
+  if (res.ok) return { ok: true };
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  return { ok: false, message: data.error || `HTTP ${res.status}` };
+}
+
 /** 发布阶段「申请上架市场」一行的状态文案与按钮 */
 export function listingView(i: {
   state: ListingState;
@@ -95,9 +126,18 @@ export function listingView(i: {
   button: string;
   /** 已上架、申请的是更新:类别可不选,沿用市场上的类别 */
   update: boolean;
+  /** 有待审核的申请:可以撤回 */
+  canWithdraw: boolean;
+  /** 在市场上:作者可以自己下架 */
+  canUnlist: boolean;
 } {
   const s = i.state;
-  const base = { update: false };
+  const r0 = s.kind === "ok" ? s.request : null;
+  const base = {
+    update: false,
+    canWithdraw: r0?.status === "pending",
+    canUnlist: s.kind === "ok" && i.listed,
+  };
   if (s.kind === "unavailable")
     return { ...base, text: "上架申请暂不可用", tone: "", canSubmit: false, button: "提交申请" };
   if (s.kind === "loading")
@@ -122,7 +162,7 @@ export function listingView(i: {
         canSubmit: false,
         button: "已上架",
       };
-    const update = { update: true };
+    const update = { ...base, update: true };
     if (r?.status === "pending")
       return {
         ...update,
@@ -155,6 +195,15 @@ export function listingView(i: {
       canSubmit: false,
       button: "提交申请",
     };
+  // 下架过(作者自己或管理员)且没有在审的申请:直接说已下架,而不是复述上一条申请的状态
+  if (s.wasListed && r?.status !== "pending")
+    return {
+      ...base,
+      text: "已从市场下架；重新上架要再提交申请，经管理员审核",
+      tone: "",
+      canSubmit: true,
+      button: "重新申请",
+    };
   if (!r)
     return {
       ...base,
@@ -181,9 +230,20 @@ export function listingView(i: {
       canSubmit: true,
       button: "重新申请",
     };
+  if (r.status === "withdrawn")
+    return {
+      ...base,
+      text:
+        r.reason === "作者下架"
+          ? "已从市场下架；重新上架要再提交申请，经管理员审核"
+          : `v${r.version} 的申请已撤回，改好后可以重新提交`,
+      tone: "",
+      canSubmit: true,
+      button: "重新申请",
+    };
   return {
     ...base,
-    text: `v${r.version} 的申请已通过，但目前不在市场上`,
+    text: `已不在市场上（之前审核通过的是 v${r.version}）；重新上架要再提交申请，经管理员审核`,
     tone: "",
     canSubmit: true,
     button: "重新申请",

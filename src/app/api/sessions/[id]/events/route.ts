@@ -1,3 +1,4 @@
+import { startHeartbeat } from "@/app/api/_lib/sse-heartbeat";
 import { getContainer } from "@/lib/container";
 import { authErrorResponse } from "@/lib/modules/access/application/authorize";
 import { topicOf } from "@/lib/modules/run/application/orchestrator";
@@ -42,12 +43,24 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
 
   const encoder = new TextEncoder();
+  /** 收流并退订;客户端取消读取时也走它 */
+  let cleanup = () => {};
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let closed = false;
       const pending = new Set(selected.map((run) => run.id));
       const subscriptions: (() => void)[] = [];
 
+      const write = (chunk: string) => {
+        if (closed) return false;
+        try {
+          controller.enqueue(encoder.encode(chunk));
+          return true;
+        } catch {
+          finish();
+          return false;
+        }
+      };
       const finish = () => {
         if (closed) return;
         closed = true;
@@ -58,53 +71,61 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           // 客户端已断开。
         }
       };
-
       const send = (event: AgentEvent, eventId?: string) => {
-        if (closed) return;
         const idLine = eventId ? `id: ${eventId}\n` : "";
-        try {
-          controller.enqueue(encoder.encode(`${idLine}data: ${JSON.stringify(event)}\n\n`));
-        } catch {
-          finish();
-        }
+        write(`${idLine}data: ${JSON.stringify(event)}\n\n`);
       };
 
+      cleanup = finish;
+      subscriptions.push(startHeartbeat(write));
       req.signal.addEventListener("abort", finish, { once: true });
 
-      try {
-        await bus.ready?.();
-        for (const run of selected) {
-          const settleRun = () => {
-            pending.delete(run.id);
-            if (pending.size === 0) finish();
-          };
-          subscriptions.push(
-            bus.subscribe(
-              topicOf(id, run.id),
-              (event, eventId) => {
-                send(event, eventId);
-                if (event.kind === "result") settleRun();
-              },
-              { afterId: cursor },
-            ),
-          );
-          // 事件流过期(24h)或终态事件丢失时,由数据库终态收尾,而不是让连接一直挂着
-          subscriptions.push(
-            watchTerminal(runs, run.id, (e) => {
-              if (!pending.has(run.id)) return;
-              send(e);
-              settleRun();
-            }),
-          );
-        }
-      } catch {
+      // 总线(Redis)不可用时不回「结局未知」:看不到实时过程,结局仍由数据库终态送达
+      const busUsable = await Promise.resolve(bus.ready?.()).then(
+        () => true,
+        () => false,
+      );
+      if (closed) return;
+      if (!busUsable) {
         send({
-          kind: "result",
-          status: "unknown",
-          summary: "事件通道不可用,请稍后从运行结果接口查询结局",
+          kind: "status",
+          label: "事件通道不可用:看不到实时过程,运行结束后会显示结果",
+          state: "degraded",
         });
-        finish();
       }
+      for (const run of selected) {
+        const settleRun = () => {
+          pending.delete(run.id);
+          if (pending.size === 0) finish();
+        };
+        if (busUsable) {
+          try {
+            subscriptions.push(
+              bus.subscribe(
+                topicOf(id, run.id),
+                (event, eventId) => {
+                  send(event, eventId);
+                  if (event.kind === "result") settleRun();
+                },
+                { afterId: cursor },
+              ),
+            );
+          } catch {
+            // 订阅失败同样只靠数据库终态收尾
+          }
+        }
+        // 事件流过期(24h)、终态事件丢失或总线不可用时,由数据库终态收尾,而不是让连接一直挂着
+        subscriptions.push(
+          watchTerminal(runs, run.id, (e) => {
+            if (!pending.has(run.id)) return;
+            send(e);
+            settleRun();
+          }),
+        );
+      }
+    },
+    cancel() {
+      cleanup();
     },
   });
 

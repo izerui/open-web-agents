@@ -66,6 +66,12 @@ export interface UserRepo {
   listAll(limit?: number): Promise<User[]>;
 
   /**
+   * 按邮箱模糊查找账号(包含即可,不区分大小写),按注册时间倒序,最多 limit 个;q 为空给最新的。
+   * 管理端的账号选择器用:listAll 只有最新的一批,账号多了以后找老账号要靠它。
+   */
+  search(q: string, limit?: number): Promise<User[]>;
+
+  /**
    * 改角色 / 禁用状态 / 月度额度。只改传进来的那几项。
    * 【为什么合成一个方法】三者都是"平台对账号的管理动作",
    * 拆成三个方法会让 adapter 里出现三段几乎一样的 UPDATE。

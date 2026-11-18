@@ -15,6 +15,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { filterParam } from "@/features/admin/account-links";
+import { AccountPicker } from "@/features/admin/account-picker";
 import { creditsText } from "@/features/models/model-shared";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import type { SummaryWindow } from "@/lib/modules/billing/domain/charge-summary";
@@ -31,9 +32,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AccountAdjust } from "./account-adjust";
 import { BatchCreditDialog } from "./batch-credit-form";
 import { type ChargeDrill, ChargeSummary, WINDOW_LABEL } from "./charge-summary";
 import { type LedgerRefs, mergeRefs } from "./ledger-note";
+import { LedgerOverviewPanel } from "./ledger-overview";
 import { LedgerTable } from "./ledger-table";
 import { PendingCharges } from "./pending-charges";
 import { ReconciliationView } from "./reconciliation-view";
@@ -45,6 +48,10 @@ type Statement = {
   /** 本页流水用到的运行与订单名字(流水「说明」用) */
   refs?: LedgerRefs;
   nextCursor?: string;
+  /** 还欠着的(微积分) */
+  owedMicroCredits?: string;
+  /** 这份账单的账号 */
+  account?: { id: string; email: string; disabled: boolean };
   month?: {
     since: number;
     usedMicroCredits: string;
@@ -72,7 +79,10 @@ export function BillingView({
   const [accountView, setAccountView] = useState<AccountView>("overview");
   const [visitedAccount, setVisitedAccount] = useState<AccountView[]>(["overview"]);
   const [batchOpen, setBatchOpen] = useState(false);
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  /** 扣回、免除欠款后加一,概览里的积分账目据此重读 */
+  const [ledgerVersion, setLedgerVersion] = useState(0);
+  /** 在选择器里选中的账号(带邮箱);从汇总点进来的只有 id,邮箱等账单接口带回 */
+  const [picked, setPicked] = useState<Account | null>(null);
   // 选中的账号记在地址 ?account= 里:刷新、分享都还在这个账号
   const [accountId, setAccountId] = useState(() =>
     admin ? filterParam(searchParams, "account") : "",
@@ -122,22 +132,23 @@ export function BillingView({
     setVisitedAccount((previous) => (previous.includes(view) ? previous : [...previous, view]));
   }
 
-  const loadAccounts = useCallback(async () => {
-    try {
-      const result = await fetchJson<{ accounts: Account[] }>("/api/admin/accounts");
-      setAccounts(result.accounts);
-      // 没指定账号时默认选第一个启用中的账号,打开「账户」就有内容
-      setAccountId(
-        (current) =>
-          current || (result.accounts.find((a) => !a.disabled) ?? result.accounts[0])?.id || "",
-      );
-    } catch (err) {
-      setError(errorText(err));
-    }
-  }, []);
+  // 没指定账号时默认选最近注册的一个启用中账号,打开「账户」就有内容(只取一小批,不拉全量列表)
   useEffect(() => {
-    if (admin) void loadAccounts();
-  }, [admin, loadAccounts]);
+    if (!admin || accountId) return;
+    let alive = true;
+    fetchJson<{ accounts: Account[] }>("/api/admin/accounts/lookup").then(
+      (r) => {
+        const first = r.accounts.find((a) => !a.disabled) ?? r.accounts[0];
+        if (!alive || !first) return;
+        setPicked(first);
+        setAccountId((current) => current || first.id);
+      },
+      (err) => alive && setError(errorText(err)),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [admin, accountId]);
 
   const load = useCallback(
     async (cursor?: string) => {
@@ -261,7 +272,10 @@ export function BillingView({
     creditAttempt.current = null;
   }
 
-  const selected = accounts.find((account) => account.id === accountId);
+  // 账号是谁:选择器里选的,或账单接口带回的(从汇总、链接 ?account= 进来时只有 id)
+  const fromStatement =
+    statement?.account && statement.account.id === accountId ? statement.account : undefined;
+  const selected = picked?.id === accountId ? picked : fromStatement;
   return (
     <SpaceShell area={admin ? "admin" : "personal"} title={admin ? "计费" : "用量与费用"}>
       {admin && (
@@ -302,6 +316,7 @@ export function BillingView({
       )}
       {admin && (
         <div id="billing-overview" hidden={adminView !== "overview"}>
+          <LedgerOverviewPanel version={ledgerVersion} />
           <ChargeSummary
             platform
             defaultBy="account"
@@ -332,22 +347,18 @@ export function BillingView({
             <label className="text-[13px] text-muted-foreground" htmlFor="billing-account">
               账号
             </label>
-            <NativeSelect
+            <AccountPicker
               id="billing-account"
               className="w-[320px] max-w-full"
               value={accountId}
+              label={selected?.email}
               disabled={busy}
-              onChange={(event) => selectAccount(event.target.value)}
-            >
-              <option value="">选择账号</option>
-              {accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.email}
-                  {account.disabled ? "（已停用）" : ""}
-                </option>
-              ))}
-            </NativeSelect>
-            <Button variant="outline" size="sm" onClick={() => void loadAccounts()} disabled={busy}>
+              onChange={(account) => {
+                setPicked(account);
+                selectAccount(account.id);
+              }}
+            />
+            <Button variant="outline" size="sm" onClick={() => void load()} disabled={busy}>
               <RefreshCw className="size-4" />
               刷新
             </Button>
@@ -379,7 +390,7 @@ export function BillingView({
                   在账号页修改上限或状态
                 </Link>
               </p>
-              <dl className="grid grid-cols-2 gap-4">
+              <dl className="grid grid-cols-3 gap-4">
                 <div className="min-w-0">
                   <dt className="text-xs text-muted-foreground">可用</dt>
                   <dd
@@ -408,7 +419,30 @@ export function BillingView({
                     {statement ? creditsAmount(statement.balance.reservedMicroCredits) : "—"}
                   </dd>
                 </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">欠款</dt>
+                  <dd
+                    data-testid="balance-owed"
+                    className={cn(
+                      "mt-1 break-all font-display text-2xl font-semibold",
+                      BigInt(statement?.owedMicroCredits ?? "0") > 0n && "text-warning-text",
+                    )}
+                  >
+                    {statement ? creditsAmount(statement.owedMicroCredits ?? "0") : "—"}
+                  </dd>
+                </div>
               </dl>
+              <AccountAdjust
+                key={accountId}
+                accountId={accountId}
+                email={selected?.email ?? accountId}
+                availableMicro={statement?.balance.availableMicroCredits}
+                owedMicro={statement?.owedMicroCredits ?? "0"}
+                onDone={() => {
+                  void load();
+                  setLedgerVersion((v) => v + 1);
+                }}
+              />
             </section>
             <section
               aria-label="人工发放积分"

@@ -7,7 +7,6 @@ import { InMemoryListingRequestRepo } from "@/lib/modules/market/adapters/in-mem
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Container = Awaited<ReturnType<typeof fixture>> & {
-  listingRequests: InMemoryListingRequestRepo;
   users: { get: (id: string) => Promise<{ id: string; email: string } | null> };
 };
 let container: Container;
@@ -35,7 +34,6 @@ beforeEach(async () => {
   const base = await fixture();
   container = {
     ...base,
-    listingRequests: new InMemoryListingRequestRepo(),
     users: {
       get: async (id: string) => ({ id, email: `${id}@example.test` }),
     },
@@ -77,7 +75,7 @@ describe("所有者端:POST/GET /api/agents/[id]/listing-request", () => {
       request("/api/agents/market-agent/listing-request", "owner"),
       agentCtx(),
     );
-    expect(await res.json()).toEqual({ request: null });
+    expect(await res.json()).toEqual({ request: null, wasListed: false });
   });
 
   it("未发布 → 409 not_published", async () => {

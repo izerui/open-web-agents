@@ -1,0 +1,1 @@
+ALTER TABLE `run_charges` ADD `waived_micro` decimal(30,0);

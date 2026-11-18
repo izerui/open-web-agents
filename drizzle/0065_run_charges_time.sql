@@ -1,0 +1,1 @@
+CREATE INDEX `idx_run_charges_time` ON `run_charges` (`created_at`);

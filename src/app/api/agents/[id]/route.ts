@@ -1,4 +1,5 @@
 import { openAgent } from "@/app/api/agents/_lib/agent-access";
+import { listingRequestsOf } from "@/app/api/market/_lib/context";
 import { apiError } from "@/lib/api-error";
 import { getContainer } from "@/lib/container";
 import { ARCHITECT_AGENT_ID } from "@/lib/modules/agent/domain/architect";
@@ -30,6 +31,8 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   if (!(await agents.softDelete(id, Date.now()))) {
     return apiError(404, "not_found", "agent not found");
   }
+  // 待审核的上架申请一并关掉:管理员队列里不再出现一个已不存在的智能体,也不会被误通过
+  await listingRequestsOf(getContainer()).closePending(id, subject.userId, "智能体已删除");
   await audit.record({
     actor: principal,
     action: "agent.delete",

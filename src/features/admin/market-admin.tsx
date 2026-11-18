@@ -83,6 +83,7 @@ const REQUEST_FILTERS = [
   { value: "pending", label: "待审核" },
   { value: "approved", label: "已通过" },
   { value: "rejected", label: "已驳回" },
+  { value: "withdrawn", label: "已撤回" },
   { value: "all", label: "全部" },
 ] as const;
 type RequestFilter = (typeof REQUEST_FILTERS)[number]["value"];
@@ -702,6 +703,14 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
                             处理于 {when(r.decidedAt)}
                           </p>
                         )}
+                      </div>
+                    ) : r.status === "withdrawn" ? (
+                      <div className="space-y-1">
+                        <Badge variant="secondary">已撤回</Badge>
+                        <p className="text-xs break-words text-muted-foreground">
+                          {r.reason ?? "作者撤回"}
+                          {r.decidedAt && `，${when(r.decidedAt)}`}
+                        </p>
                       </div>
                     ) : (
                       <div className="space-y-1">

@@ -79,19 +79,22 @@ export interface ChargeSummaryRow {
   owedMicro: string;
   /** 还在运行、尚未结算的冻结额 */
   reservedMicro: string;
-  /** 合计 = 冻结中 + 净扣 + 欠额(与月度额度同一口径) */
+  /** 管理员免除的欠额(不收钱,但照样算用量) */
+  waivedMicro: string;
+  /** 合计 = 冻结中 + 净扣 + 欠额 + 已免除(与月度额度同一口径) */
   usedMicro: string;
 }
 
 /** 各组相加 */
 export function totalOf(rows: ChargeSummaryRow[]): Omit<ChargeSummaryRow, "key" | "name"> {
-  const sum = (f: "chargedMicro" | "owedMicro" | "reservedMicro" | "usedMicro") =>
+  const sum = (f: "chargedMicro" | "owedMicro" | "reservedMicro" | "waivedMicro" | "usedMicro") =>
     rows.reduce((n, r) => n + BigInt(r[f]), 0n).toString();
   return {
     runs: rows.reduce((n, r) => n + r.runs, 0),
     chargedMicro: sum("chargedMicro"),
     owedMicro: sum("owedMicro"),
     reservedMicro: sum("reservedMicro"),
+    waivedMicro: sum("waivedMicro"),
     usedMicro: sum("usedMicro"),
   };
 }

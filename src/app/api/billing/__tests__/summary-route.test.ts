@@ -28,6 +28,7 @@ vi.mock("@/lib/container", () => ({
             chargedMicro: "10",
             owedMicro: "1",
             reservedMicro: "5",
+            waivedMicro: "0",
             usedMicro: "16",
           },
           {
@@ -37,6 +38,7 @@ vi.mock("@/lib/container", () => ({
             chargedMicro: "3",
             owedMicro: "0",
             reservedMicro: "0",
+            waivedMicro: "0",
             usedMicro: "3",
           },
         ];
@@ -67,6 +69,7 @@ describe("GET /api/billing/summary", () => {
       chargedMicro: "13",
       owedMicro: "1",
       reservedMicro: "5",
+      waivedMicro: "0",
       usedMicro: "19",
     });
   });

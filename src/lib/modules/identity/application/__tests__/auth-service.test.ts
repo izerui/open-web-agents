@@ -4,6 +4,9 @@ import type { NewUser, User, UserRepo } from "@/lib/modules/identity/user-ports"
 import { describe, expect, it } from "vitest";
 
 class InMemoryUserRepo implements UserRepo {
+  async search(): Promise<User[]> {
+    return [];
+  }
   async setPasswordHash(id: string, passwordHash: string): Promise<void> {
     const u = this.byId.get(id);
     if (u) u.passwordHash = passwordHash;

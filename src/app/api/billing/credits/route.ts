@@ -1,5 +1,6 @@
 import { getContainer } from "@/lib/container";
 import { authErrorResponse } from "@/lib/modules/access/application/authorize";
+import { isReservedReference } from "@/lib/modules/billing/domain/wallet";
 import { BillingError } from "@/lib/modules/billing/ports";
 import { parseCredits } from "@/lib/modules/capabilities/domain/catalog";
 import { isValidIdempotencyKey } from "@/lib/modules/run/domain/limits";
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
     auth.assertCanAdministerPlatform(principal);
     const actor = await auth.subjectOf(principal);
     const key = req.headers.get("Idempotency-Key")?.trim();
-    if (!key || !isValidIdempotencyKey(key)) {
+    if (!key || !isValidIdempotencyKey(key) || isReservedReference(key)) {
       return Response.json({ error: "须提供有效的 Idempotency-Key" }, { status: 400 });
     }
     const body = (await req.json().catch(() => null)) as {

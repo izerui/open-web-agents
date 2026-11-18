@@ -4,6 +4,8 @@ import {
   fetchListingRequest,
   listingView,
   submitListingRequest,
+  unlistFromMarket,
+  withdrawListingRequest,
 } from "../listing-request";
 
 const req = (patch: Partial<ListingRequest> = {}): ListingRequest => ({
@@ -26,10 +28,12 @@ describe("上架申请接口封装(A13)", () => {
     expect(await fetchListingRequest("a", respond(200, { request: req() }))).toEqual({
       kind: "ok",
       request: req(),
+      wasListed: false,
     });
     expect(await fetchListingRequest("a", respond(200, { request: null }))).toEqual({
       kind: "ok",
       request: null,
+      wasListed: false,
     });
     expect(await fetchListingRequest("a", respond(404, { error: "not found" }))).toEqual({
       kind: "unavailable",
@@ -148,7 +152,19 @@ describe("listingView:申请状态与按钮", () => {
     ],
     [
       { state: { kind: "ok", request: req({ status: "approved" }) } },
-      "v3 的申请已通过，但目前不在市场上",
+      "已不在市场上（之前审核通过的是 v3）；重新上架要再提交申请，经管理员审核",
+      true,
+      "重新申请",
+    ],
+    [
+      { state: { kind: "ok", request: req({ status: "withdrawn", reason: "作者撤回" }) } },
+      "v3 的申请已撤回，改好后可以重新提交",
+      true,
+      "重新申请",
+    ],
+    [
+      { state: { kind: "ok", request: req({ status: "withdrawn", reason: "作者下架" }) } },
+      "已从市场下架；重新上架要再提交申请，经管理员审核",
       true,
       "重新申请",
     ],
@@ -157,5 +173,62 @@ describe("listingView:申请状态与按钮", () => {
     expect(v.text).toBe(text);
     expect(v.canSubmit).toBe(canSubmit);
     expect(v.button).toBe(button);
+  });
+});
+
+describe("撤回与自己下架的入口", () => {
+  const base = { publishedVersion: 3, listed: false, marketVersion: null };
+  it("有待审核的申请才能撤回;在市场上才能下架", () => {
+    expect(listingView({ ...base, state: { kind: "ok", request: req() } }).canWithdraw).toBe(true);
+    expect(
+      listingView({ ...base, state: { kind: "ok", request: req({ status: "rejected" }) } })
+        .canWithdraw,
+    ).toBe(false);
+    expect(listingView({ ...base, state: { kind: "ok", request: null } }).canUnlist).toBe(false);
+    const listed = listingView({
+      ...base,
+      listed: true,
+      marketVersion: 2,
+      state: { kind: "ok", request: req() },
+    });
+    expect(listed).toMatchObject({ canUnlist: true, canWithdraw: true, update: true });
+  });
+
+  it("撤回、下架的接口封装", async () => {
+    expect(
+      await withdrawListingRequest("a", respond(200, { request: req({ status: "withdrawn" }) })),
+    ).toEqual({ ok: true, request: req({ status: "withdrawn" }) });
+    expect(
+      await withdrawListingRequest(
+        "a",
+        respond(409, { code: "no_pending", error: "没有待审核的申请" }),
+      ),
+    ).toEqual({ ok: false, message: "没有待审核的申请" });
+    expect(await unlistFromMarket("a", respond(200, { id: "a", listed: false }))).toEqual({
+      ok: true,
+    });
+    expect(await unlistFromMarket("a", respond(409, { error: "这个智能体不在市场上" }))).toEqual({
+      ok: false,
+      message: "这个智能体不在市场上",
+    });
+  });
+});
+
+describe("下架过的智能体:直接说已下架,不复述上一条申请", () => {
+  const base = { publishedVersion: 3, listed: false, marketVersion: null };
+  it.each([
+    [req({ status: "rejected", reason: "效果变差" })],
+    [req({ status: "withdrawn", reason: "作者撤回" })],
+    [req({ status: "approved" })],
+    [null],
+  ])("最新申请 %j", (request) => {
+    expect(listingView({ ...base, state: { kind: "ok", request, wasListed: true } })).toMatchObject(
+      { text: "已从市场下架；重新上架要再提交申请，经管理员审核", canSubmit: true },
+    );
+  });
+  it("下架后又提交了申请:显示在审", () => {
+    expect(
+      listingView({ ...base, state: { kind: "ok", request: req(), wasListed: true } }).text,
+    ).toBe("已提交 v3 的申请，等待审核");
   });
 });

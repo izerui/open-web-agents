@@ -666,6 +666,8 @@ export const runCharges = mysqlTable(
     chargedMicro: decimal("charged_micro", { precision: 30, scale: 0 }),
     /** 补扣不成的欠额 */
     owedMicro: decimal("owed_micro", { precision: 30, scale: 0 }),
+    /** 管理员免除的欠额累计(免除后 owed_micro 清空;之后补扣按「应扣 − 实扣 − 已免除」算) */
+    waivedMicro: decimal("waived_micro", { precision: 30, scale: 0 }),
     /** 费用往下修正后自动退还的累计额;charged_micro 已是扣除它之后的净额 */
     refundedMicro: decimal("refunded_micro", { precision: 30, scale: 0 }),
     state: varchar("state", { length: 16 }).notNull(),
@@ -683,6 +685,8 @@ export const runCharges = mysqlTable(
     byAccount: index("idx_run_charges_account").on(t.accountId, t.createdAt),
     byKey: index("idx_run_charges_key").on(t.apiKeyId, t.createdAt),
     byState: index("idx_run_charges_state").on(t.state, t.createdAt),
+    /** 全平台按时间汇总(管理员消耗汇总、账号页本月用量)不带账号条件,不能全表扫 */
+    byTime: index("idx_run_charges_time").on(t.createdAt),
   }),
 );
 
@@ -716,6 +720,8 @@ export const billingLedger = mysqlTable(
   (t) => ({
     operation: uniqueIndex("uniq_billing_ledger_operation").on(t.operationKey),
     byAccount: index("idx_billing_ledger_account").on(t.accountKey, t.createdAt, t.id),
+    /** 全平台按月汇总(积分账目)按时间范围扫,不能全表 */
+    byTime: index("idx_billing_ledger_time").on(t.createdAt),
   }),
 );
 

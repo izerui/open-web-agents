@@ -1,5 +1,14 @@
 import type { Db } from "@/lib/db/client";
-import { agents, apiKeys, runCharges, runs, sessions, users } from "@/lib/db/schema";
+import {
+  agents,
+  apiKeys,
+  billingLedger,
+  billingWallets,
+  runCharges,
+  runs,
+  sessions,
+  users,
+} from "@/lib/db/schema";
 import type { RunPricing } from "@/lib/shared";
 import { type SQL, and, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import {
@@ -7,6 +16,13 @@ import {
   SESSION_SOURCE_TO_CHARGE,
   type SummaryDimension,
 } from "../domain/charge-summary";
+import {
+  type InflowSource,
+  type LedgerMonth,
+  type LedgerOverview,
+  monthLabel,
+  monthStartsUtc,
+} from "../domain/ledger-overview";
 import { monthWindowUtc } from "../domain/run-charge";
 import {
   PENDING_REASONS,
@@ -17,7 +33,7 @@ import {
   type RunChargeItem,
   type RunChargeQuery,
 } from "../run-charge-ports";
-import { monthUsedSql } from "./mysql-run-charge-store";
+import { monthUsedSql, waivedCountedSql } from "./mysql-run-charge-store";
 
 /** 与受理时的额度检查同一个口径(见 monthUsedSql) */
 const usedOf = monthUsedSql;
@@ -101,6 +117,7 @@ function itemOf(c: Row, l: Linked): RunChargeItem {
     chargedMicro: c.chargedMicro,
     owedMicro: c.owedMicro,
     refundedMicro: c.refundedMicro ?? null,
+    waivedMicro: c.waivedMicro ?? null,
     incomplete: c.incomplete === 1,
     createdAt: c.createdAt.getTime(),
     settledAt: c.settledAt?.getTime() ?? null,
@@ -123,6 +140,108 @@ const PENDING_REASON_SQL = sql<string>`CASE
 
 export class MysqlRunChargeQuery implements RunChargeQuery {
   constructor(private readonly db: Db) {}
+
+  async owedOf(accountId: string): Promise<bigint> {
+    const [row] = await this.db
+      .select({ owed: sql<string>`COALESCE(SUM(${runCharges.owedMicro}), 0)` })
+      .from(runCharges)
+      .where(and(eq(runCharges.accountId, accountId), sql`${runCharges.owedMicro} > 0`));
+    return BigInt(String(row?.owed ?? "0"));
+  }
+
+  async ledgerOverview(now: number, months: number): Promise<LedgerOverview> {
+    const starts = monthStartsUtc(now, months);
+    const first = starts[0] ?? now;
+    const end = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1);
+    const at = billingLedger.createdAt;
+    // 一次扫描按月分桶:第 i 桶 = [starts[i], starts[i+1])
+    // (只看一个月时没有分界,CASE 不能没有 WHEN)
+    const bucket =
+      starts.length > 1
+        ? sql<number>`CASE ${sql.join(
+            starts.slice(1).map((s, i) => sql`WHEN ${at} < ${s} THEN ${i}`),
+            sql` `,
+          )} ELSE ${starts.length - 1} END`
+        : sql<number>`0`;
+    const source = sql<InflowSource>`CASE WHEN ${billingLedger.reference} LIKE 'package-order:%' THEN 'order' WHEN ${billingLedger.reference} LIKE 'batch:%' THEN 'batch' ELSE 'manual' END`;
+    const [rows, [wallets], [debt]] = await Promise.all([
+      this.db
+        .select({
+          kind: billingLedger.kind,
+          source: source.as("src"),
+          bucket: bucket.as("bucket"),
+          total: sql<string>`SUM(${billingLedger.amountMicroCredits})`,
+        })
+        .from(billingLedger)
+        .where(
+          and(
+            gte(at, first),
+            lt(at, end),
+            inArray(billingLedger.kind, ["credit", "settle", "refund", "debit", "waive"]),
+          ),
+        )
+        // 按别名分组:表达式里带参数,原样写进 GROUP BY 会被当成另一个表达式(只看一个月时还会是 GROUP BY 0)
+        .groupBy(billingLedger.kind, sql`src`, sql`bucket`),
+      this.db
+        .select({
+          available: sql<string>`COALESCE(SUM(${billingWallets.availableMicroCredits}), 0)`,
+          reserved: sql<string>`COALESCE(SUM(${billingWallets.reservedMicroCredits}), 0)`,
+        })
+        .from(billingWallets),
+      this.db
+        .select({
+          owed: sql<string>`COALESCE(SUM(${runCharges.owedMicro}), 0)`,
+          accounts: sql<number>`COUNT(DISTINCT ${runCharges.accountId})`,
+        })
+        .from(runCharges)
+        // 有欠额的一定是待核对(provisional):带上状态才用得上状态索引,不全表扫
+        .where(and(eq(runCharges.state, "provisional"), sql`${runCharges.owedMicro} > 0`)),
+    ]);
+    const acc = starts.map(() => ({
+      order: 0n,
+      manual: 0n,
+      batch: 0n,
+      settle: 0n,
+      refund: 0n,
+      debit: 0n,
+      waive: 0n,
+    }));
+    for (const r of rows) {
+      const m = acc[Number(r.bucket)];
+      if (!m) continue;
+      const v = BigInt(String(r.total ?? "0"));
+      if (r.kind === "credit") m[r.source] += v;
+      else if (
+        r.kind === "settle" ||
+        r.kind === "refund" ||
+        r.kind === "debit" ||
+        r.kind === "waive"
+      )
+        m[r.kind] += v;
+    }
+    const list: LedgerMonth[] = starts.map((since, i) => {
+      const m = acc[i] as (typeof acc)[number];
+      return {
+        since,
+        label: monthLabel(since),
+        inflow: {
+          order: m.order.toString(),
+          manual: m.manual.toString(),
+          batch: m.batch.toString(),
+        },
+        consumed: (m.settle - m.refund).toString(),
+        debited: m.debit.toString(),
+        waived: m.waive.toString(),
+      };
+    });
+    return {
+      months: list.reverse(),
+      available: String(wallets?.available ?? "0"),
+      reserved: String(wallets?.reserved ?? "0"),
+      owed: String(debt?.owed ?? "0"),
+      owingAccounts: Number(debt?.accounts ?? 0),
+    };
+  }
 
   async listByAccount(
     accountId: string,
@@ -289,7 +408,10 @@ export class MysqlRunChargeQuery implements RunChargeQuery {
     }[opts.by];
     const open = sql`${runCharges.state} = 'open'`;
     const used = usedOf();
-    const rows = await this.db
+    // 只连这个维度用得到的表:按账号只要账号表,按 Key 只要 Key 表;按来源、智能体才经运行、会话
+    // (曾经不论维度都连五张表,全平台汇总时每一行计费记录都要多查四次)
+    const viaRuns = opts.by === "source" || opts.by === "agent";
+    let q = this.db
       .select({
         key: sql<string | null>`${group.key}`,
         name: sql<string | null>`${group.name}`,
@@ -303,14 +425,20 @@ export class MysqlRunChargeQuery implements RunChargeQuery {
         reserved: sql<
           string | null
         >`SUM(CASE WHEN ${open} THEN ${runCharges.reservedMicro} ELSE 0 END)`,
+        waived: sql<string | null>`SUM(CASE WHEN ${open} THEN 0 ELSE ${waivedCountedSql()} END)`,
         used,
       })
       .from(runCharges)
-      .leftJoin(runs, eq(runs.id, runCharges.runId))
-      .leftJoin(sessions, eq(sessions.id, runs.sessionId))
-      .leftJoin(agents, eq(agents.id, sessions.agentId))
-      .leftJoin(apiKeys, eq(apiKeys.id, runCharges.apiKeyId))
-      .leftJoin(users, eq(users.id, runCharges.accountId))
+      .$dynamic();
+    if (viaRuns) {
+      q = q
+        .leftJoin(runs, eq(runs.id, runCharges.runId))
+        .leftJoin(sessions, eq(sessions.id, runs.sessionId));
+    }
+    if (opts.by === "agent") q = q.leftJoin(agents, eq(agents.id, sessions.agentId));
+    if (opts.by === "key") q = q.leftJoin(apiKeys, eq(apiKeys.id, runCharges.apiKeyId));
+    if (opts.by === "account") q = q.leftJoin(users, eq(users.id, runCharges.accountId));
+    const rows = await q
       .where(
         and(
           opts.accountId ? eq(runCharges.accountId, opts.accountId) : undefined,
@@ -327,6 +455,7 @@ export class MysqlRunChargeQuery implements RunChargeQuery {
       chargedMicro: big(r.charged).toString(),
       owedMicro: big(r.owed).toString(),
       reservedMicro: big(r.reserved).toString(),
+      waivedMicro: big(r.waived).toString(),
       usedMicro: big(r.used).toString(),
     }));
   }

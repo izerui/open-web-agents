@@ -1,7 +1,15 @@
 // 软删除智能体的端到端回归:删除后调用、Key、会话、版本都当它不存在;历史与审计保留;id 不可复用。
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Client, newAdmin, newUser, publishAndList, serverUp, shareTo } from "./client";
+import {
+  Client,
+  newAdmin,
+  newUser,
+  passDraftEval,
+  publishAndList,
+  serverUp,
+  shareTo,
+} from "./client";
 
 type AgentRes = { agent?: { id: string } };
 
@@ -100,6 +108,40 @@ describe("删除智能体(软删除)", () => {
       "/api/audit?action=agent.delete",
     );
     expect(audit.body.items?.some((e) => e.resource.id === id)).toBe(true);
+  });
+
+  it("删除后的收尾:待审核的上架申请关掉;限定这个智能体的 Key 在列表里标已失效", async () => {
+    const id = await mk("del-cleanup");
+    await passDraftEval(owner, id);
+    expect((await owner.post(`/api/agents/${id}/versions`, {})).status).toBe(201);
+    const req = await owner.post<{ request: { id: string } }>(`/api/agents/${id}/listing-request`, {
+      category: "research",
+    });
+    expect(req.status).toBe(201);
+    const keyId =
+      (await owner.post<{ key?: { id: string } }>("/api/keys", { name: "bound", agentId: id })).body
+        .key?.id ?? "";
+    const free =
+      (await owner.post<{ key?: { id: string } }>("/api/keys", { name: "free" })).body.key?.id ??
+      "";
+    expect(keyId && free).toBeTruthy();
+
+    expect((await owner.del(`/api/agents/${id}`)).status).toBe(200);
+
+    const pending = await admin.get<{ requests: { id: string }[] }>(
+      "/api/admin/market/requests?status=pending",
+    );
+    expect(pending.body.requests.some((r) => r.id === req.body.request.id)).toBe(false);
+    const withdrawn = await admin.get<{ requests: { id: string; reason?: string }[] }>(
+      "/api/admin/market/requests?status=withdrawn",
+    );
+    expect(withdrawn.body.requests.find((r) => r.id === req.body.request.id)?.reason).toBe(
+      "智能体已删除",
+    );
+
+    const keys = await owner.get<{ keys: { id: string; agentDeleted?: boolean }[] }>("/api/keys");
+    expect(keys.body.keys.find((k) => k.id === keyId)?.agentDeleted).toBe(true);
+    expect(keys.body.keys.find((k) => k.id === free)?.agentDeleted).toBe(false);
   });
 
   it("已删除智能体的 id 不能被新建复用:409", async () => {

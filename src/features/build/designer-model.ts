@@ -1,6 +1,7 @@
 // 智能体设计器栏的纯逻辑:带描述进来时自动开始(取舍 1)、待确认改动挂在哪一轮、
 // 处理结果留在对话里、各阶段之后的「下一步」提示(前端生成,不调模型)、积分不足、复制进来的资源来源。
 
+import { failureExit } from "@/features/billing/failure-exit";
 import type { DesignOutcome } from "@/lib/modules/agent/domain/design";
 
 /** 新建页带 ?desc= 进来:会话已载入、还没有任何轮次、这次还没试过 —— 自动把描述发给设计器 */
@@ -100,7 +101,7 @@ export function nextStepFor(e: NextEvent): NextStep {
 
 /** 报错是积分不足:显示充值链接 */
 export function needsRecharge(msg: string): boolean {
-  return /积分不足|欠款|insufficient_(credits|balance)|outstanding_debt/.test(msg);
+  return failureExit(msg)?.kind === "recharge";
 }
 
 type RefView = {

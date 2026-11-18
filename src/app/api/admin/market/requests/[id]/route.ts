@@ -1,4 +1,4 @@
-import { marketContext, marketError } from "@/app/api/market/_lib/context";
+import { lockedListing, marketContext, marketError } from "@/app/api/market/_lib/context";
 import { MARKET_CATEGORIES } from "@/lib/modules/market/domain/catalog";
 
 export const runtime = "nodejs";
@@ -15,10 +15,11 @@ export async function POST(req: Request, { params }: Context) {
   try {
     const { id } = await params;
     const ctx = await marketContext(req);
-    const decided = await ctx.requests.decide(
-      ctx.principal,
-      id,
-      await req.json().catch(() => null),
+    const body = await req.json().catch(() => null);
+    // 先确认是管理员、申请存在,再锁住它的智能体在事务里处理(与作者撤回、下架互斥)
+    const target = await ctx.requests.get(ctx.principal, id);
+    const decided = await lockedListing(ctx, target.agentId, ({ requests }) =>
+      requests.decide(ctx.principal, id, body),
     );
     const agent = await ctx.agents.get(decided.agentId);
     await ctx.audit.record({

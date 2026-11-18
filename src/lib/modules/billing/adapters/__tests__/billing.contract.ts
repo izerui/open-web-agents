@@ -36,6 +36,65 @@ export function billingContract(
       expect((await repo.balance(accountId)).availableMicroCredits).toBe("100");
     });
 
+    it("debit takes from available only, never below zero; replays by key; conflicting replay is 409", async () => {
+      const { repo, accountId } = make();
+      await repo.credit(credit(accountId, "100"));
+      await repo.reserve({ accountId, reservationId: randomUUID(), amountMicroCredits: "30" });
+      const key = randomUUID();
+      const req = { ...credit(accountId, "50", key), reason: "误发" };
+      const first = await repo.debit(req);
+      expect(first).toMatchObject({
+        replayed: false,
+        entry: { kind: "debit", amountMicroCredits: "50", reason: "误发", actorId: "admin" },
+        balance: { availableMicroCredits: "20", reservedMicroCredits: "30" },
+      });
+      const again = await repo.debit(req);
+      expect(again.replayed).toBe(true);
+      expect(again.entry.id).toBe(first.entry.id);
+      await expect(repo.debit({ ...req, amountMicroCredits: "40" })).rejects.toMatchObject({
+        status: 409,
+        code: "idempotency_conflict",
+      });
+      // 冻结中的 30 不能扣:可用只剩 20
+      await expect(repo.debit(credit(accountId, "21"))).rejects.toMatchObject({
+        status: 409,
+        code: "insufficient_balance",
+      });
+      expect((await repo.balance(accountId)).availableMicroCredits).toBe("20");
+      await expect(repo.debit(credit(accountId, "0"))).rejects.toMatchObject({ status: 400 });
+    });
+
+    it("recordWaiver leaves balances unchanged and is recorded once per reference", async () => {
+      const { repo, accountId } = make();
+      await repo.credit(credit(accountId, "100"));
+      const w = {
+        accountId,
+        reference: `waive:${randomUUID()}:0`,
+        amountMicroCredits: "70",
+        actorId: "admin",
+        reason: "故障导致的费用",
+      };
+      const first = await repo.recordWaiver(w);
+      expect(first).toMatchObject({
+        kind: "waive",
+        amountMicroCredits: "70",
+        availableAfter: "100",
+      });
+      expect((await repo.recordWaiver(w)).id).toBe(first.id);
+      expect((await repo.balance(accountId)).availableMicroCredits).toBe("100");
+      expect((await repo.ledger(accountId)).items.filter((e) => e.kind === "waive")).toHaveLength(
+        1,
+      );
+      await expect(repo.recordWaiver({ ...w, reason: " " })).rejects.toMatchObject({ status: 400 });
+      // 按操作标记找回这次免除的各笔
+      const tag = "0123456789abcdef";
+      await repo.recordWaiver({ ...w, reference: `waive:${tag}:r1:0`, amountMicroCredits: "5" });
+      await repo.recordWaiver({ ...w, reference: `waive:${tag}:r2:0`, amountMicroCredits: "6" });
+      const found = await repo.findWaivers(accountId, tag);
+      expect(found.map((e) => e.amountMicroCredits).sort()).toEqual(["5", "6"]);
+      expect(await repo.findWaivers(accountId, "fedcba9876543210")).toEqual([]);
+    });
+
     it("refund adds back to available once per refundId; a different amount conflicts", async () => {
       const { repo, accountId } = make();
       await repo.credit(credit(accountId, "100"));

@@ -1,5 +1,6 @@
 import type { RunPricing } from "@/lib/shared";
 import type { ChargeSource, ChargeSummaryRow, SummaryDimension } from "./domain/charge-summary";
+import type { LedgerOverview } from "./domain/ledger-overview";
 import type { ReconRow } from "./domain/reconciliation";
 import type { BillingMode, HoldRejection, HoldSlice } from "./domain/run-charge";
 import type { WalletBalance } from "./ports";
@@ -20,6 +21,8 @@ export interface RunCharge {
   owedMicro: string | null;
   /** 自动退还的多扣累计 */
   refundedMicro: string | null;
+  /** 管理员免除的欠额累计;免除后 owedMicro 清空,之后补扣不再收这部分 */
+  waivedMicro?: string | null;
   /**
    * open = 冻结中;settled = 已结清;
    * provisional = 运行已结束,但用量还不能完整计价:跑过却没拿到用量(取消、worker 失联、引擎异常),
@@ -101,6 +104,14 @@ export interface RunChargeStore {
   openOfFinishedRuns(limit: number): Promise<string[]>;
   /** 账户还欠着的运行(欠额 > 0),先发生的在前:充值到账后据此补扣 */
   owingRuns(accountId: string): Promise<{ runId: string; owedMicro: bigint }[]>;
+  /** 记一条免除欠额的流水(余额不变);与本事务同进退,同 reference 只记一次 */
+  recordWaiver(input: {
+    accountId: string;
+    reference: string;
+    amount: bigint;
+    actorId: string;
+    reason: string;
+  }): Promise<void>;
 }
 
 /** 在一个事务里使用计费存储 */
@@ -117,6 +128,8 @@ export interface RunChargeItem {
   owedMicro: string | null;
   /** 自动退还的多扣累计 */
   refundedMicro: string | null;
+  /** 管理员免除的欠额 */
+  waivedMicro?: string | null;
   incomplete: boolean;
   createdAt: number;
   settledAt: number | null;
@@ -210,4 +223,8 @@ export interface RunChargeQuery {
   }): Promise<{ rows: ReconRawRow[]; truncated: boolean }>;
   /** 各原因的暂记条数 */
   pendingCounts(): Promise<Record<PendingReason, number>>;
+  /** 这个账号此刻还欠着的欠额合计 */
+  owedOf(accountId: string): Promise<bigint>;
+  /** 积分账目汇总(管理员):最近 months 个 UTC 自然月的流入、消耗、扣回、免除,以及此刻的余额与欠款 */
+  ledgerOverview(now: number, months: number): Promise<LedgerOverview>;
 }

@@ -63,6 +63,13 @@ async function seedRun(
   return runId;
 }
 
+/** 账户页的账号选择器:点开、按邮箱搜、选中 */
+async function pickAccount(page: import("@playwright/test").Page, email: string) {
+  await page.locator("#billing-account").click();
+  await page.getByPlaceholder("输入邮箱查找").fill(email);
+  await page.getByRole("option", { name: email }).click();
+}
+
 test.describe("消耗汇总", () => {
   test.skip(!DB || !/test/i.test(new URL(DB).pathname), "需要专用测试库");
 
@@ -100,7 +107,7 @@ test.describe("消耗汇总", () => {
       const row = platform.getByTestId("charge-summary-row").filter({ hasText: target.email });
       await expect(row.locator("td").nth(2)).toHaveText("100");
       await row.getByRole("button", { name: target.email }).click();
-      await expect(page.locator("#billing-account")).toHaveValue(target.id);
+      await expect(page.locator("#billing-account")).toHaveAttribute("data-account-id", target.id);
       await expect(page.getByRole("tab", { name: "运行消耗", exact: true })).toHaveAttribute(
         "aria-selected",
         "true",
@@ -125,8 +132,8 @@ test.describe("消耗汇总", () => {
       await page.getByRole("button", { name: "看全部" }).click();
       await expect(charges).toHaveCount(2);
       await expect(charges.filter({ hasText: thisMonth })).toHaveCount(1);
-      await page.locator("#billing-account").selectOption("");
-      await page.locator("#billing-account").selectOption(target.id);
+      await pickAccount(page, admin.email);
+      await pickAccount(page, target.email);
       await expect(own.getByLabel("时间范围")).toHaveValue("this_month");
       await expect(own.getByTestId("charge-summary-total").locator("td").nth(2)).toHaveText("7");
       await page.getByRole("tab", { name: "运行消耗", exact: true }).click();
@@ -186,7 +193,7 @@ test.describe("消耗汇总", () => {
       await row.getByRole("button", { name: target.email }).click();
 
       // 账号区域仍在(余额、账号汇总、明细都没消失),并切到上月
-      await expect(page.locator("#billing-account")).toHaveValue(target.id);
+      await expect(page.locator("#billing-account")).toHaveAttribute("data-account-id", target.id);
       await expect(page.getByRole("tab", { name: "运行消耗", exact: true })).toHaveAttribute(
         "aria-selected",
         "true",
@@ -298,7 +305,7 @@ test.describe("消耗汇总", () => {
       await expect(row.locator("td").nth(2)).toHaveText("7");
       await row.getByRole("button", { name: target.email }).click();
       // 选中该账号:账号下拉切过去,该账号自己的汇总只有评测
-      await expect(page.locator("#billing-account")).toHaveValue(target.id);
+      await expect(page.locator("#billing-account")).toHaveAttribute("data-account-id", target.id);
       await page.getByRole("tab", { name: "概览", exact: true }).click();
       const own = page.getByRole("region", { name: "消耗汇总", exact: true });
       await expect(own.getByTestId("charge-summary-row")).toHaveCount(1);

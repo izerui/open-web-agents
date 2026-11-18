@@ -7,6 +7,7 @@ import {
   assertSettleReplay,
   billingKey,
   creditBalance,
+  debitBalance,
   emptyWallet,
   entryOf,
   ledgerPage,
@@ -17,18 +18,21 @@ import {
   validateRefund,
   validateReserve,
   validateSettle,
+  validateWaiver,
 } from "../domain/wallet";
 import {
   BillingError,
   type BillingRepo,
   type BillingRepoOptions,
   type CreditRequest,
+  type DebitRequest,
   type LedgerEntry,
   type LedgerQuery,
   type RefundRequest,
   type Reservation,
   type ReserveRequest,
   type SettleRequest,
+  type WaiverRecord,
   type WalletBalance,
 } from "../ports";
 
@@ -102,6 +106,61 @@ export class InMemoryBillingRepo implements BillingRepo {
     );
     this.commit(next, entry);
     return structuredClone({ balance: next, entry, replayed: false });
+  }
+
+  async debit(input: DebitRequest) {
+    validateCredit(input);
+    const balance = this.wallets.get(input.accountId) ?? emptyWallet(input.accountId);
+    const previous = this.operations.get(
+      billingKey(input.accountId, "debit", input.idempotencyKey),
+    );
+    if (previous) {
+      assertCreditReplay(previous, input);
+      return structuredClone({ balance, entry: previous, replayed: true });
+    }
+    const next = debitBalance(balance, input.amountMicroCredits);
+    const entry = entryOf(
+      next,
+      "debit",
+      input.amountMicroCredits,
+      input.idempotencyKey,
+      this.entryId(),
+      this.now(),
+      { actorId: input.actorId, reason: input.reason },
+    );
+    this.commit(next, entry);
+    return structuredClone({ balance: next, entry, replayed: false });
+  }
+
+  async findWaivers(accountId: string, tag: string): Promise<LedgerEntry[]> {
+    accountOf(accountId);
+    return [...this.entries.values()]
+      .filter(
+        (e) =>
+          e.accountId === accountId &&
+          e.kind === "waive" &&
+          e.reference.startsWith(`waive:${tag}:`),
+      )
+      .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
+      .map((e) => structuredClone(e));
+  }
+
+  async recordWaiver(input: WaiverRecord): Promise<LedgerEntry> {
+    validateWaiver(input);
+    const balance = this.wallets.get(input.accountId) ?? emptyWallet(input.accountId);
+    const previous = this.operations.get(billingKey(input.accountId, "waive", input.reference));
+    if (previous) return structuredClone(previous);
+    const entry = entryOf(
+      balance,
+      "waive",
+      input.amountMicroCredits,
+      input.reference,
+      this.entryId(),
+      this.now(),
+      { actorId: input.actorId, reason: input.reason },
+    );
+    this.commit(balance, entry);
+    return structuredClone(entry);
   }
 
   async refund(input: RefundRequest) {

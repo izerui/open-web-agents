@@ -120,6 +120,37 @@ export class ListingRequests {
     return this.deps.repo.latestFor(agent.id);
   }
 
+  /** 作者撤回待审核的申请(上架申请或更新审核);撤回后可以改好再重新提交 */
+  async withdraw(principal: Principal, subject: Subject, agent: Agent): Promise<ListingRequest> {
+    this.assertOwner(principal, subject, agent);
+    const latest = await this.deps.repo.latestFor(agent.id);
+    if (latest?.status !== "pending") {
+      throw new MarketError(409, "no_pending", "没有待审核的申请");
+    }
+    const done = await this.closeOne(latest.id, subject.userId, "作者撤回");
+    if (!done) throw new MarketError(409, "not_pending", "这条申请刚被管理员处理了,请刷新查看");
+    return done;
+  }
+
+  /**
+   * 关掉某智能体待审核的申请(作者下架、智能体被删除时):不然管理员之后通过,会把作者已经撤下
+   * 或已经删掉的智能体重新上架。调用方已鉴权;没有待审核的申请时返回 null。
+   */
+  async closePending(agentId: string, by: string, reason: string): Promise<ListingRequest | null> {
+    const latest = await this.deps.repo.latestFor(agentId);
+    if (latest?.status !== "pending") return null;
+    return this.closeOne(latest.id, by, reason);
+  }
+
+  private closeOne(id: string, by: string, reason: string) {
+    return this.deps.repo.decide(id, {
+      status: "withdrawn",
+      reason,
+      decidedBy: by,
+      decidedAt: this.now(),
+    });
+  }
+
   async list(principal: Principal, status?: string | null): Promise<ListingRequest[]> {
     this.assertAdmin(principal);
     if (status && !LISTING_REQUEST_STATUSES.includes(status as ListingRequestStatus)) {

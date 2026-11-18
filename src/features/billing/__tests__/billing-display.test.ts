@@ -1,3 +1,4 @@
+import type { LedgerEntry } from "@/lib/modules/billing/ports";
 import { describe, expect, it } from "vitest";
 import {
   batchSummary,
@@ -6,6 +7,7 @@ import {
   countEmails,
   creditsToYuan,
   ledgerKind,
+  ledgerOverviewTotals,
   monthShare,
   orderStats,
   reconTotals,
@@ -29,7 +31,7 @@ describe("billingTab:地址里的 ?tab= → 页签", () => {
   });
 });
 
-const entry = (kind: "credit" | "reserve" | "settle" | "refund", amount: string) => ({
+const entry = (kind: LedgerEntry["kind"], amount: string) => ({
   kind,
   amountMicroCredits: amount,
 });
@@ -226,6 +228,48 @@ describe("reconTotals:对账表的合计行", () => {
       costMicro: "150",
       estimatedMicro: "280",
       chargedMicro: "270",
+    });
+  });
+});
+
+describe("扣回、免除欠款与积分账目合计", () => {
+  it("扣回是减项;免除欠款不动余额、不带正负号", () => {
+    expect(ledgerKind(entry("debit", "5"))).toEqual({ label: "扣回", sign: "-", tone: "warning" });
+    expect(ledgerKind(entry("waive", "5"))).toEqual({
+      label: "免除欠款",
+      sign: "",
+      tone: "outline",
+    });
+  });
+  it("免除过欠款的运行标「欠款已免除」", () => {
+    expect(
+      chargeStatus({
+        state: "settled",
+        owedMicro: null,
+        refundedMicro: null,
+        waivedMicro: "7750000",
+        incomplete: false,
+      }),
+    ).toMatchObject({ label: "欠款已免除", note: "管理员免除了 7.75 积分欠款" });
+  });
+  it("未消耗 = 可用 + 冻结;本月流入 = 三个来源之和", () => {
+    const month = {
+      since: 0,
+      label: "2026-11",
+      inflow: { order: "100", manual: "20", batch: "3" },
+      consumed: "40",
+      debited: "0",
+      waived: "0",
+    };
+    expect(ledgerOverviewTotals({ months: [month], available: "50", reserved: "7" })).toEqual({
+      unspent: "57",
+      thisMonthInflow: "123",
+      thisMonthConsumed: "40",
+    });
+    expect(ledgerOverviewTotals({ months: [], available: "0", reserved: "0" })).toEqual({
+      unspent: "0",
+      thisMonthInflow: "0",
+      thisMonthConsumed: "0",
     });
   });
 });

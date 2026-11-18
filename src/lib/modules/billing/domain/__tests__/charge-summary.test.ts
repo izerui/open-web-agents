@@ -38,9 +38,11 @@ describe("来源映射与合计", () => {
       chargedMicro: used,
       owedMicro: "0",
       reservedMicro: "0",
+      waivedMicro: "2",
       usedMicro: used,
     });
     expect(totalOf([row("9007199254740993"), row("1")]).usedMicro).toBe("9007199254740994");
+    expect(totalOf([row("1"), row("1")]).waivedMicro).toBe("4");
     expect(totalOf([]).runs).toBe(0);
   });
 });

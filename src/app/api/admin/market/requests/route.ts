@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * 上架申请队列(A13,管理端)。`?status=pending|approved|rejected`,不带则全部。
+ * 上架申请队列(A13,管理端)。`?status=pending|approved|rejected|withdrawn`,不带则全部。
  * 每条附上申请那一版的名称与评测结论、申请人与所有者邮箱、当前发布版与市场版本,审核时不必再跳页查。
  */
 export async function GET(req: Request) {

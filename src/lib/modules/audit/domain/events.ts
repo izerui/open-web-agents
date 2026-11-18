@@ -54,9 +54,13 @@ export const AUDIT_ACTIONS = [
   "billing.order_cancel",
   "billing.order_confirm",
   "billing.payment_instructions_update",
+  "billing.debit",
+  "billing.debt_waive",
   "market.listing_request",
   "market.listing_approve",
   "market.listing_reject",
+  "market.listing_withdraw",
+  "market.unlist_self",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

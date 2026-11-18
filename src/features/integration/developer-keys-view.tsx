@@ -54,6 +54,8 @@ interface KeyRecord {
   monthlyLimitMicroCredits?: string;
   /** 本月已用(微积分,含在途冻结) */
   monthUsedMicroCredits?: string;
+  /** 限定的智能体已删除:这把 Key 什么也调不了 */
+  agentDeleted?: boolean;
   /** 到期时刻(ms);没有 = 不过期 */
   expiresAt?: number;
   createdAt: number;
@@ -499,7 +501,11 @@ export function DeveloperKeysView() {
                         </div>
                       </td>
                       <td className={tb.td}>
-                        {k.agentId ? (
+                        {k.agentDeleted ? (
+                          <Badge variant="destructive" title={`原限定的智能体 ${k.agentId}`}>
+                            已失效（智能体已删除）
+                          </Badge>
+                        ) : k.agentId ? (
                           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                             <AgentAvatar id={k.agentId} icon={agent?.icon} size={22} />仅{" "}
                             {agent?.name ?? k.agentId}
@@ -548,7 +554,8 @@ export function DeveloperKeysView() {
                         />
                       </td>
                       <td className={cn(tb.td, tb.last, "text-right whitespace-nowrap")}>
-                        {exp.kind !== "expired" && (
+                        {/* 智能体已删除的 Key 轮换了也调不了,只留吊销 */}
+                        {exp.kind !== "expired" && !k.agentDeleted && (
                           <Button
                             size="sm"
                             variant="ghost"

@@ -174,6 +174,26 @@ export class AgentMarket {
   }
 
   /**
+   * 作者自己下架:不需要审核(撤下自己的东西不影响别人的安全);重新上架仍要提交申请、经管理员审核。
+   * 只限网页登录的所有者与管理员。下架后分享随之失效,市场用户的已有会话不再能发起新运行。
+   */
+  async unlistOwn(principal: Principal, subject: Subject, agent: Agent) {
+    const ok =
+      principal.type === "web" && (agent.ownerId === subject.userId || subject.role === "admin");
+    if (!ok) throw new MarketError(403, "forbidden", "只有智能体所有者可以下架");
+    if (isSystemAgent(agent.id)) throw new MarketError(404, "not_found", "智能体不存在");
+    // 以此刻的状态为准(调用方在锁内调用时,读到的是锁住之后的值)
+    const current = await this.agents.get(agent.id);
+    if (!current) throw new MarketError(404, "not_found", "智能体不存在");
+    if (!current.marketListed) throw new MarketError(409, "not_listed", "这个智能体不在市场上");
+    const listing = { listed: false, category: current.marketCategory ?? "general" };
+    if (!(await this.agents.setMarketListing(agent.id, listing))) {
+      throw new MarketError(409, "agent_changed", "智能体已变化，请刷新后重试");
+    }
+    return { id: agent.id, listed: false };
+  }
+
+  /**
    * 上架申请通过:把审核的那一版设为市场版本。类别不给就沿用已上架的类别(更新审核)。
    * 该版本必须仍存在;作者在审核期间又发了新版不影响 —— 通过的是申请里的那一版。
    */

@@ -11,6 +11,7 @@ interface World {
   wallets: Map<string, { available: bigint; reserved: bigint }>;
   reservations: Map<string, { accountId: string; amount: bigint; charged: bigint | null }>;
   refunds: Map<string, { accountId: string; amount: bigint }>;
+  waivers: Map<string, { accountId: string; amount: bigint; actorId: string; reason: string }>;
   charges: Map<string, RunCharge>;
   runs: Map<string, RunForSettle>;
   accountLimits: Map<string, bigint>;
@@ -23,6 +24,7 @@ function clone(w: World): World {
     wallets: new Map([...w.wallets].map(([k, v]) => [k, { ...v }])),
     reservations: new Map([...w.reservations].map(([k, v]) => [k, { ...v }])),
     refunds: new Map([...w.refunds].map(([k, v]) => [k, { ...v }])),
+    waivers: new Map([...w.waivers].map(([k, v]) => [k, { ...v }])),
     charges: new Map([...w.charges].map(([k, v]) => [k, structuredClone(v)])),
     runs: new Map([...w.runs].map(([k, v]) => [k, structuredClone(v)])),
     accountLimits: new Map(w.accountLimits),
@@ -37,6 +39,7 @@ export class InMemoryChargeWorld {
     wallets: new Map(),
     reservations: new Map(),
     refunds: new Map(),
+    waivers: new Map(),
     charges: new Map(),
     runs: new Map(),
     accountLimits: new Map(),
@@ -94,6 +97,12 @@ export class InMemoryChargeWorld {
   charge(runId: string) {
     return structuredClone(this.world.charges.get(runId) ?? null);
   }
+  /** 免除欠额的流水(按 reference) */
+  waivers(accountId: string) {
+    return [...this.world.waivers]
+      .filter(([, v]) => v.accountId === accountId)
+      .map(([k, v]) => ({ reference: k.slice(accountId.length + 1), ...v }));
+  }
   charges() {
     return [...this.world.charges.values()].map((c) => structuredClone(c));
   }
@@ -132,7 +141,12 @@ class Store implements RunChargeStore {
       if (f.accountId && c.accountId !== f.accountId) continue;
       if (f.apiKeyId && c.apiKeyId !== f.apiKeyId) continue;
       // 口径同 monthUsedSql:结算过 = 实扣 + 已确认欠额;冻结中 = 冻结额
-      const settled = BigInt(c.chargedMicro ?? "0") + BigInt(c.owedMicro ?? "0");
+      const charged = BigInt(c.chargedMicro ?? "0");
+      const owed = BigInt(c.owedMicro ?? "0");
+      const gap = BigInt(c.estimatedMicro ?? "0") - charged - owed;
+      const waived = BigInt(c.waivedMicro ?? "0");
+      // 已免除只算仍未被实扣、欠额覆盖的部分(口径同 MySQL 的 monthUsedSql)
+      const settled = charged + owed + (gap <= 0n ? 0n : waived < gap ? waived : gap);
       total += c.state === "open" ? BigInt(c.reservedMicro) : settled;
     }
     return total;
@@ -227,6 +241,24 @@ class Store implements RunChargeStore {
       })
       .slice(0, limit)
       .map((c) => c.runId);
+  }
+
+  async recordWaiver(input: {
+    accountId: string;
+    reference: string;
+    amount: bigint;
+    actorId: string;
+    reason: string;
+  }) {
+    const key = `${input.accountId}:${input.reference}`;
+    if (!this.w.waivers.has(key)) {
+      this.w.waivers.set(key, {
+        accountId: input.accountId,
+        amount: input.amount,
+        actorId: input.actorId,
+        reason: input.reason,
+      });
+    }
   }
 
   async owingRuns(accountId: string) {

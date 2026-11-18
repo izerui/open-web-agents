@@ -41,18 +41,23 @@ async function currentUser(req: Request): Promise<{ userId: string; isAdmin: boo
 
 /** 列出本账户的 key(只回元信息,永不回明文)。 */
 export async function GET(req: Request) {
-  const { apiKeys, env, runCharges } = getContainer();
+  const { apiKeys, agents, env, runCharges } = getContainer();
   try {
     const ownerId = await currentUserId(req);
     const [keys, used] = await Promise.all([
       apiKeys.list(ownerId),
       runCharges.monthUsageByKey(ownerId, monthStartUtc(Date.now())),
     ]);
+    // 限定的智能体已删除(get 对软删除的返回 null):这把 Key 什么也调不了,列表上标「已失效」
+    const bound = [...new Set(keys.flatMap((k) => (k.agentId ? [k.agentId] : [])))];
+    const alive = new Set(bound.length ? (await agents.list({ ids: bound })).map((a) => a.id) : []);
+    const gone = new Set(bound.filter((id) => !alive.has(id)));
     return Response.json({
       // 本月用量口径同受理时的月度上限检查(实际扣除 + 欠额 + 在途冻结)
       keys: keys.map((k) => ({
         ...k,
         monthUsedMicroCredits: (used.get(k.id) ?? 0n).toString(),
+        agentDeleted: k.agentId ? gone.has(k.agentId) : false,
       })),
       // 平台默认的调用限流(0 = 不限),界面据此显示每把 Key 的实际上限
       rateLimits: {

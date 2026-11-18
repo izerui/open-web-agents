@@ -1,5 +1,6 @@
 import { getContainer } from "@/lib/container";
 import type { User } from "@/lib/modules/identity/user-ports";
+import { PATH_HEADER, loginHref } from "@/lib/nav/login-next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -16,9 +17,14 @@ export async function currentUserFromCookies(): Promise<User | null> {
   return authService.currentUser(req);
 }
 
-/** 未登录就送去登录页。 */
+/** 去登录页的地址,带上当前页面(登录后回来;路径由 src/proxy.ts 放进请求头) */
+export async function loginRedirectTarget(): Promise<string> {
+  return loginHref((await headers()).get(PATH_HEADER));
+}
+
+/** 未登录就送去登录页,登录后回到当前页面。 */
 export async function requireLogin(): Promise<void> {
-  if (!(await currentUserFromCookies())) redirect("/login");
+  if (!(await currentUserFromCookies())) redirect(await loginRedirectTarget());
 }
 
 /**
@@ -35,6 +41,6 @@ export async function requireLogin(): Promise<void> {
  */
 export async function requireAdmin(): Promise<void> {
   const user = await currentUserFromCookies();
-  if (!user) redirect("/login");
+  if (!user) redirect(await loginRedirectTarget());
   if (user.role !== "admin") redirect("/");
 }

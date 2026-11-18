@@ -9,10 +9,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { loginHref } from "@/lib/nav/login-next";
 import { meMenuItems } from "@/lib/nav/routes";
 import { initialsOf, isAdminView, useMe } from "@/lib/use-me";
 import { Coins, Lock, LogIn, LogOut, ScrollText, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import type { Balance } from "./use-balance";
 import { useLogout } from "./use-logout";
 
@@ -27,6 +29,9 @@ const ICONS: Record<string, typeof Coins> = {
 export function MeMenu({ balance }: { balance: Balance }) {
   const { me, loading } = useMe();
   const logout = useLogout();
+  // 登录后回到当前页面
+  const pathname = usePathname();
+  const router = useRouter();
 
   if (loading) return <Skeleton className="size-[34px] rounded-full" />;
 
@@ -34,7 +39,12 @@ export function MeMenu({ balance }: { balance: Balance }) {
   if (items.length === 1 && items[0]?.href === "/login") {
     return (
       <Link
-        href="/login"
+        href={loginHref(pathname)}
+        // 带上查询串(如 /chat?session=…):点的那一刻再读,渲染时用 useSearchParams 得给外壳包一层 Suspense
+        onClick={(e) => {
+          e.preventDefault();
+          router.push(loginHref(pathname + window.location.search));
+        }}
         className="flex h-[34px] items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
       >
         <LogIn className="size-4" />

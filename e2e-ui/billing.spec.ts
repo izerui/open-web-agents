@@ -411,7 +411,7 @@ test.describe("积分与计费界面", () => {
 
       // 点账号:切到这个账号的余额与流水
       await row(0).getByRole("button", { name: email }).click();
-      await expect(page.locator("#billing-account")).toHaveValue(target.id);
+      await expect(page.locator("#billing-account")).toHaveAttribute("data-account-id", target.id);
       await expect(page.getByTestId("balance-available")).toBeVisible();
 
       expect(await snapshot()).toBe(before);

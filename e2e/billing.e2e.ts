@@ -130,6 +130,187 @@ describe.skipIf(!databaseUrl)("account credit ledger", () => {
     });
     expect(statement.body.paymentsConnected).toBe(false);
   });
+  it("扣回、免除欠款、积分账目:只有管理员能用;扣回要说明、不能扣成负数、重放不重复扣", async () => {
+    const otherId = (await other.get<{ user: { id: string } }>("/api/auth")).body.user.id;
+    const k = `debit-${Date.now()}`;
+    expect(
+      (
+        await admin.post(
+          "/api/billing/credits",
+          { accountId: otherId, credits: "10", reason: "E2E" },
+          { "Idempotency-Key": `${k}-fund` },
+        )
+      ).status,
+    ).toBe(201);
+    const body = { accountId: otherId, credits: "3", reason: "误发" };
+    expect((await other.post("/api/billing/debits", body, { "Idempotency-Key": k })).status).toBe(
+      403,
+    );
+    expect(
+      (
+        await admin.post(
+          "/api/billing/debits",
+          { ...body, reason: " " },
+          { "Idempotency-Key": `${k}-x` },
+        )
+      ).status,
+    ).toBe(400);
+    const first = await admin.post<{ balance: { availableMicroCredits: string } }>(
+      "/api/billing/debits",
+      body,
+      { "Idempotency-Key": k },
+    );
+    expect(first.status).toBe(201);
+    expect(first.body.balance.availableMicroCredits).toBe("7000000");
+    const again = await admin.post<{ replayed: boolean }>("/api/billing/debits", body, {
+      "Idempotency-Key": k,
+    });
+    expect(again.body.replayed).toBe(true);
+    const over = await admin.post<{ code: string }>(
+      "/api/billing/debits",
+      { ...body, credits: "8" },
+      { "Idempotency-Key": `${k}-over` },
+    );
+    expect(over.status).toBe(409);
+    expect(over.body.code).toBe("insufficient_balance");
+
+    const statement = await other.get<{
+      balance: { availableMicroCredits: string };
+      owedMicroCredits: string;
+      account: { id: string; email: string };
+      items: { kind: string; reason?: string }[];
+    }>("/api/billing");
+    expect(statement.body.balance.availableMicroCredits).toBe("7000000");
+    expect(statement.body.owedMicroCredits).toBe("0");
+    expect(statement.body.account.id).toBe(otherId);
+    expect(statement.body.account.email).toMatch(/@example\.test$/);
+    expect(statement.body.items.filter((e) => e.kind === "debit")).toHaveLength(1);
+
+    // 没有欠款:免除返回 409;普通账号不能免除
+    const none = await admin.post<{ code: string }>(
+      "/api/billing/debts/waive",
+      { accountId: otherId, reason: "测试" },
+      { "Idempotency-Key": `none-${Date.now()}` },
+    );
+    expect(none.status).toBe(409);
+    expect(none.body.code).toBe("no_debt");
+    expect(
+      (
+        await other.post(
+          "/api/billing/debts/waive",
+          { accountId: otherId, reason: "x" },
+          { "Idempotency-Key": `x-${Date.now()}` },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await admin.post(
+          "/api/billing/debts/waive",
+          { accountId: otherId, reason: "" },
+          { "Idempotency-Key": `y-${Date.now()}` },
+        )
+      ).status,
+    ).toBe(400);
+
+    // 积分账目:管理员看得到本月的流入与扣回;普通账号 403;月数越界 400
+    const overview = await admin.get<{
+      months: { label: string; inflow: { manual: string }; debited: string }[];
+      available: string;
+      owed: string;
+    }>("/api/admin/billing-ledger?months=3");
+    expect(overview.status).toBe(200);
+    expect(overview.body.months).toHaveLength(3);
+    expect(BigInt(overview.body.months[0]?.debited ?? "0")).toBeGreaterThanOrEqual(3_000_000n);
+    expect((await other.get("/api/admin/billing-ledger")).status).toBe(403);
+    expect((await admin.get("/api/admin/billing-ledger?months=0")).status).toBe(400);
+    expect((await admin.get("/api/admin/billing-ledger?months=25")).status).toBe(400);
+  });
+  it("免除欠款:要请求编号;同一编号重试不重复免、审计没写成时重试能补上;换了说明 409", async () => {
+    const otherId = (await other.get<{ user: { id: string } }>("/api/auth")).body.user.id;
+    const runId = `e2e-waive-${Date.now()}`;
+    const connection = await db();
+    try {
+      // 造一笔欠款:运行超出冻结、余额不够补扣留下的 5 积分
+      await connection.execute(
+        "INSERT INTO run_charges (run_id, account_id, mode, reserved_micro, reservation_ids, charged_micro, owed_micro, state, incomplete, final_wait_settled, created_at) VALUES (?, ?, 'live', 0, '[]', 0, 5000000, 'provisional', 1, 0, NOW(3))",
+        [runId, otherId],
+      );
+      const k = `waive-${Date.now()}`;
+      const body = { accountId: otherId, reason: "平台故障" };
+      expect((await admin.post("/api/billing/debts/waive", body)).status).toBe(400);
+      expect(
+        (await other.get<{ owedMicroCredits: string }>("/api/billing")).body.owedMicroCredits,
+      ).toBe("5000000");
+      const first = await admin.post<{
+        runs: number;
+        totalMicroCredits: string;
+        replayed: boolean;
+      }>("/api/billing/debts/waive", body, { "Idempotency-Key": k });
+      expect(first.status).toBe(201);
+      expect(first.body).toEqual({ runs: 1, totalMicroCredits: "5000000", replayed: false });
+      expect(
+        (await other.get<{ owedMicroCredits: string }>("/api/billing")).body.owedMicroCredits,
+      ).toBe("0");
+
+      const auditCount = async () => {
+        const [rows] = (await connection.execute(
+          "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'billing.debt_waive' AND resource_id = ?",
+          [otherId],
+        )) as unknown as [{ n: number }[]];
+        return Number(rows[0]?.n ?? 0);
+      };
+      expect(await auditCount()).toBe(1);
+      // 模拟上次审计没写成:删掉它,同一编号重试 → 不重复免,审计补上且只有一条
+      await connection.execute(
+        "DELETE FROM audit_logs WHERE action = 'billing.debt_waive' AND resource_id = ?",
+        [otherId],
+      );
+      const again = await admin.post<{
+        runs: number;
+        totalMicroCredits: string;
+        replayed: boolean;
+      }>("/api/billing/debts/waive", body, { "Idempotency-Key": k });
+      expect(again.status).toBe(200);
+      expect(again.body).toEqual({ runs: 1, totalMicroCredits: "5000000", replayed: true });
+      expect(await auditCount()).toBe(1);
+      await admin.post("/api/billing/debts/waive", body, { "Idempotency-Key": k });
+      expect(await auditCount()).toBe(1);
+      const ledger = await other.get<{ items: { kind: string }[] }>("/api/billing");
+      expect(ledger.body.items.filter((e) => e.kind === "waive")).toHaveLength(1);
+
+      const conflict = await admin.post<{ code: string }>(
+        "/api/billing/debts/waive",
+        { ...body, reason: "换个说法" },
+        { "Idempotency-Key": k },
+      );
+      expect(conflict.status).toBe(409);
+      expect(conflict.body.code).toBe("idempotency_conflict");
+    } finally {
+      await connection.end();
+    }
+  });
+  it("账号查找:按邮箱模糊找(老账号也能找到);% _ 按字面匹配;只有管理员能用", async () => {
+    type Found = { accounts: { id: string; email: string }[] };
+    const me = (await customer.get<{ user: { id: string; email: string } }>("/api/auth")).body.user;
+    const part = me.email.split("@")[0]?.slice(-12) ?? me.email;
+    const hit = await admin.get<Found>(`/api/admin/accounts/lookup?q=${encodeURIComponent(part)}`);
+    expect(hit.status).toBe(200);
+    expect(hit.body.accounts.map((a) => a.id)).toContain(me.id);
+    expect(
+      (
+        await admin.get<Found>(
+          `/api/admin/accounts/lookup?q=${encodeURIComponent(part.toUpperCase())}`,
+        )
+      ).body.accounts.map((a) => a.id),
+    ).toContain(me.id);
+    // 通配符不当通配符用:% 不会匹配出所有账号
+    expect((await admin.get<Found>("/api/admin/accounts/lookup?q=%25")).body.accounts).toEqual([]);
+    const newest = await admin.get<Found>("/api/admin/accounts/lookup");
+    expect(newest.body.accounts.length).toBeGreaterThan(0);
+    expect(newest.body.accounts.length).toBeLessThanOrEqual(20);
+    expect((await customer.get("/api/admin/accounts/lookup?q=a")).status).toBe(403);
+  });
   it("ledger cursors are scoped to the account and pagination does not repeat entries", async () => {
     expect(
       (

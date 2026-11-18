@@ -293,7 +293,8 @@ export class RunCharging {
    */
   async settle(
     runId: string,
-    opts: { final?: boolean } = {},
+    /** recompute:不论花费指纹变没变都重算一次(免除欠款之后据此定状态) */
+    opts: { final?: boolean; recompute?: boolean } = {},
   ): Promise<"settled" | "provisional" | "pending" | "none"> {
     const result = await this.deps.transaction(async (store) => {
       const c = await store.get(runId, true);
@@ -317,7 +318,8 @@ export class RunCharging {
         digest === c.settledCostDigest &&
         !owing &&
         !waitedOut &&
-        !(opts.final && !run.cost)
+        !(opts.final && !run.cost) &&
+        !opts.recompute
       ) {
         return "none" as const;
       }
@@ -358,6 +360,8 @@ export class RunCharging {
       // 倒推出来的"实扣"与钱包不一致,下一次补扣又以错误的基准算差额,就会多扣用户的钱
       let paid = 0n;
       let refunded = BigInt(c.refundedMicro ?? "0");
+      // 管理员免除过的欠额:补扣时不再收这部分;多扣照常按实际费用退
+      const waived = BigInt(c.waivedMicro ?? "0");
       // 补扣:余额有多少先扣多少,扣不到的才记为欠额(充值后再补)。
       // 曾经是全扣或不扣:要补 150、余额 100 时一分不扣,150 全记成欠款
       const charge = async (id: string, amount: bigint) => {
@@ -388,7 +392,7 @@ export class RunCharging {
         // 编号用累计扣款总额(净扣 + 已退还,只增不减):同一运行可能补好几次,
         // 净扣可能退回到以前的数值,用它做编号会撞上旧编号,被钱包当成重复请求而漏扣
         paid = BigInt(c.chargedMicro ?? "0");
-        await charge(`run:${runId}:late:${paid + refunded}`, estimated - paid);
+        await charge(`run:${runId}:late:${paid + refunded}`, estimated - paid - waived);
       }
       // 多扣:净扣超过修正后的应扣 —— 自动退回可用余额,与结算同一事务。
       // 【只在修正后的费用能完整计价时退】缺计量、取不到锁定价目、认不出模型时,应扣只是
@@ -401,7 +405,7 @@ export class RunCharging {
         refunded += back;
       }
       // 欠额 = 应扣但没扣成的(余额不足):保持可重试,充值后由清扫补扣
-      const owed = estimated > paid ? estimated - paid : 0n;
+      const owed = estimated > paid + waived ? estimated - paid - waived : 0n;
       // 净扣仍多于应扣(费用还不能完整计价,未退)同样留在暂记
       const state =
         pending || owed > 0n || paid > estimated ? ("provisional" as const) : ("settled" as const);
@@ -430,6 +434,49 @@ export class RunCharging {
     const owing = await this.deps.transaction((store) => store.owingRuns(accountId));
     for (const { runId } of owing) await this.settle(runId);
     return (await this.deps.transaction((store) => store.owingRuns(accountId))).length;
+  }
+
+  /**
+   * 免除欠款(管理员):把这个账户还欠着的运行逐笔免掉 —— 欠额记为已免除、不再补扣,
+   * 每笔在流水里留一条「免除欠款」(余额不变)。返回免除的笔数与合计。
+   *
+   * 【每笔一个短事务,先锁运行再锁账户】与结算同序;反过来(先锁账户再逐笔锁运行)会和
+   * 同时进行的结算、充值后补扣互相等待,被数据库判死锁。
+   * 【免除不等于结案】免除后按「应扣 − 实扣 − 已免除」重算一次:用量还不完整的照旧待核对,
+   * 之后补到的最终费用若更低,多扣的照常退还;更高则只补超出已免除的部分。
+   */
+  async waiveDebts(
+    accountId: string,
+    /** tag:这次免除操作的标记(见 wallet.ts 的 waiverTag),写进每笔流水的引用,重试时据此找回 */
+    by: { actorId: string; reason: string; tag: string },
+  ): Promise<{ runs: number; totalMicro: bigint }> {
+    const owing = await this.deps.transaction((store) => store.owingRuns(accountId));
+    let runs = 0;
+    let totalMicro = 0n;
+    for (const { runId } of owing) {
+      const waived = await this.deps.transaction(async (store) => {
+        const c = await store.get(runId, true);
+        const owed = BigInt(c?.owedMicro ?? "0");
+        if (!c || c.accountId !== accountId || owed <= 0n) return 0n;
+        const before = BigInt(c.waivedMicro ?? "0");
+        await store.recordWaiver({
+          accountId,
+          // 同一运行可能先后免除多次(免除后又补出欠额):编号带上之前免除的累计
+          reference: `waive:${by.tag}:${runId}:${before}`,
+          amount: owed,
+          actorId: by.actorId,
+          reason: by.reason,
+        });
+        await store.update(runId, { owedMicro: null, waivedMicro: (before + owed).toString() });
+        return owed;
+      });
+      if (waived <= 0n) continue;
+      runs++;
+      totalMicro += waived;
+      // 定状态:只差欠款的转已结清;用量还不完整的保持待核对
+      await this.settle(runId, { recompute: true });
+    }
+    return { runs, totalMicro };
   }
 
   /** 清扫:运行已结束但计费还开着的(取消、回收孤儿等不经 worker 的路径,或结算时出错)逐个补结算 */

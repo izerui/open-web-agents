@@ -15,6 +15,28 @@ export function listingRequestsOf(
   });
 }
 
+/**
+ * 在锁住智能体行的事务里操作上架申请与上架状态(审核通过、撤回、自己下架互斥,见 container.listingTx)。
+ * 里面的读写都走事务内的仓储;版本读取(只读)照常用容器里的。
+ */
+export function lockedListing<T>(
+  container: ReturnType<typeof getContainer>,
+  agentId: string,
+  fn: (s: { requests: ListingRequests; market: AgentMarket }) => Promise<T>,
+): Promise<T> {
+  return container.listingTx(agentId, ({ agents, listingRequests }) => {
+    const market = new AgentMarket(agents, container.releases, container.marketStats);
+    return fn({
+      market,
+      requests: new ListingRequests({
+        repo: listingRequests,
+        releases: container.releases,
+        market,
+      }),
+    });
+  });
+}
+
 export async function marketContext(req: Request) {
   const container = getContainer();
   const principal = await container.auth.resolveWeb(req);

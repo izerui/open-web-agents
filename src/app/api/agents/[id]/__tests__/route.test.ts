@@ -4,11 +4,15 @@
 import { describe, expect, it, vi } from "vitest";
 
 const softDelete = vi.fn(async () => true);
+const closePending = vi.fn(async () => null);
 let opened: unknown;
 
 vi.mock("@/app/api/agents/_lib/agent-access", () => ({ openAgent: async () => opened }));
 vi.mock("@/lib/container", () => ({
   getContainer: () => ({ agents: { softDelete }, audit: { record: async () => {} } }),
+}));
+vi.mock("@/app/api/market/_lib/context", () => ({
+  listingRequestsOf: () => ({ closePending }),
 }));
 
 const del = async (id: string) => {
@@ -32,6 +36,8 @@ describe("DELETE /api/agents/{id}", () => {
     opened = as("u1");
     expect((await del("a1")).status).toBe(200);
     expect(softDelete).toHaveBeenCalledTimes(1);
+    // 待审核的上架申请一并关掉
+    expect(closePending).toHaveBeenCalledWith("a1", "u1", "智能体已删除");
   });
 
   it("有 write 权限的协作者不能删", async () => {

@@ -1,7 +1,8 @@
 // 积分流水「说明」列:按流水类型和引用拼一句可读的话(运行带智能体名与来源、订单带套餐名),
 // 不把 run:…:0、package-order:… 这样的内部引用直接给人看。
 // 引用格式见 run-charging.ts(run:<id>:<n> / :over / :late:<n> / :refund:<n>)、
-// mysql-package-repo.ts(package-order:<id>)、batch-credit.ts(batch:<key>);人工发放的引用是幂等键。
+// mysql-package-repo.ts(package-order:<id>)、batch-credit.ts(batch:<key>)、免除欠款(waive:<操作标记>:<runId>:<n>);
+// 人工发放、扣回的引用是幂等键。
 
 import {
   CHARGE_SOURCE_LABEL,
@@ -16,6 +17,7 @@ export type LedgerRef =
   | { type: "run"; runId: string; part: "over" | "late" | "refund" }
   | { type: "order"; orderId: string }
   | { type: "batch" }
+  | { type: "waive"; runId: string }
   | { type: "other" };
 
 /** 流水接口随列表带回的关联信息(只含本页用到的运行与订单) */
@@ -36,6 +38,9 @@ export function parseLedgerRef(reference: string): LedgerRef {
   const order = /^package-order:(.+)$/.exec(reference);
   if (order) return { type: "order", orderId: order[1] as string };
   if (reference.startsWith("batch:")) return { type: "batch" };
+  // waive:<操作标记>:<运行>:<此前已免除>
+  const waive = /^waive:[0-9a-f]{16}:([^:]+):\d+$/.exec(reference);
+  if (waive) return { type: "waive", runId: waive[1] as string };
   return { type: "other" };
 }
 
@@ -48,7 +53,7 @@ export function ledgerRefIds(items: Pick<LedgerEntry, "reference">[]): {
   const orderIds = new Set<string>();
   for (const item of items) {
     const ref = parseLedgerRef(item.reference);
-    if (ref.type === "run") runIds.add(ref.runId);
+    if (ref.type === "run" || ref.type === "waive") runIds.add(ref.runId);
     else if (ref.type === "order") orderIds.add(ref.orderId);
   }
   return { runIds: [...runIds], orderIds: [...orderIds] };
@@ -90,8 +95,14 @@ export function ledgerNote(
     }
     case "batch":
       return reason ? `批量发放：${reason}` : "批量发放";
+    case "waive": {
+      const name = refs?.runs[ref.runId]?.agentName;
+      const head = `免除运行 ${ref.runId.slice(0, 8)}${name ? `（${name}）` : ""}的欠款`;
+      return reason ? `${head}：${reason}` : head;
+    }
     default:
       if (entry.kind === "credit") return reason ? `人工发放：${reason}` : "人工发放";
+      if (entry.kind === "debit") return reason ? `扣回：${reason}` : "扣回";
       return reason || "其他";
   }
 }

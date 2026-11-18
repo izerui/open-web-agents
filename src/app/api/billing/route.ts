@@ -24,10 +24,11 @@ export async function GET(req: Request) {
       return Response.json({ error: "limit 须为 1~100 的整数" }, { status: 400 });
     }
     const since = monthStartUtc(Date.now());
-    const [balance, ledger, used] = await Promise.all([
+    const [balance, ledger, used, owed] = await Promise.all([
       billing.balance(account.id),
       billing.ledger(account.id, { limit, cursor: query.get("cursor") ?? undefined }),
       runCharges.monthUsageByAccount(since, account.id),
+      runCharges.owedOf(account.id),
     ]);
     // 流水「说明」要写成可读的句子:带回本页用到的运行(智能体名、来源)与订单(套餐名)
     const ids = ledgerRefIds(ledger.items);
@@ -49,6 +50,10 @@ export async function GET(req: Request) {
         ...ledger,
         refs,
         paymentsConnected: false,
+        // 账号是谁:管理员带 ?account= 直接打开的账号可能不在账号下拉列表里(列表只取最新的 500 个)
+        account: { id: account.id, email: account.email, disabled: account.disabled === true },
+        // 还欠着的(余额不够时运行补扣不成的部分);有欠款时不能发起新运行
+        owedMicroCredits: owed.toString(),
         month: {
           since,
           usedMicroCredits: (used.get(account.id) ?? 0n).toString(),

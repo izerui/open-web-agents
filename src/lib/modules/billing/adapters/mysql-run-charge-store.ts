@@ -27,6 +27,7 @@ function chargeOf(r: Row): RunCharge {
     chargedMicro: r.chargedMicro,
     owedMicro: r.owedMicro,
     refundedMicro: r.refundedMicro ?? null,
+    waivedMicro: r.waivedMicro ?? null,
     state: r.state as RunCharge["state"],
     wouldReject: (r.wouldReject as HoldRejection | null) ?? null,
     incomplete: r.incomplete === 1,
@@ -43,13 +44,20 @@ export const SWEEP_GRACE_MS = 2 * 60_000;
 
 /**
  * 月度占用(受理时的额度检查与各处展示共用这一个口径):
- * 冻结中的按冻结额;结算过的按"实扣 + 已确认欠额" —— 欠额是已经确认花掉、只是还没扣到的,
+ * 冻结中的按冻结额;结算过的按"实扣 + 已确认欠额 + 已免除" —— 欠额是已经确认花掉、只是还没扣到的,
  * 不算进去的话,已知超限的账号与 Key 还能继续发起;充值补扣只是欠额转成实扣,合计不变。
+ * 免除只是不收这笔钱,用量照样发生过,不能因此放宽月度上限;但只算仍未被实扣覆盖的那部分
+ * (免除后最终费用往下修正时,免除额可能大于实际差额)。
  */
 export function monthUsedSql() {
   return sql<
     string | null
-  >`SUM(CASE WHEN ${runCharges.state} = 'open' THEN ${runCharges.reservedMicro} ELSE COALESCE(${runCharges.chargedMicro}, 0) + COALESCE(${runCharges.owedMicro}, 0) END)`;
+  >`SUM(CASE WHEN ${runCharges.state} = 'open' THEN ${runCharges.reservedMicro} ELSE COALESCE(${runCharges.chargedMicro}, 0) + COALESCE(${runCharges.owedMicro}, 0) + ${waivedCountedSql()} END)`;
+}
+
+/** 一次运行计入用量的已免除额:只算仍未被实扣、欠额覆盖的部分(单行表达式,汇总时外面再 SUM) */
+export function waivedCountedSql() {
+  return sql`LEAST(COALESCE(${runCharges.waivedMicro}, 0), GREATEST(COALESCE(${runCharges.estimatedMicro}, 0) - COALESCE(${runCharges.chargedMicro}, 0) - COALESCE(${runCharges.owedMicro}, 0), 0))`;
 }
 
 /**
@@ -160,6 +168,7 @@ export class MysqlRunChargeStore implements RunChargeStore {
       chargedMicro: c.chargedMicro,
       owedMicro: c.owedMicro,
       refundedMicro: c.refundedMicro,
+      waivedMicro: c.waivedMicro ?? null,
       state: c.state,
       wouldReject: c.wouldReject,
       incomplete: c.incomplete ? 1 : 0,
@@ -190,6 +199,7 @@ export class MysqlRunChargeStore implements RunChargeStore {
     if (patch.chargedMicro !== undefined) set.chargedMicro = patch.chargedMicro;
     if (patch.owedMicro !== undefined) set.owedMicro = patch.owedMicro;
     if (patch.refundedMicro !== undefined) set.refundedMicro = patch.refundedMicro;
+    if (patch.waivedMicro !== undefined) set.waivedMicro = patch.waivedMicro;
     if (patch.state !== undefined) set.state = patch.state;
     if (patch.wouldReject !== undefined) set.wouldReject = patch.wouldReject;
     if (patch.incomplete !== undefined) set.incomplete = patch.incomplete ? 1 : 0;
@@ -280,6 +290,16 @@ export class MysqlRunChargeStore implements RunChargeStore {
       )
       .limit(limit);
     return rows.map((r) => r.id);
+  }
+
+  async recordWaiver(input: {
+    accountId: string;
+    reference: string;
+    amount: bigint;
+    actorId: string;
+    reason: string;
+  }): Promise<void> {
+    await this.wallet.recordWaiver({ ...input, amountMicroCredits: input.amount.toString() });
   }
 
   async owingRuns(accountId: string): Promise<{ runId: string; owedMicro: bigint }[]> {

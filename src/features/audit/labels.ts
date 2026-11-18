@@ -49,6 +49,8 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   "model.alias_update": "更新模型别名映射",
   "agent.clone": "克隆智能体",
   "billing.credit": "人工发放积分",
+  "billing.debit": "扣回积分",
+  "billing.debt_waive": "免除欠款",
   "billing.mode_update": "切换计费模式",
   "billing.package_update": "更新积分套餐",
   "billing.order_create": "创建套餐订单",
@@ -58,6 +60,8 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   "market.listing_request": "申请上架市场",
   "market.listing_approve": "通过上架申请",
   "market.listing_reject": "驳回上架申请",
+  "market.listing_withdraw": "撤回上架申请",
+  "market.unlist_self": "自己从市场下架",
 };
 
 /** 操作类型筛选的分组:按动作前缀归到资源;顺序即下拉里的顺序 */
@@ -166,6 +170,14 @@ export function describeAudit(e: AuditItem): string {
       return typeof d.amountMicroCredits === "string" && /^\d+$/.test(d.amountMicroCredits)
         ? `${creditsAmount(d.amountMicroCredits)} 积分${d.via === "batch" ? "（批量发放）" : ""}`
         : "";
+    case "billing.debit":
+      return typeof d.amountMicroCredits === "string" && /^\d+$/.test(d.amountMicroCredits)
+        ? `${creditsAmount(d.amountMicroCredits)} 积分${d.reason ? `：${s(d.reason)}` : ""}`
+        : "";
+    case "billing.debt_waive":
+      return typeof d.amountMicroCredits === "string" && /^\d+$/.test(d.amountMicroCredits)
+        ? `${s(d.runs)} 笔运行共 ${creditsAmount(d.amountMicroCredits)} 积分${d.reason ? `：${s(d.reason)}` : ""}`
+        : "";
     case "billing.mode_update":
       return `${modeText(d.from)} → ${modeText(d.to)}`;
     case "approval.decide":
@@ -215,6 +227,10 @@ export function describeAudit(e: AuditItem): string {
       return `「${s(d.name)}」上架到「${s(d.categoryName) || s(d.category)}」`;
     case "market.listing_reject":
       return `「${s(d.name)}」：${s(d.reason)}`;
+    case "market.listing_withdraw":
+      return `「${s(d.name)}」v${s(d.version)}`;
+    case "market.unlist_self":
+      return `「${s(d.name)}」${d.version ? `（市场上是 v${s(d.version)}）` : ""}`;
     case "agent.clone":
       return `克隆自「${s(d.sourceAgentId)}」v${s(d.sourceVersion)}`;
     default:

@@ -51,6 +51,8 @@ import {
   fetchListingRequest,
   listingView,
   submitListingRequest,
+  unlistFromMarket,
+  withdrawListingRequest,
 } from "./listing-request";
 import { Banner, CodeBlock, Seg, StageTitle, SubHead, Tag, TextButton } from "./ui";
 import type { VersionMeta } from "./use-build-data";
@@ -484,6 +486,10 @@ export function PublishStage({
           publishedVersion={publishedVersion}
           listed={listed}
           marketVersion={marketVersion}
+          onListingChanged={() => {
+            notifyAgentCatalogChanged();
+            onChanged();
+          }}
           onDelete={del.ask}
           deletable={!BUILT_IN.includes(agentId)}
         />
@@ -540,6 +546,7 @@ function SharePanel({
   publishedVersion,
   listed,
   marketVersion,
+  onListingChanged,
   onDelete,
   deletable,
 }: {
@@ -547,6 +554,8 @@ function SharePanel({
   publishedVersion: number | null;
   listed: boolean;
   marketVersion?: number | null;
+  /** 自己下架后:刷新上架状态 */
+  onListingChanged: () => void;
   onDelete: () => void;
   deletable: boolean;
 }) {
@@ -604,6 +613,47 @@ function SharePanel({
     } finally {
       setBusy(false);
     }
+  }
+
+  function withdraw() {
+    confirm.ask({
+      title: "撤回这条申请？",
+      description: "管理员那边不再显示它。改好后可以重新提交。",
+      confirmLabel: "撤回申请",
+      onConfirm: async () => {
+        const r = await withdrawListingRequest(agentId).catch((e) => ({
+          ok: false as const,
+          message: errorText(e),
+        }));
+        if (r.ok) {
+          toast.success("已撤回申请");
+          setListing({ kind: "ok", request: r.request });
+        } else {
+          toast.error(r.message);
+          void fetchListingRequest(agentId).then(setListing);
+        }
+      },
+    });
+  }
+
+  function unlist() {
+    confirm.ask({
+      title: "从市场下架？",
+      description:
+        "市场里不再显示它，分享给别人的也随之失效，别人不能再用它发起新对话。待审核的更新申请会一并撤回。重新上架要再提交申请、经管理员审核。",
+      confirmLabel: "下架",
+      destructive: true,
+      onConfirm: async () => {
+        const r = await unlistFromMarket(agentId).catch((e) => ({
+          ok: false as const,
+          message: errorText(e),
+        }));
+        if (r.ok) toast.success("已从市场下架");
+        else toast.error(r.message);
+        void fetchListingRequest(agentId).then(setListing);
+        onListingChanged();
+      },
+    });
   }
 
   function revoke(g: Grant, what: string) {
@@ -710,6 +760,22 @@ function SharePanel({
           >
             {lv.button}
           </Button>
+          {lv.canWithdraw && (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={withdraw}>
+              撤回申请
+            </Button>
+          )}
+          {lv.canUnlist && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              disabled={busy}
+              onClick={unlist}
+            >
+              从市场下架
+            </Button>
+          )}
         </div>
       </div>
 

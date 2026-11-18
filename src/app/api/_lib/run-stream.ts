@@ -7,6 +7,7 @@ import type { BusPort } from "@/lib/modules/events/ports";
 import { topicOf } from "@/lib/modules/run/application/orchestrator";
 import { type TerminalSource, watchTerminal } from "@/lib/modules/run/application/terminal-watch";
 import type { AgentEvent } from "@/lib/shared";
+import { startHeartbeat } from "./sse-heartbeat";
 
 export interface StreamRunOptions {
   bus: BusPort;
@@ -21,6 +22,8 @@ export interface StreamRunOptions {
 export function streamRun(req: Request, opts: StreamRunOptions): Response {
   const { bus, results, sessionId, runId, enqueue } = opts;
   const encoder = new TextEncoder();
+  /** 收流并退订;客户端取消读取时也走它(见下面的 cancel) */
+  let cleanup = () => {};
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -28,18 +31,27 @@ export function streamRun(req: Request, opts: StreamRunOptions): Response {
       let stopWatch = () => {};
       let unsubscribe = () => {};
 
-      const send = (e: AgentEvent, eventId?: string) => {
-        if (closed) return;
-        const idLine = eventId ? `id: ${eventId}\n` : "";
+      const write = (chunk: string) => {
+        if (closed) return false;
         try {
-          controller.enqueue(encoder.encode(`${idLine}data: ${JSON.stringify(e)}\n\n`));
+          controller.enqueue(encoder.encode(chunk));
+          return true;
         } catch {
-          closed = true;
+          // 客户端已断开:立刻退订、停掉兜底轮询与心跳。只置标志的话,之后的 abort 走到 finish
+          // 会因为"已关闭"直接返回,总线订阅(一条独立的 Redis 连接)就一直留着
+          finish();
+          return false;
         }
       };
+      const send = (e: AgentEvent, eventId?: string) => {
+        const idLine = eventId ? `id: ${eventId}\n` : "";
+        write(`${idLine}data: ${JSON.stringify(e)}\n\n`);
+      };
+      const stopHeartbeat = startHeartbeat(write);
       const finish = () => {
         if (closed) return;
         closed = true;
+        stopHeartbeat();
         unsubscribe();
         stopWatch();
         try {
@@ -48,6 +60,7 @@ export function streamRun(req: Request, opts: StreamRunOptions): Response {
           // 客户端已断开
         }
       };
+      cleanup = finish;
 
       unsubscribe = bus.subscribe(
         topicOf(sessionId, runId),
@@ -87,6 +100,9 @@ export function streamRun(req: Request, opts: StreamRunOptions): Response {
         });
         finish();
       }
+    },
+    cancel() {
+      cleanup();
     },
   });
 

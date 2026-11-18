@@ -680,6 +680,175 @@ describe("欠款补扣", () => {
   });
 });
 
+describe("免除欠款(管理员)", () => {
+  it("欠着的运行结案:欠额记为已免除、不再补扣,流水留痕,余额不变;之后能发起运行", async () => {
+    const { world, charging, admit, finish } = setup(30n * C);
+    world.credit("u1", 30n * C);
+    await admit("r1");
+    finish("r1");
+    await charging.settle("r1", { final: true });
+    expect(world.charge("r1")).toMatchObject({ owedMicro: "27750000" });
+    await expect(admit("r2")).rejects.toMatchObject({ code: "outstanding_debt" });
+
+    const done = await charging.waiveDebts("u1", {
+      actorId: "admin",
+      reason: "故障",
+      tag: "00000000000000aa",
+    });
+    expect(done).toEqual({ runs: 1, totalMicro: 27_750_000n });
+    expect(world.charge("r1")).toMatchObject({
+      state: "settled",
+      incomplete: false,
+      chargedMicro: "30000000",
+      owedMicro: null,
+      waivedMicro: "27750000",
+    });
+    expect(world.waivers("u1")).toEqual([
+      {
+        reference: "waive:00000000000000aa:r1:0",
+        accountId: "u1",
+        amount: 27_750_000n,
+        actorId: "admin",
+        reason: "故障",
+      },
+    ]);
+    expect(world.balance("u1")).toEqual({ available: 0n, reserved: 0n });
+    // 免除只是不收钱:本月用量照样算这 57.75,月度上限不因此放宽
+    const w = monthWindowUtc(Date.now());
+    expect(
+      await world.transaction((s) =>
+        s.monthUsage({ accountId: "u1", since: w.since, until: w.until }),
+      ),
+    ).toBe(57_750_000n);
+
+    // 再充值也不会去补扣已免除的
+    world.credit("u1", 100n * C);
+    expect(await charging.collectDebts("u1")).toBe(0);
+    expect(await charging.sweep()).toBe(0);
+    expect(world.balance("u1").available).toBe(100n * C);
+    await expect(admit("r2")).resolves.toBeTruthy();
+    // 没有欠款:什么也不做
+    expect(
+      await charging.waiveDebts("u1", { actorId: "admin", reason: "x", tag: "00000000000000bb" }),
+    ).toEqual({
+      runs: 0,
+      totalMicro: 0n,
+    });
+  });
+
+  it("待核对(按快照暂记)的运行免除欠款后仍待核对;最终费用更低时多扣的照常退还,已免除的不再补扣", async () => {
+    const { world, charging, admit } = setup(30n * C);
+    world.credit("u1", 40n * C);
+    await admit("r1");
+    const usage = (input: number) => ({
+      input,
+      output: 1000,
+      metering: {
+        source: "sdk_model_usage",
+        complete: true,
+        models: [
+          {
+            modelId: "up-main",
+            inputTokens: input,
+            outputTokens: 1000,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+          },
+        ],
+      },
+    });
+    // worker 挂了:只有运行中的快照(57.75),期限内暂记。冻结扣 30,补扣 10,欠 17.75
+    world.setRun("r1", {
+      status: "failed",
+      pricing,
+      startedAt: 1,
+      endedAt: Date.now(),
+      cost: null,
+      usageSnapshot: usage(20000),
+    });
+    await charging.settle("r1");
+    expect(world.charge("r1")).toMatchObject({
+      state: "provisional",
+      chargedMicro: "40000000",
+      owedMicro: "17750000",
+    });
+    await charging.waiveDebts("u1", { actorId: "admin", reason: "故障", tag: "00000000000000aa" });
+    // 用量还不完整:免除后仍待核对,不就此结案
+    expect(world.charge("r1")).toMatchObject({
+      state: "provisional",
+      owedMicro: null,
+      waivedMicro: "17750000",
+    });
+
+    // 最终费用到了:5 千输入 + 1 千输出 = 11.55 + 11.55 = 23.1,已扣 40 → 退 16.9
+    world.setRun("r1", {
+      status: "failed",
+      pricing,
+      startedAt: 1,
+      endedAt: Date.now(),
+      cost: usage(5000),
+    });
+    world.credit("u1", 100n * C);
+    await charging.settle("r1", { final: true });
+    expect(world.charge("r1")).toMatchObject({
+      state: "settled",
+      chargedMicro: "23100000",
+      owedMicro: null,
+    });
+    expect(world.balance("u1").available).toBe(100n * C + 16_900_000n);
+  });
+
+  it("免除后最终费用反而更高:只补超出已免除的部分", async () => {
+    const { world, charging, admit } = setup(30n * C);
+    world.credit("u1", 40n * C);
+    await admit("r1");
+    const usage = (input: number) => ({
+      input,
+      output: 1000,
+      metering: {
+        source: "sdk_model_usage",
+        complete: true,
+        models: [
+          {
+            modelId: "up-main",
+            inputTokens: input,
+            outputTokens: 1000,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+          },
+        ],
+      },
+    });
+    world.setRun("r1", {
+      status: "failed",
+      pricing,
+      startedAt: 1,
+      endedAt: Date.now(),
+      cost: null,
+      usageSnapshot: usage(20000),
+    });
+    await charging.settle("r1"); // 应扣 57.75,扣 40,欠 17.75
+    await charging.waiveDebts("u1", { actorId: "admin", reason: "故障", tag: "00000000000000aa" });
+    // 最终 3 万输入 = 69.3 + 11.55 = 80.85:超出 57.75 的 23.1 才补扣
+    world.setRun("r1", {
+      status: "failed",
+      pricing,
+      startedAt: 1,
+      endedAt: Date.now(),
+      cost: usage(30000),
+    });
+    world.credit("u1", 100n * C);
+    await charging.settle("r1", { final: true });
+    expect(world.charge("r1")).toMatchObject({
+      state: "settled",
+      chargedMicro: "63100000",
+      owedMicro: null,
+      waivedMicro: "17750000",
+    });
+    expect(world.balance("u1").available).toBe(100n * C - 23_100_000n);
+  });
+});
+
 describe("月度上限计入已确认的欠额", () => {
   const window = monthWindowUtc(Date.now());
   for (const scope of ["account", "key"] as const) {

@@ -946,6 +946,76 @@ if (!url) {
       });
     }
 
+    it("免除欠款与扣回:运行结案、流水留痕、余额不变;积分账目汇总按月计入(核对本月增量)", async () => {
+      const { enqueue, charging } = setup(30n * C);
+      const query = new MysqlRunChargeQuery(db);
+      const before = await query.ledgerOverview(Date.now(), 1);
+      const acct = await fund(50n);
+      const runId = await enqueue(acct);
+      await finish(runId);
+      await charging.settle(runId, { final: true });
+      expect(await charge(runId)).toMatchObject({ owedMicro: "7750000" });
+      expect(await query.owedOf(acct)).toBe(7_750_000n);
+      const mid = await query.ledgerOverview(Date.now(), 1);
+      expect(BigInt(mid.owed) - BigInt(before.owed)).toBe(7_750_000n);
+
+      const done = await charging.waiveDebts(acct, {
+        actorId: "admin",
+        reason: "故障",
+        tag: "00000000000000aa",
+      });
+      expect(done).toEqual({ runs: 1, totalMicro: 7_750_000n });
+      expect(await charge(runId)).toMatchObject({
+        owedMicro: null,
+        waivedMicro: "7750000",
+        state: "settled",
+        incomplete: 0,
+      });
+      expect(await query.owedOf(acct)).toBe(0n);
+      const items = (await wallet.ledger(acct)).items;
+      expect(items.find((e) => e.kind === "waive")).toMatchObject({
+        reference: `waive:00000000000000aa:${runId}:0`,
+        amountMicroCredits: "7750000",
+        reason: "故障",
+      });
+      expect(await wallet.balance(acct)).toMatchObject({ availableMicroCredits: "0" });
+
+      // 充值后不会再补扣已免除的;扣回从可用余额减
+      await wallet.credit({
+        accountId: acct,
+        amountMicroCredits: (10n * C).toString(),
+        idempotencyKey: randomUUID(),
+        actorId: "test",
+        reason: "充值",
+      });
+      expect(await charging.collectDebts(acct)).toBe(0);
+      await wallet.debit({
+        accountId: acct,
+        amountMicroCredits: (4n * C).toString(),
+        idempotencyKey: randomUUID(),
+        actorId: "admin",
+        reason: "误发",
+      });
+      expect(await wallet.balance(acct)).toMatchObject({
+        availableMicroCredits: (6n * C).toString(),
+      });
+
+      const after = await query.ledgerOverview(Date.now(), 1);
+      const m0 = before.months[0];
+      const m1 = after.months[0];
+      if (!m0 || !m1) throw new Error("missing month");
+      const d = (a: string, b: string) => BigInt(a) - BigInt(b);
+      // 本月:人工发放 50 + 10;消耗 50(冻结 30 + 补扣 20);扣回 4;免除 7.75
+      expect(d(m1.inflow.manual, m0.inflow.manual)).toBe(60n * C);
+      expect(d(m1.consumed, m0.consumed)).toBe(50n * C);
+      expect(d(m1.debited, m0.debited)).toBe(4n * C);
+      expect(d(m1.waived, m0.waived)).toBe(7_750_000n);
+      expect(d(after.owed, before.owed)).toBe(0n);
+      expect(d(after.available, before.available)).toBe(6n * C);
+      expect(after.months).toHaveLength(1);
+      expect((await query.ledgerOverview(Date.now(), 12)).months).toHaveLength(12);
+    });
+
     it("同一幂等键并发两次、余额只够冻结一次:后到的拿到原任务(重复键),而不是 402", async () => {
       const { charging } = setup(50n * C);
       const acct = await fund(60n); // 冻 50 后只剩 10,低于 20 的门槛

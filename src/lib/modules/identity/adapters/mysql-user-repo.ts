@@ -127,6 +127,19 @@ export class MysqlUserRepo implements UserRepo {
     return rows.map(toUser);
   }
 
+  async search(q: string, limit = 20): Promise<User[]> {
+    const term = q.trim().toLowerCase();
+    // LIKE 的通配符按字面匹配:用户输入的 % _ \ 转义掉
+    const pattern = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const rows = await this.db
+      .select(COLUMNS)
+      .from(users)
+      .where(term ? sql`LOWER(${users.email}) LIKE ${pattern}` : undefined)
+      .orderBy(desc(users.createdAt))
+      .limit(limit);
+    return rows.map(toUser);
+  }
+
   async adminUpdate(
     id: string,
     v: { role?: "admin" | "user"; disabled?: boolean; monthlyLimitMicroCredits?: string | null },
