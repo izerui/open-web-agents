@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { inflowSourceOf, monthLabel, monthStartsUtc } from "../ledger-overview";
+import { billingMonthStarts, inflowSourceOf, monthLabel } from "../ledger-overview";
 import { isReservedReference } from "../wallet";
 
 describe("积分账目的月份与来源", () => {
-  it("最近 n 个 UTC 自然月的起点,旧的在前,跨年", () => {
-    const now = Date.UTC(2026, 1, 15, 3); // 2026-02-15
-    const s = monthStartsUtc(now, 3);
+  it("最近 n 个自然月(北京时间)的起点,旧的在前,跨年", () => {
+    const now = Date.UTC(2026, 1, 15, 3); // 北京时间 2026-02-15
+    const s = billingMonthStarts(now, 3);
     expect(s.map(monthLabel)).toEqual(["2025-12", "2026-01", "2026-02"]);
-    expect(s[2]).toBe(Date.UTC(2026, 1, 1));
-    expect(monthStartsUtc(now, 1).map(monthLabel)).toEqual(["2026-02"]);
+    // 北京时间 2 月 1 日 0 点 = UTC 1 月 31 日 16:00
+    expect(s[2]).toBe(Date.UTC(2026, 0, 31, 16));
+    expect(billingMonthStarts(now, 1).map(monthLabel)).toEqual(["2026-02"]);
+    // UTC 1 月 31 日 17:00 已是北京时间 2 月:「本月」是 2 月
+    expect(billingMonthStarts(Date.UTC(2026, 0, 31, 17), 1).map(monthLabel)).toEqual(["2026-02"]);
   });
 
   it("流入来源按流水引用区分", () => {

@@ -14,6 +14,7 @@ import type { RunPricing } from "@/lib/shared";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type ChargeRejected, RunCharging } from "../../application/run-charging";
+import { billingMonthStart } from "../../domain/run-charge";
 import { MysqlBillingRepo } from "../mysql-billing-repo";
 import { MysqlRunChargeQuery } from "../mysql-run-charge-query";
 import { MysqlRunChargeStore, SWEEP_GRACE_MS } from "../mysql-run-charge-store";
@@ -900,8 +901,9 @@ if (!url) {
 
     for (const scope of ["account", "key"] as const) {
       it(`跨月(${scope === "account" ? "账号" : "Key"}):月底受理 → 下月连续追加冻结 → 记在受理月份、受它的上限约束,展示同口径`, async () => {
-        const JAN = Date.UTC(2026, 0, 31, 23, 30);
-        const FEB = Date.UTC(2026, 1, 1, 0, 30);
+        // 北京时间 1 月 31 日 23:30 与 2 月 1 日 0:30(月界按北京时间)
+        const JAN = Date.UTC(2026, 0, 31, 15, 30);
+        const FEB = Date.UTC(2026, 0, 31, 16, 30);
         const clock = { t: JAN };
         const { charging } = setup(30n * C, () => clock.t);
         const acct = await fund(1000n);
@@ -922,7 +924,7 @@ if (!url) {
         }
         const query = new MysqlRunChargeQuery(db);
         const shown = async (at: number) => {
-          const since = Date.UTC(new Date(at).getUTCFullYear(), new Date(at).getUTCMonth(), 1);
+          const since = billingMonthStart(at);
           return scope === "account"
             ? ((await query.monthUsageByAccount(since)).get(acct) ?? 0n)
             : ((await query.monthUsageByKey(acct, since)).get(keyId ?? "") ?? 0n);

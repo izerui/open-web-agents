@@ -12,8 +12,8 @@ import {
   type HoldDecision,
   type HoldRejection,
   REJECTION_MESSAGE,
+  billingMonthWindow,
   decideHold,
-  monthWindowUtc,
   planSettlement,
   remaining,
 } from "../domain/run-charge";
@@ -54,7 +54,7 @@ export interface RunChargingDeps {
 
 const TERMINAL = new Set(["success", "failed", "cancelled"]);
 
-export { monthStartUtc } from "../domain/run-charge";
+export { billingMonthStart } from "../domain/run-charge";
 
 export type UsageTokens = { input: number; output: number; cacheRead: number; cacheWrite: number };
 
@@ -167,7 +167,7 @@ export class RunCharging {
       at: number;
     },
   ): Promise<HoldDecision> {
-    const { since, until } = monthWindowUtc(q.at);
+    const { since, until } = billingMonthWindow(q.at);
     const account = await store.accountLimit(q.accountId);
     // 旧美元上限还没按积分重新设置:不能当成不限,也不能擅自换算
     if (account.pending) return { amount: 0n, rejection: "account_limit_pending" };

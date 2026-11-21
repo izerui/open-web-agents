@@ -6,7 +6,7 @@ import { createDb } from "@/lib/db/client";
 import { agents, apiKeys, runCharges, runs, sessions, users } from "@/lib/db/schema";
 import { afterAll, describe, expect, it } from "vitest";
 import { summaryWindow, totalOf } from "../../domain/charge-summary";
-import { monthWindowUtc } from "../../domain/run-charge";
+import { billingMonthWindow } from "../../domain/run-charge";
 import type { RunChargeFilter } from "../../run-charge-ports";
 import { MysqlRunChargeQuery } from "../mysql-run-charge-query";
 
@@ -49,7 +49,7 @@ if (!url) {
     });
 
     const now = Date.now();
-    const month = monthWindowUtc(now);
+    const month = billingMonthWindow(now);
     // 本月内的时刻(不越过当月边界,也不超过现在)
     const inMonth = (n: number) => new Date(Math.max(month.since, now - 60_000) + n);
     let seq = 0;

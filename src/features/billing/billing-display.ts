@@ -2,6 +2,7 @@
 
 import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
 import type { LedgerOverview } from "@/lib/modules/billing/domain/ledger-overview";
+import { billingMonthStart } from "@/lib/modules/billing/domain/run-charge";
 import type { LedgerEntry } from "@/lib/modules/billing/ports";
 import { parseCredits } from "@/lib/modules/capabilities/domain/catalog";
 
@@ -125,7 +126,7 @@ export function sortByCredits<T extends { id: string; creditsMicro: string }>(li
   });
 }
 
-/** 管理端订单页签的统计卡:待处理数,以及本月(本地时区)确认的订单发放的积分和按币种的收款 */
+/** 管理端订单页签的统计卡:待处理数,以及本月(北京时间的自然月,与计费同一口径)确认的订单发放的积分和按币种的收款 */
 export function orderStats(
   orders: {
     status: "pending" | "credited" | "cancelled" | "expired";
@@ -136,8 +137,7 @@ export function orderStats(
   }[],
   now: number,
 ): { pending: number; creditedMicro: string; cnyMinor: string; usdMinor: string } {
-  const d = new Date(now);
-  const monthStart = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  const monthStart = billingMonthStart(now);
   let credited = 0n;
   const paid = { CNY: 0n, USD: 0n };
   let pending = 0;

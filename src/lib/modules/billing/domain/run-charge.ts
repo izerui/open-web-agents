@@ -1,5 +1,7 @@
 // 运行计费的纯规则:冻结额怎么定、什么时候算"不够"、结束时怎么拆分扣款。全程 bigint 微积分。
 
+import { BEIJING_OFFSET_MS } from "@/lib/beijing-time";
+
 /** 计费记录上的模式标记:新记录恒为 live;trial 只出现在已下线的试算留下的旧记录里 */
 export type BillingMode = "trial" | "live";
 
@@ -61,23 +63,43 @@ export function decideHold(input: HoldInput): HoldDecision {
  */
 export const FINAL_COST_WAIT_MS = 24 * 3600_000;
 
-/** 本月起点(UTC)。月度上限按自然月重置 */
-export function monthStartUtc(at: number): number {
-  const d = new Date(at);
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+/**
+ * 计费按北京时间(UTC+8)的自然月:月度上限、本月用量、积分账目都以北京时间每月 1 日 0 点为界
+ * (见 lib/beijing-time.ts)。
+ */
+const BILLING_TZ_OFFSET_MS = BEIJING_OFFSET_MS;
+
+/** 某时刻在北京时间里的年、月(月从 0 起) */
+function billingYearMonth(at: number): { y: number; m: number } {
+  const d = new Date(at + BILLING_TZ_OFFSET_MS);
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() };
+}
+
+/** 北京时间 y 年 m 月 1 日 0 点的时刻(m 可越界,按 Date.UTC 规则进位) */
+export function billingMonthAt(y: number, m: number): number {
+  return Date.UTC(y, m, 1) - BILLING_TZ_OFFSET_MS;
+}
+
+/** 本月起点(北京时间每月 1 日 0 点)。月度上限按自然月重置 */
+export function billingMonthStart(at: number): number {
+  const { y, m } = billingYearMonth(at);
+  return billingMonthAt(y, m);
 }
 
 /**
- * 某时刻所在自然月的统计窗口 [since, until)。
+ * 某时刻所在自然月(北京时间)的统计窗口 [since, until)。
  * 月度占用按【受理月份】归属:一次运行受理时的冻结与之后每一次追加都记在受理那个月,
  * 追加时也按那个月检查 —— 月底受理、月初还在跑的运行,追加的冻结不会从任何一个月的统计里消失。
  */
-export function monthWindowUtc(at: number): { since: number; until: number } {
-  const d = new Date(at);
-  return {
-    since: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1),
-    until: Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1),
-  };
+export function billingMonthWindow(at: number): { since: number; until: number } {
+  const { y, m } = billingYearMonth(at);
+  return { since: billingMonthAt(y, m), until: billingMonthAt(y, m + 1) };
+}
+
+/** 月份标签 "2026-11"(北京时间) */
+export function billingMonthLabel(at: number): string {
+  const { y, m } = billingYearMonth(at);
+  return `${y}-${String(m + 1).padStart(2, "0")}`;
 }
 
 /** 月度上限的剩余额度;上限为空表示不限 */

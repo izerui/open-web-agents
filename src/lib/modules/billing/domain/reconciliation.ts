@@ -31,7 +31,7 @@ export const RECON_CATEGORIES: readonly ReconCategory[] = [
 
 /** 一次运行的原始数据(存储查出来的) */
 export interface ReconRow {
-  day: string; // YYYY-MM-DD(按数据库时钟)
+  day: string; // YYYY-MM-DD(北京时间)
   providerId: string | null;
   state: "open" | "provisional" | "settled";
   started: boolean;

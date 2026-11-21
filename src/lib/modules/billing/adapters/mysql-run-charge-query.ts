@@ -1,3 +1,4 @@
+import { BEIJING_TZ_SQL } from "@/lib/beijing-time";
 import type { Db } from "@/lib/db/client";
 import {
   agents,
@@ -20,10 +21,10 @@ import {
   type InflowSource,
   type LedgerMonth,
   type LedgerOverview,
+  billingMonthStarts,
   monthLabel,
-  monthStartsUtc,
 } from "../domain/ledger-overview";
-import { monthWindowUtc } from "../domain/run-charge";
+import { billingMonthWindow } from "../domain/run-charge";
 import {
   PENDING_REASONS,
   type PendingChargeItem,
@@ -40,7 +41,7 @@ const usedOf = monthUsedSql;
 
 /** 统计窗口:传入月份起点所在的自然月,与受理时检查的窗口一致 */
 const inMonth = (since: number) => {
-  const w = monthWindowUtc(since);
+  const w = billingMonthWindow(since);
   return and(
     gte(runCharges.createdAt, new Date(w.since)),
     lt(runCharges.createdAt, new Date(w.until)),
@@ -150,9 +151,9 @@ export class MysqlRunChargeQuery implements RunChargeQuery {
   }
 
   async ledgerOverview(now: number, months: number): Promise<LedgerOverview> {
-    const starts = monthStartsUtc(now, months);
+    const starts = billingMonthStarts(now, months);
     const first = starts[0] ?? now;
-    const end = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1);
+    const end = billingMonthWindow(now).until;
     const at = billingLedger.createdAt;
     // 一次扫描按月分桶:第 i 桶 = [starts[i], starts[i+1])
     // (只看一个月时没有分界,CASE 不能没有 WHEN)
@@ -349,10 +350,13 @@ export class MysqlRunChargeQuery implements RunChargeQuery {
     to: string;
     limit: number;
   }): Promise<{ rows: ReconRawRow[]; truncated: boolean }> {
-    // 日期与区间都用运行表自己的创建时间(数据库写的)和字符串边界,在数据库时钟下比较
+    // 日期与区间都按北京时间(与计费同一口径):运行表的创建时间是数据库按会话时区给出的,
+    // 换算成北京时间再取日期;区间边界反过来把北京时间的 0 点换成会话时区,创建时间列上的比较照常走索引。
+    // 换算与会话时区无关:本机 MySQL 是北京时间、容器里多是 UTC,结果都一样
+    const bj = sql.raw(`'${BEIJING_TZ_SQL}'`);
     const rows = await this.db
       .select({
-        day: sql<string>`DATE_FORMAT(${runs.createdAt}, '%Y-%m-%d')`,
+        day: sql<string>`DATE_FORMAT(CONVERT_TZ(${runs.createdAt}, @@session.time_zone, ${bj}), '%Y-%m-%d')`,
         pricing: runs.pricing,
         cost: runs.cost,
         snapshot: runs.usageSnapshot,
@@ -366,8 +370,8 @@ export class MysqlRunChargeQuery implements RunChargeQuery {
       .innerJoin(runs, eq(runs.id, runCharges.runId))
       .where(
         and(
-          sql`${runs.createdAt} >= ${`${opts.from} 00:00:00`}`,
-          sql`${runs.createdAt} < DATE_ADD(${`${opts.to} 00:00:00`}, INTERVAL 1 DAY)`,
+          sql`${runs.createdAt} >= CONVERT_TZ(${`${opts.from} 00:00:00`}, ${bj}, @@session.time_zone)`,
+          sql`${runs.createdAt} < CONVERT_TZ(DATE_ADD(${`${opts.to} 00:00:00`}, INTERVAL 1 DAY), ${bj}, @@session.time_zone)`,
         ),
       )
       .orderBy(desc(runs.createdAt))

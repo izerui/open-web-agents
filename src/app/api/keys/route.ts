@@ -3,7 +3,7 @@ import { getContainer } from "@/lib/container";
 import { authErrorResponse } from "@/lib/modules/access/application/authorize";
 import { canInvokeAgent } from "@/lib/modules/access/domain/principal";
 import { isSystemAgent } from "@/lib/modules/agent/domain/system-agent";
-import { monthStartUtc } from "@/lib/modules/billing/application/run-charging";
+import { billingMonthStart } from "@/lib/modules/billing/application/run-charging";
 import { parseCredits } from "@/lib/modules/capabilities/domain/catalog";
 import { validateKeyRateLimit } from "@/lib/modules/identity/application/invoke-rate-limit";
 import {
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
     const ownerId = await currentUserId(req);
     const [keys, used] = await Promise.all([
       apiKeys.list(ownerId),
-      runCharges.monthUsageByKey(ownerId, monthStartUtc(Date.now())),
+      runCharges.monthUsageByKey(ownerId, billingMonthStart(Date.now())),
     ]);
     // 限定的智能体已删除(get 对软删除的返回 null):这把 Key 什么也调不了,列表上标「已失效」
     const bound = [...new Set(keys.flatMap((k) => (k.agentId ? [k.agentId] : [])))];

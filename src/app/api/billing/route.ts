@@ -1,7 +1,7 @@
 import { type LedgerRefs, ledgerRefIds } from "@/features/billing/ledger-note";
 import { getContainer } from "@/lib/container";
 import { authErrorResponse } from "@/lib/modules/access/application/authorize";
-import { monthStartUtc } from "@/lib/modules/billing/application/run-charging";
+import { billingMonthStart } from "@/lib/modules/billing/application/run-charging";
 import { BillingError } from "@/lib/modules/billing/ports";
 
 export const runtime = "nodejs";
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
       return Response.json({ error: "limit 须为 1~100 的整数" }, { status: 400 });
     }
-    const since = monthStartUtc(Date.now());
+    const since = billingMonthStart(Date.now());
     const [balance, ledger, used, owed] = await Promise.all([
       billing.balance(account.id),
       billing.ledger(account.id, { limit, cursor: query.get("cursor") ?? undefined }),

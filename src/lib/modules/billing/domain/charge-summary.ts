@@ -3,7 +3,7 @@
 // 金额口径与受理时的月度额度检查一致(见 monthUsedSql):冻结中的记冻结额,其余记净扣 + 欠额。
 // 这样"本月"的合计就等于积分页上的"本月已用",两处数字对得上。
 
-import { monthWindowUtc } from "./run-charge";
+import { billingMonthWindow } from "./run-charge";
 
 export const SUMMARY_WINDOWS = ["this_month", "last_month", "30d", "90d"] as const;
 export type SummaryWindow = (typeof SUMMARY_WINDOWS)[number];
@@ -53,12 +53,12 @@ export function isChargeSource(v: unknown): v is ChargeSource {
 
 /** 统计窗口 [since, until),按受理时间(run_charges.created_at)归属;本月、上月与额度检查同一个自然月 */
 export function summaryWindow(w: SummaryWindow, now: number): { since: number; until: number } {
-  const month = monthWindowUtc(now);
+  const month = billingMonthWindow(now);
   switch (w) {
     case "this_month":
       return month;
     case "last_month":
-      return monthWindowUtc(month.since - 1);
+      return billingMonthWindow(month.since - 1);
     case "30d":
       return { since: now - 30 * 86_400_000, until: now + 1 };
     case "90d":

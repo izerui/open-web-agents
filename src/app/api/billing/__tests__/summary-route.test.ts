@@ -1,7 +1,7 @@
 // 消耗汇总接口的权限与参数:默认只看自己;看别的账号或全平台须是管理员;
 // 账号维度只在全平台、Key 维度只在单个账号;窗口与维度不合法 400。
 import { Forbidden } from "@/lib/modules/access/application/authorize";
-import { monthWindowUtc } from "@/lib/modules/billing/domain/run-charge";
+import { billingMonthWindow } from "@/lib/modules/billing/domain/run-charge";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -62,7 +62,7 @@ describe("GET /api/billing/summary", () => {
   it("默认看自己本月、按来源,带合计", async () => {
     const r = await get("");
     expect(r.status).toBe(200);
-    const month = monthWindowUtc(Date.now());
+    const month = billingMonthWindow(Date.now());
     expect(state.calls).toEqual([{ accountId: "me", ...month, by: "source" }]);
     expect(r.body.total).toEqual({
       runs: 3,

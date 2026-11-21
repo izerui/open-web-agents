@@ -80,7 +80,7 @@ export function UsageView({ scope = "self" }: { scope?: "self" | "all" }) {
       <SpaceShell
         area="admin"
         title="全平台 token 用量"
-        subtitle="所有用户的运行，按 UTC 日期统计"
+        subtitle="所有用户的运行，按北京时间的日期统计"
         actions={windowPicker}
       >
         {body}
@@ -91,7 +91,7 @@ export function UsageView({ scope = "self" }: { scope?: "self" | "all" }) {
     <SpacePage
       side="account"
       title="用量分析"
-      subtitle="你名下运行的 token 用量与模型成本估算，按 UTC 日期统计。"
+      subtitle="你名下运行的 token 用量与模型成本估算，按北京时间的日期统计。"
       actions={windowPicker}
     >
       {body}
@@ -353,7 +353,7 @@ function ByDay({ buckets, days }: { buckets: UsageBucket[]; days: number }) {
       className="min-w-0 rounded-2xl border border-border bg-card px-[22px] py-5 max-md:px-4"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-semibold">按天（UTC）</h2>
+        <h2 className="text-base font-semibold">按天（北京时间）</h2>
         <Legend
           items={[
             ["运行", OK_COLOR],

@@ -1,6 +1,8 @@
 // 用量聚合的纯逻辑:把原始运行记录汇总成看板需要的形状。
 // 与 SQL 解耦 —— 聚合规则能被穷举单测,不必起数据库。
 
+import { beijingDayKey } from "@/lib/beijing-time";
+
 import type { ModelMetering } from "@/lib/modules/agent-engine/domain/model-usage";
 import type { RunCreditEstimate } from "@/lib/modules/usage/domain/estimate";
 import type { PublicCreditEstimate } from "@/lib/modules/usage/domain/public-estimate";
@@ -66,9 +68,9 @@ function accumulate(into: UsageTotals, r: RunUsageRecord): void {
   into.outputTokens += r.outputTokens;
 }
 
-/** UTC 日期键。跨时区部署时口径一致,不随服务器本地时区漂移。 */
+/** 日期键(北京时间,与计费同一口径)。固定偏移,不随服务器本地时区漂移。 */
 export function dayKey(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
+  return beijingDayKey(ms);
 }
 
 export function aggregateUsage(records: RunUsageRecord[]): UsageSummary {

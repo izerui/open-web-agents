@@ -95,9 +95,11 @@ describe("aggregateUsage / 按天", () => {
 });
 
 describe("dayKey", () => {
-  it("用 UTC,不随服务器时区漂移", () => {
-    expect(dayKey(Date.UTC(2026, 0, 5, 23, 59))).toBe("2026-01-05");
-    expect(dayKey(Date.UTC(2026, 0, 6, 0, 1))).toBe("2026-01-06");
+  it("按北京时间(UTC+8)分日,不随服务器时区漂移", () => {
+    // 北京时间 1 月 5 日 23:59 = UTC 15:59
+    expect(dayKey(Date.UTC(2026, 0, 5, 15, 59))).toBe("2026-01-05");
+    // 北京时间 1 月 6 日 0:01 = UTC 1 月 5 日 16:01
+    expect(dayKey(Date.UTC(2026, 0, 5, 16, 1))).toBe("2026-01-06");
   });
 });
 

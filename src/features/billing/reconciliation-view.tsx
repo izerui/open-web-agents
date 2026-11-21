@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { beijingDayKey } from "@/lib/beijing-time";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
 import type { ReconCategory, ReconLine } from "@/lib/modules/billing/domain/reconciliation";
@@ -25,11 +26,6 @@ const GAPS: { key: ReconCategory; label: string }[] = [
 ];
 
 const fmt = (n: number) => n.toLocaleString();
-
-function ymd(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
 
 /** 不完整的数据:每类一个标签(只计条数,不代表已核实为零) */
 function GapTags({ line: l }: { line: Line }) {
@@ -98,8 +94,9 @@ function toCsv(lines: Line[]): string {
 
 /** 管理员:对账(只读)。按提供者、日期汇总,供与上游账单核对 */
 export function ReconciliationView() {
-  const [to, setTo] = useState(() => ymd(new Date()));
-  const [from, setFrom] = useState(() => ymd(new Date(Date.now() - 6 * 86_400_000)));
+  // 日期按北京时间(与对账接口同一口径),不随浏览器所在时区变
+  const [to, setTo] = useState(() => beijingDayKey(Date.now()));
+  const [from, setFrom] = useState(() => beijingDayKey(Date.now() - 6 * 86_400_000));
   const [lines, setLines] = useState<Line[] | null>(null);
   const [truncated, setTruncated] = useState(false);
   const [error, setError] = useState("");

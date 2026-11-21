@@ -3,7 +3,7 @@ import type { RunModelBinding } from "@/lib/modules/model-gateway/domain/resolve
 import { type RunPricing, isUnavailableAtAdmission } from "@/lib/shared";
 import { describe, expect, it } from "vitest";
 import { InMemoryChargeWorld } from "../../adapters/in-memory-run-charge-store";
-import { monthWindowUtc } from "../../domain/run-charge";
+import { billingMonthWindow } from "../../domain/run-charge";
 import { ChargeRejected, RunCharging } from "../run-charging";
 
 const C = 1_000_000n; // 1 积分
@@ -126,7 +126,7 @@ describe("旧数据:已下线的试算留下的记录", () => {
     });
     expect(world.balance("u1")).toEqual({ available: 1000n * C, reserved: 0n });
     const used = await world.transaction((s) =>
-      s.monthUsage({ accountId: "u1", ...monthWindowUtc(Date.now()) }),
+      s.monthUsage({ accountId: "u1", ...billingMonthWindow(Date.now()) }),
     );
     expect(used).toBe(0n);
   });
@@ -714,7 +714,7 @@ describe("免除欠款(管理员)", () => {
     ]);
     expect(world.balance("u1")).toEqual({ available: 0n, reserved: 0n });
     // 免除只是不收钱:本月用量照样算这 57.75,月度上限不因此放宽
-    const w = monthWindowUtc(Date.now());
+    const w = billingMonthWindow(Date.now());
     expect(
       await world.transaction((s) =>
         s.monthUsage({ accountId: "u1", since: w.since, until: w.until }),
@@ -850,7 +850,7 @@ describe("免除欠款(管理员)", () => {
 });
 
 describe("月度上限计入已确认的欠额", () => {
-  const window = monthWindowUtc(Date.now());
+  const window = billingMonthWindow(Date.now());
   for (const scope of ["account", "key"] as const) {
     it(`${scope === "account" ? "账号" : "Key"}:实际超限并留欠 → 再次发起被拒;充值补扣后月度已用不变、仍被拒`, async () => {
       // 上限 50;单次冻结 30;余额 50。实际 57.75:冻结扣 30,欠 27.75,钱包剩 20
@@ -890,8 +890,9 @@ describe("月度上限计入已确认的欠额", () => {
 });
 
 describe("跨月运行:月度占用按受理月份归属", () => {
-  const JAN_31 = Date.UTC(2026, 0, 31, 23, 30);
-  const FEB_1 = Date.UTC(2026, 1, 1, 0, 30);
+  // 北京时间 1 月 31 日 23:30 与 2 月 1 日 0:30(月界按北京时间)
+  const JAN_31 = Date.UTC(2026, 0, 31, 15, 30);
+  const FEB_1 = Date.UTC(2026, 0, 31, 16, 30);
   for (const scope of ["account", "key"] as const) {
     it(`${scope === "account" ? "账号" : "Key"}:月底受理 → 推进到下月 → 连续追加冻结,追加记在受理月份且受它的上限约束`, async () => {
       const clock = { t: JAN_31 };
@@ -904,7 +905,7 @@ describe("跨月运行:月度占用按受理月份归属", () => {
         world.transaction((s) =>
           s.monthUsage({
             ...(scope === "account" ? { accountId: "u1" } : { apiKeyId: "k1" }),
-            ...monthWindowUtc(at),
+            ...billingMonthWindow(at),
           }),
         );
 

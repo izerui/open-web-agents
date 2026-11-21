@@ -1,6 +1,6 @@
 import { getContainer } from "@/lib/container";
 import { authErrorResponse } from "@/lib/modules/access/application/authorize";
-import { monthStartUtc } from "@/lib/modules/billing/application/run-charging";
+import { billingMonthStart } from "@/lib/modules/billing/application/run-charging";
 import { parseCredits } from "@/lib/modules/capabilities/domain/catalog";
 import { AuthError } from "@/lib/modules/identity/application/auth-service";
 
@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     const principal = await auth.resolveWeb(req);
     auth.assertCanAdministerPlatform(principal);
 
-    const since = monthStartUtc(Date.now());
+    const since = billingMonthStart(Date.now());
     // 本月用量口径与受理时检查月度上限一致(实扣 + 欠额 + 在途冻结)
     // 几个查询互不依赖,并行拿;各自都是一次性批量,没有 N+1
     // 智能体数量用聚合查询 —— 曾经数的是"全库最新 200 条",智能体一多就数错

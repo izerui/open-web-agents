@@ -1,18 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { SESSION_SOURCE_TO_CHARGE, summaryWindow, totalOf } from "../charge-summary";
-import { monthWindowUtc } from "../run-charge";
+import { billingMonthWindow } from "../run-charge";
+
+const H = 8 * 3600_000;
 
 describe("消耗汇总窗口", () => {
   const now = Date.UTC(2026, 2, 15, 8); // 2026-03-15
   it("本月与额度检查同一个自然月;上月是前一个自然月(跨年也对)", () => {
-    expect(summaryWindow("this_month", now)).toEqual(monthWindowUtc(now));
-    expect(summaryWindow("last_month", now)).toEqual({
-      since: Date.UTC(2026, 1, 1),
-      until: Date.UTC(2026, 2, 1),
-    });
+    expect(summaryWindow("this_month", now)).toEqual(billingMonthWindow(now));
+    // 月界是北京时间每月 1 日 0 点 = 前一天 UTC 16:00
+    const bj = (y: number, m: number) => Date.UTC(y, m, 1) - H;
+    expect(summaryWindow("last_month", now)).toEqual({ since: bj(2026, 1), until: bj(2026, 2) });
     expect(summaryWindow("last_month", Date.UTC(2026, 0, 3))).toEqual({
-      since: Date.UTC(2025, 11, 1),
-      until: Date.UTC(2026, 0, 1),
+      since: bj(2025, 11),
+      until: bj(2026, 0),
+    });
+    // UTC 1 月 31 日 17:00 已是北京时间 2 月 1 日:本月是 2 月
+    expect(summaryWindow("this_month", Date.UTC(2026, 0, 31, 17))).toEqual({
+      since: bj(2026, 1),
+      until: bj(2026, 2),
     });
   });
   it("近 N 天包含现在", () => {

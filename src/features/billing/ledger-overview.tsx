@@ -80,7 +80,7 @@ export function LedgerOverviewPanel({
       <section className="mb-4 rounded-2xl border border-border bg-card" aria-label="积分账目">
         <CardHead
           title="积分账目"
-          meta="按 UTC 自然月，与月度上限同一口径"
+          meta="按北京时间的自然月，与月度上限同一口径"
           actions={
             <>
               <NativeSelect

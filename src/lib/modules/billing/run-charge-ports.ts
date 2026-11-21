@@ -79,7 +79,7 @@ export interface RunChargeStore {
   /** 锁账户钱包行(没有就建)并返回余额 */
   lockAccount(accountId: string): Promise<WalletBalance>;
   /**
-   * 某个自然月 [since, until) 内受理的运行的占用(按受理月份归属,见 monthWindowUtc):
+   * 某个自然月 [since, until) 内受理的运行的占用(按受理月份归属,北京时间的自然月,见 billingMonthWindow):
    * 冻结中按冻结额(含跨月追加);结算过的按实扣 + 已确认欠额
    */
   monthUsage(filter: {
@@ -214,7 +214,7 @@ export interface RunChargeQuery {
   }): Promise<{ items: PendingChargeItem[]; nextCursor?: string }>;
   /**
    * 对账报表的原始数据:[from, to] 两天之间(含)创建的运行,一次运行一行。
-   * 日期与区间都按数据库时钟(运行表自己的创建时间)算。超过 limit 截断并说明。
+   * 日期与区间都按北京时间(运行表自己的创建时间换算)算。超过 limit 截断并说明。
    */
   reconciliationRows(opts: {
     from: string;
