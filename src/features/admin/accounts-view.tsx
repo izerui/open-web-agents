@@ -32,7 +32,7 @@ import {
   Search,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { accountRecordLinks } from "./account-links";
 import {
@@ -99,6 +99,14 @@ function isOver(a: Account): boolean {
 export function AccountsView() {
   const [tab, setTab] = useTabParam<Tab>(TABS, "accounts");
   const [accounts, setAccounts] = useState<Account[]>([]);
+  /** 全平台合计(列表最多 500 个,合计以服务端为准) */
+  const [summary, setSummary] = useState<{
+    total: number;
+    active: number;
+    monthUsedMicroCredits: string;
+  } | null>(null);
+  /** 按邮箱搜索:在库里找,不是只筛已经载入的那一批(老账号也找得到) */
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -107,34 +115,42 @@ export function AccountsView() {
   /** 刚生成的一次性密码（建号或重置），只展示这一次。 */
   const [secret, setSecret] = useState<{ title: string; value: string } | null>(null);
 
+  const seq = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++seq.current;
     setLoading(true);
     try {
-      const d = await fetchJson<{ accounts?: Account[] }>("/api/admin/accounts");
+      const q = query.trim();
+      const d = await fetchJson<{
+        accounts?: Account[];
+        summary?: { total: number; active: number; monthUsedMicroCredits: string };
+      }>(`/api/admin/accounts${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+      // 连着输入时只认最后一次的结果
+      if (mine !== seq.current) return;
       setAccounts(d.accounts ?? []);
+      setSummary(d.summary ?? null);
       setError(null);
     } catch (e) {
-      setError(errorText(e));
+      if (mine === seq.current) setError(errorText(e));
     } finally {
-      setLoading(false);
+      if (mine === seq.current) setLoading(false);
     }
-  }, []);
+  }, [query]);
 
+  // 输入停顿 300ms 再查;清空时立刻查
   useEffect(() => {
-    void load();
-  }, [load]);
-
-  const totalUsed = accounts.reduce((s, a) => s + BigInt(a.monthUsedMicroCredits), 0n);
-  const activeCount = accounts.filter((a) => !a.disabled).length;
+    const timer = setTimeout(() => void load(), query.trim() ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [load, query]);
 
   return (
     <AdminPage
       title="账号"
       subtitle={
         tab === "accounts"
-          ? loading && accounts.length === 0
+          ? summary === null
             ? "正在读取账号…"
-            : `${accounts.length} 个账号，${activeCount} 个启用中，本月消耗 ${creditsAmount(totalUsed)} 积分`
+            : `${summary.total} 个账号，${summary.active} 个启用中，本月消耗 ${creditsAmount(summary.monthUsedMicroCredits)} 积分`
           : `${groupCount === null ? "" : `${groupCount} 个用户组，`}所有者可以把上架的智能体直接分享给整个组`
       }
       actions={
@@ -177,6 +193,9 @@ export function AccountsView() {
       {tab === "accounts" ? (
         <AccountsPanel
           accounts={accounts}
+          total={summary?.total ?? null}
+          query={query}
+          onQuery={setQuery}
           loading={loading}
           error={error}
           reload={load}
@@ -205,18 +224,24 @@ export function AccountsView() {
 
 function AccountsPanel({
   accounts,
+  total,
+  query,
+  onQuery,
   loading,
   error,
   reload,
   onSecret,
 }: {
   accounts: Account[];
+  /** 全平台账号数;没读到为 null */
+  total: number | null;
+  query: string;
+  onQuery: (q: string) => void;
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
   onSecret: (s: { title: string; value: string }) => void;
 }) {
-  const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -275,12 +300,8 @@ function AccountsPanel({
     return null;
   }
 
-  const needle = query.trim().toLocaleLowerCase();
-  const shown = accounts.filter(
-    (a) =>
-      (!needle || a.email.toLocaleLowerCase().includes(needle)) &&
-      (roleFilter === "all" || a.role === roleFilter),
-  );
+  // 邮箱已经由服务端筛过;角色在本页筛
+  const shown = accounts.filter((a) => roleFilter === "all" || a.role === roleFilter);
   const selected = accounts.find((a) => a.id === selectedId) ?? null;
 
   return (
@@ -292,7 +313,7 @@ function AccountsPanel({
           <Input
             className="pl-9"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => onQuery(e.target.value)}
             placeholder="按邮箱搜索"
             aria-label="按邮箱搜索"
           />
@@ -304,7 +325,9 @@ function AccountsPanel({
           onChange={setRoleFilter}
         />
         <span className="ml-auto text-xs text-muted-foreground">
-          显示 {shown.length} 个，共 {accounts.length} 个
+          {query.trim()
+            ? `找到 ${accounts.length} 个${accounts.length >= 500 ? "（只列前 500 个，输入更完整的邮箱）" : ""}，显示 ${shown.length} 个`
+            : `显示 ${shown.length} 个，共 ${total ?? accounts.length} 个${total !== null && total > accounts.length ? "（列出最近注册的 500 个，更早的用搜索找）" : ""}`}
         </span>
       </div>
 
@@ -444,7 +467,7 @@ function AccountsPanel({
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      setQuery("");
+                      onQuery("");
                       setRoleFilter("all");
                     }}
                   >

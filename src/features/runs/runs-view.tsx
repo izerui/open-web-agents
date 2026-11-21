@@ -11,6 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { filterParam } from "@/features/admin/account-links";
+import { AccountPicker, useAccountEmail } from "@/features/admin/account-picker";
 import { Seg } from "@/features/build/ui";
 import { EmptyState, SpacePage, tb } from "@/features/settings/space-page";
 import { shortTime } from "@/features/settings/time-format";
@@ -152,25 +153,6 @@ function useAgentList(): AgentList {
   return { agents, loaded, error, reload };
 }
 
-/** 平台运行的「全部账号」筛选用的账号列表;个人运行记录不拉 */
-function usePlatformAccounts(platform: boolean): { id: string; email: string }[] {
-  const [accounts, setAccounts] = useState<{ id: string; email: string }[]>([]);
-  useEffect(() => {
-    if (!platform) return;
-    let alive = true;
-    fetchJson<{ accounts?: { id: string; email: string }[] }>("/api/admin/accounts")
-      .then((d) => {
-        if (alive) setAccounts(d.accounts ?? []);
-      })
-      // 账号列表没拉到只影响筛选,列表本身照常显示
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [platform]);
-  return accounts;
-}
-
 export type AgentList = {
   agents: AgentLite[];
   loaded: boolean;
@@ -253,7 +235,9 @@ export function RunsPanel({
   const [source, setSource] = useState("");
   /** 平台运行按账号筛选;空 = 全部账号 */
   const [accountId, setAccountIdState] = useState(platform ? initialAccountId : "");
-  const accounts = usePlatformAccounts(platform);
+  /** 在选择器里选中的账号邮箱;从链接 ?account= 进来时由 useAccountEmail 查 */
+  const [accountEmail, setAccountEmail] = useState<string | undefined>();
+  const accountLabel = useAccountEmail(platform ? accountId : "", accountEmail);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -402,20 +386,17 @@ export function RunsPanel({
         <>
           <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
             {platform && (
-              <NativeSelect
+              <AccountPicker
                 className="w-auto max-w-60 min-w-[150px] max-sm:w-full max-sm:max-w-none"
-                aria-label="按账号筛选"
+                ariaLabel="按账号筛选"
+                allLabel="全部账号"
                 value={accountId}
-                disabled={accounts.length === 0}
-                onChange={(e) => setAccountId(e.target.value)}
-              >
-                <option value="">全部账号</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.email}
-                  </option>
-                ))}
-              </NativeSelect>
+                label={accountLabel}
+                onChange={(a) => {
+                  setAccountEmail(a?.email);
+                  setAccountId(a?.id ?? "");
+                }}
+              />
             )}
             {!objectMode && (
               <NativeSelect

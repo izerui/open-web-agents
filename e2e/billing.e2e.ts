@@ -310,6 +310,17 @@ describe.skipIf(!databaseUrl)("account credit ledger", () => {
     expect(newest.body.accounts.length).toBeGreaterThan(0);
     expect(newest.body.accounts.length).toBeLessThanOrEqual(20);
     expect((await customer.get("/api/admin/accounts/lookup?q=a")).status).toBe(403);
+    // 按 id 查一个(链接带账号 id 进来时显示邮箱)
+    const byId = await admin.get<Found>(`/api/admin/accounts/lookup?id=${me.id}`);
+    expect(byId.body.accounts).toEqual([expect.objectContaining({ id: me.id, email: me.email })]);
+    // 账号管理页的列表同样在库里搜;合计按全平台算,不是按列出来的这一批
+    const list = await admin.get<{
+      accounts: { id: string }[];
+      summary: { total: number; active: number };
+    }>(`/api/admin/accounts?q=${encodeURIComponent(part)}`);
+    expect(list.body.accounts.map((a) => a.id)).toContain(me.id);
+    expect(list.body.summary.total).toBeGreaterThanOrEqual(list.body.accounts.length);
+    expect(list.body.summary.active).toBeLessThanOrEqual(list.body.summary.total);
   });
   it("ledger cursors are scoped to the account and pagination does not repeat entries", async () => {
     expect(

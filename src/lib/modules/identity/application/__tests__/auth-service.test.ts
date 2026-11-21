@@ -53,6 +53,9 @@ class InMemoryUserRepo implements UserRepo {
   async count(): Promise<number> {
     return this.byId.size;
   }
+  async countActive(): Promise<number> {
+    return [...this.byId.values()].filter((u) => !u.disabled).length;
+  }
   async setCredentials(
     id: string,
     v: { defaultBaseUrl?: string | null; anthropicKeyEnc?: string | null },

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { filterParam } from "@/features/admin/account-links";
+import { AccountPicker, useAccountEmail } from "@/features/admin/account-picker";
 import {
   ACTION_LABEL,
   type AuditItem,
@@ -87,18 +88,9 @@ function AuditContent({ platform }: { platform: boolean }) {
     else q.delete("actor");
     router.replace(`${pathname}${q.size ? `?${q}` : ""}`, { scroll: false });
   }
-  const [people, setPeople] = useState<{ id: string; email: string }[]>([]);
-  useEffect(() => {
-    if (!platform) return;
-    let alive = true;
-    fetchJson<{ accounts?: { id: string; email: string }[] }>("/api/admin/accounts")
-      .then((d) => alive && setPeople(d.accounts ?? []))
-      // 账号列表没拉到只影响这个筛选
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [platform]);
+  /** 在选择器里选中的操作者邮箱;从链接 ?actor= 进来时由 useAccountEmail 查 */
+  const [actorEmail, setActorEmail] = useState<string | undefined>();
+  const pickedActorEmail = useAccountEmail(platform ? actorId : "", actorEmail);
   const [items, setItems] = useState<AuditItem[]>([]);
   const [cursor, setCursor] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
@@ -156,20 +148,17 @@ function AuditContent({ platform }: { platform: boolean }) {
           ))}
         </NativeSelect>
         {platform && (
-          <NativeSelect
+          <AccountPicker
             className="w-[240px] max-sm:w-full"
-            aria-label="按操作者筛选"
+            ariaLabel="按操作者筛选"
+            allLabel="全部操作者"
             value={actorId}
-            disabled={people.length === 0}
-            onChange={(e) => setActorId(e.target.value)}
-          >
-            <option value="">全部操作者</option>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.email}
-              </option>
-            ))}
-          </NativeSelect>
+            label={pickedActorEmail}
+            onChange={(a) => {
+              setActorEmail(a?.email);
+              setActorId(a?.id ?? "");
+            }}
+          />
         )}
         {!loading && !error && (
           <span className="text-xs text-muted-foreground">

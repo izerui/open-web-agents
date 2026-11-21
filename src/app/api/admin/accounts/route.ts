@@ -13,6 +13,9 @@ export const dynamic = "force-dynamic";
  * 【为什么把花费和智能体数一起算进来】这是运营看的页面,光有邮箱和注册时间
  * 判断不了任何事 —— 谁在真正使用、谁在烧钱,才是决定要不要调额度/停用的依据。
  */
+/** 一次最多列出的账号数;更多的靠 ?q= 搜 */
+const ACCOUNT_LIST_LIMIT = 500;
+
 export async function GET(req: Request) {
   const { users, agents, auth, runCharges } = getContainer();
   try {
@@ -23,14 +26,23 @@ export async function GET(req: Request) {
     // 本月用量口径与受理时检查月度上限一致(实扣 + 欠额 + 在途冻结)
     // 几个查询互不依赖,并行拿;各自都是一次性批量,没有 N+1
     // 智能体数量用聚合查询 —— 曾经数的是"全库最新 200 条",智能体一多就数错
-    const [list, usedMap, agentCount] = await Promise.all([
-      users.listAll(),
+    // ?q= 按邮箱在库里找(老账号也找得到);不带 q 列最新注册的一批
+    const q = (new URL(req.url).searchParams.get("q") ?? "").trim().slice(0, 100);
+    const [list, usedMap, agentCount, total, active] = await Promise.all([
+      q ? users.search(q, ACCOUNT_LIST_LIMIT) : users.listAll(ACCOUNT_LIST_LIMIT),
       runCharges.monthUsageByAccount(since),
       agents.countByOwner(),
+      users.count(),
+      users.countActive(),
     ]);
+    let monthUsed = 0n;
+    for (const v of usedMap.values()) monthUsed += v;
 
     return Response.json({
       monthStart: since,
+      // 全平台合计(列表最多 ACCOUNT_LIST_LIMIT 个,合计不能从列表里数)
+      summary: { total, active, monthUsedMicroCredits: monthUsed.toString() },
+      limit: ACCOUNT_LIST_LIMIT,
       accounts: list.map((u) => ({
         id: u.id,
         email: u.email,

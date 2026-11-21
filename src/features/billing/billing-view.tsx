@@ -354,6 +354,7 @@ export function BillingView({
               label={selected?.email}
               disabled={busy}
               onChange={(account) => {
+                if (!account) return;
                 setPicked(account);
                 selectAccount(account.id);
               }}

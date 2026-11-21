@@ -44,6 +44,8 @@ export interface UserRepo {
   findByEmail(email: string): Promise<(User & { passwordHash: string }) | null>;
   get(id: string): Promise<User | null>;
   count(): Promise<number>;
+  /** 启用中的账号数(账号管理页的合计用,不受列表条数上限影响) */
+  countActive(): Promise<number>;
   /** 更新用户自带凭证与 webhook 签名密钥。传 null 表示清除,不传表示不动。 */
   setCredentials(
     id: string,

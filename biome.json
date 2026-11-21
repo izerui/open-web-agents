@@ -24,7 +24,14 @@
     "lineWidth": 100
   },
   "files": {
-    "ignore": ["node_modules", ".next", "dist", "data", "drizzle"]
+    "ignore": [
+      "node_modules",
+      ".next",
+      "dist",
+      "data",
+      "drizzle",
+      "docs/design-demos/**/prototype/**"
+    ]
   },
   "vcs": {
     "enabled": true,

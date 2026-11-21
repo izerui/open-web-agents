@@ -28,6 +28,8 @@ export function AccountPicker({
   value,
   label,
   onChange,
+  allLabel,
+  ariaLabel,
   disabled,
   className,
 }: {
@@ -37,7 +39,12 @@ export function AccountPicker({
   value: string;
   /** 选中账号的显示名(邮箱);还不知道时显示 id */
   label?: string;
-  onChange: (account: PickedAccount) => void;
+  /** 选中一个账号;给了 allLabel 时选「全部」回 null */
+  onChange: (account: PickedAccount | null) => void;
+  /** 用作筛选时的「全部」项文字(如「全部账号」);不给就没有这一项 */
+  allLabel?: string;
+  /** 旁边没有可见标签时给读屏用的名字 */
+  ariaLabel?: string;
   disabled?: boolean;
   className?: string;
 }) {
@@ -80,12 +87,13 @@ export function AccountPicker({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={ariaLabel}
           data-account-id={value}
           disabled={disabled}
           className={cn("justify-between font-normal", className)}
         >
           <span className={cn("truncate", !value && "text-muted-foreground")}>
-            {value ? label || value : "选择账号"}
+            {value ? label || value : (allLabel ?? "选择账号")}
           </span>
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
         </Button>
@@ -101,6 +109,18 @@ export function AccountPicker({
               <p className="px-3 py-4 text-sm text-muted-foreground">载入中…</p>
             ) : (
               <CommandEmpty>没有匹配的账号</CommandEmpty>
+            )}
+            {!error && allLabel && !q.trim() && (
+              <CommandItem
+                value="__all__"
+                onSelect={() => {
+                  onChange(null);
+                  setOpen(false);
+                }}
+              >
+                <Check className={cn("size-4", value ? "opacity-0" : "opacity-100")} />
+                {allLabel}
+              </CommandItem>
             )}
             {!error &&
               items?.map((a) => (
@@ -130,4 +150,29 @@ export function AccountPicker({
       </PopoverContent>
     </Popover>
   );
+}
+
+/**
+ * 只知道账号 id(比如从链接 ?actor= 进来)时查出邮箱给选择器显示;known 是已经知道的邮箱。
+ */
+export function useAccountEmail(id: string, known?: string): string | undefined {
+  const [found, setFound] = useState<{ id: string; email: string } | null>(null);
+  useEffect(() => {
+    if (!id || known) return;
+    let alive = true;
+    fetchJson<{ accounts: PickedAccount[] }>(
+      `/api/admin/accounts/lookup?id=${encodeURIComponent(id)}`,
+    ).then(
+      (d) => {
+        const a = d.accounts[0];
+        if (alive && a) setFound({ id: a.id, email: a.email });
+      },
+      // 查不到就显示 id,不影响筛选本身
+      () => {},
+    );
+    return () => {
+      alive = false;
+    };
+  }, [id, known]);
+  return known ?? (found?.id === id ? found.email : undefined);
 }

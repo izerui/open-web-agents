@@ -91,5 +91,11 @@ else
   echo "[e2e] 就绪:$BASE"
 fi
 
+# 全新的库里还没有默认模型(sonnet 等别名):建一套测试用的,否则建智能体全是 400。已配过的不动
+if [ -n "${OWA_E2E_DATABASE_URL:-}" ]; then
+  npx tsx e2e/seed-models.ts
+fi
+
 echo "[e2e] 跑断言…"
-npx vitest run --config vitest.e2e.config.ts
+# 参数原样交给 vitest:bash scripts/e2e.sh e2e/market.e2e.ts 只跑这一个文件
+npx vitest run --config vitest.e2e.config.ts "$@"

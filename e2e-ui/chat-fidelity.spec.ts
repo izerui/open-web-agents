@@ -1,11 +1,11 @@
 // 对话页还原度修复(chat F1–F27)的界面核对:接口全部用 page.route 模拟,不真跑模型。
-// 截图存到 docs/design-demos/coze-v3/dir-2-chat-build/implementation/fidelity/chat/after/。
+// 截图存到 test-results/doc-shots/…;OWA_UPDATE_DOC_SHOTS=1 时更新 docs/design-demos/coze-v3/dir-2-chat-build/implementation/fidelity/chat/after/。
 // 登录用设计核对账号(OWA_REVIEW_EMAIL / OWA_REVIEW_PASSWORD,默认 design-review@example.test)。
 import path from "node:path";
 import { type Page, type Route, expect, test } from "@playwright/test";
+import { docShotDir } from "./doc-shots";
 
-const OUT = path.join(
-  process.cwd(),
+const OUT = docShotDir(
   "docs/design-demos/coze-v3/dir-2-chat-build/implementation/fidelity/chat/after",
 );
 const shot = (page: Page, name: string) =>

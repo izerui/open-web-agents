@@ -668,6 +668,8 @@ session id 续接得到的是最新状态。要回到中间某一轮,还得给�
 pnpm test          # 单元 + 契约 + 并发 + 故障注入(约 3 秒)
 pnpm test:e2e      # 端到端:自动构建、起服务、跑攻击面、拆干净(约 1 分钟)
 pnpm test:e2e-ui   # 浏览器端到端(e2e-ui/):开真浏览器点界面,需先起好服务
+pnpm test:e2e-ui:shots  # 同上,并更新 docs/ 里的设计核对截图(平时只写到 test-results/)
+pnpm test:db:reset # 清空并重建测试库(OWA_TEST_DATABASE_URL,库名须带 test)
 pnpm typecheck
 pnpm lint          # Biome
 pnpm build
@@ -676,7 +678,11 @@ pnpm ci:dryrun     # 按 ci.yml 的步骤在本机实跑一遍(需 OWA_CI_DB_URL
 
 `pnpm test:e2e` 默认用 3100 端口,不会碰你正在跑的 5678。
 想打到一个已经起好的服务上:`OWA_E2E_BASE_URL=http://... pnpm test:e2e:run`。
-`pnpm test:e2e-ui` 默认打 5678,换地址同样用 `OWA_E2E_BASE_URL`。
+`pnpm test:e2e-ui` 默认打 5678,换地址同样用 `OWA_E2E_BASE_URL`;默认 2 个并行(都打同一个服务和库,
+全核并行时互相抢,超时比查出的问题还多),要改用 `OWA_E2E_WORKERS`。
+
+测试库每跑一轮端到端都会多出几百个账号与智能体,积到几万个以后页面与汇总变慢、浏览器测试开始超时 ——
+隔一阵跑一次 `pnpm test:db:reset`。有别的连接正在用测试库时它会拒绝执行(加 `--force` 才继续)。
 
 ### CI
 

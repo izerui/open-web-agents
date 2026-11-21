@@ -118,6 +118,14 @@ export class MysqlUserRepo implements UserRepo {
     return Number(rows[0]?.n ?? 0);
   }
 
+  async countActive(): Promise<number> {
+    const rows = await this.db
+      .select({ n: sql<number>`COUNT(*)` })
+      .from(users)
+      .where(eq(users.disabled, 0));
+    return Number(rows[0]?.n ?? 0);
+  }
+
   async listAll(limit = 500): Promise<User[]> {
     const rows = await this.db
       .select(COLUMNS)

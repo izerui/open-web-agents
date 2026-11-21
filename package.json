@@ -13,11 +13,13 @@
     "lint:fix": "biome check --write .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/lib/db/migrate.ts",
+    "test:db:reset": "node scripts/reset-test-db.mjs",
     "worker": "tsx src/worker.ts",
     "worker:prod": "node --import tsx src/worker.ts",
     "test:e2e": "bash scripts/e2e.sh",
     "test:e2e:run": "vitest run --config vitest.e2e.config.ts",
     "test:e2e-ui": "playwright test",
+    "test:e2e-ui:shots": "OWA_UPDATE_DOC_SHOTS=1 playwright test chat-fidelity object-workspace",
     "ci:dryrun": "bash scripts/ci-dryrun.sh"
   },
   "dependencies": {

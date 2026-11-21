@@ -191,7 +191,9 @@ describe("知识库上传文件", () => {
     // 解析出的文字超过知识库总上限:给出原因而不是超时或崩溃
     expect(r.body.results[0]).toMatchObject({ ok: false });
     expect(latencies.length).toBeGreaterThan(3);
-    expect(Math.max(...latencies)).toBeLessThan(1_000);
+    // 解析在独立子进程里,主进程不该被卡住:卡住时健康检查会等到解析结束(十几秒以上)。
+    // 上限给 3 秒 —— 机器忙时正常请求也可能过 1 秒,太紧会把负载误报成阻塞
+    expect(Math.max(...latencies)).toBeLessThan(3_000);
     const after = await upload(owner, agentId, [
       { name: "之后.docx", bytes: docx(["解析重文件之后照常"]) },
     ]);
