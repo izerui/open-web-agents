@@ -3,6 +3,7 @@
 
 import { failureExit } from "@/features/billing/failure-exit";
 import type { DesignOutcome } from "@/lib/modules/agent/domain/design";
+import type { EvalSummary } from "./build-model";
 
 /** 新建页带 ?desc= 进来:会话已载入、还没有任何轮次、这次还没试过 —— 自动把描述发给设计器 */
 export function shouldAutoSend(i: {
@@ -45,6 +46,25 @@ export interface NextAction {
 export interface NextStep {
   text: string;
   actions: NextAction[];
+}
+
+export function resumeNextStep(
+  evaluation: EvalSummary | null,
+  outcomes: Outcomes,
+  released: number | null,
+): NextStep | null {
+  if (!evaluation || evaluation.state === "running") return null;
+  if (released !== null) return nextStepFor({ kind: "published", version: released });
+  const { state, run } = evaluation;
+  if ((state === "passed" || state === "failed") && run)
+    return nextStepFor({ kind: "evalDone", passed: run.passed, total: run.total });
+  if (state === "cases_changed" || (state === "none" && evaluation.previous))
+    return { text: "草稿或用例已更新。", actions: [{ label: "重新运行评测", to: "rerun" }] };
+  if (state === "none")
+    return { text: "草稿已有评测用例。", actions: [{ label: "去评测", to: "eval" }] };
+  if (Object.values(outcomes).some((items) => items.some((item) => item.applied)))
+    return { text: "设计器的改动已保存到草稿。", actions: [{ label: "去试聊", to: "trial" }] };
+  return null;
 }
 export type NextEvent =
   /** stale:修复类改动或已有评测用例 —— 之前的评测结论作废 */

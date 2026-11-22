@@ -130,6 +130,9 @@ export function PublishStage({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [justPublished, setJustPublished] = useState<number | null>(null);
+  const [listing, setListing] = useState<ListingState>({ kind: "loading" });
+  const pendingVersion =
+    listing.kind === "ok" && listing.request?.status === "pending" ? listing.request.version : null;
   const [reveal, setReveal] = useState(0);
   const [diff, setDiff] = useState<{
     title: string;
@@ -359,10 +362,10 @@ export function PublishStage({
         版本（{versions?.length ?? 0}）
       </div>
       <p className="mt-0 mb-1.5 text-[13px] text-muted-foreground">
-        {publishedVersion !== null
-          ? `已发布后，接口调用和其他使用者用发布版 v${publishedVersion}；调用方可用 version 锁定某一版。`
-          : "未发布时，接口调用和其他用户都直接用草稿。"}
-        回滚和设为发布版只需确认，不受评测限制，秒级生效。
+        {listed && marketVersion != null
+          ? `市场和分享入口当前使用 v${marketVersion}。`
+          : "当前没有可供市场用户使用的版本。"}
+        发布新版后，提交上架审核，通过后市场才会换版。
       </p>
       {versions === null && <p className="text-sm text-muted-foreground">载入中…</p>}
       {versions?.length === 0 && (
@@ -377,7 +380,13 @@ export function PublishStage({
             className="flex flex-wrap items-center gap-3 border-b border-line-soft px-1 py-3 text-sm"
           >
             <span className="w-9 font-display text-base font-bold">v{v.version}</span>
-            {current ? <Tag tone="ok">当前发布版</Tag> : <Tag line>历史</Tag>}
+            {current && <Tag tone="ok">当前发布版</Tag>}
+            {pendingVersion === v.version && <Tag tone="warn">等待市场审核</Tag>}
+            {listed && marketVersion === v.version ? (
+              <Tag tone="ok">市场正在使用</Tag>
+            ) : !current && pendingVersion !== v.version ? (
+              <Tag line>历史</Tag>
+            ) : null}
             <Tag line className={ev?.state === "passed" ? "text-success-text" : undefined}>
               <span data-testid="version-eval">{versionEvalText(ev)}</span>
             </Tag>
@@ -446,8 +455,7 @@ export function PublishStage({
                         publishedVersion !== null && v.version < publishedVersion
                           ? `回滚到 v${v.version}？`
                           : `把 v${v.version} 设为发布版？`,
-                      description:
-                        "新的接口调用与其他用户的新会话会立即改用这一版；进行中的会话不受影响。不受评测限制。",
+                      description: `当前发布版将切换到 v${v.version}。市场和分享入口仍以管理员审核通过的版本为准。`,
                       confirmLabel:
                         publishedVersion !== null && v.version < publishedVersion
                           ? "回滚"
@@ -483,6 +491,8 @@ export function PublishStage({
       {canManage ? (
         <SharePanel
           agentId={agentId}
+          listing={listing}
+          setListing={setListing}
           publishedVersion={publishedVersion}
           listed={listed}
           marketVersion={marketVersion}
@@ -543,6 +553,8 @@ export function PublishStage({
 
 function SharePanel({
   agentId,
+  listing,
+  setListing,
   publishedVersion,
   listed,
   marketVersion,
@@ -551,6 +563,8 @@ function SharePanel({
   deletable,
 }: {
   agentId: string;
+  listing: ListingState;
+  setListing: (state: ListingState) => void;
   publishedVersion: number | null;
   listed: boolean;
   marketVersion?: number | null;
@@ -567,7 +581,6 @@ function SharePanel({
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const [listing, setListing] = useState<ListingState>({ kind: "loading" });
   const [listNote, setListNote] = useState("");
   const [listCategory, setListCategory] = useState("");
   const [listError, setListError] = useState("");
@@ -588,8 +601,15 @@ function SharePanel({
       (d) => setGroups(d.groups),
       () => setGroups([]),
     );
-    void fetchListingRequest(agentId).then(setListing);
-  }, [reload, agentId]);
+    let active = true;
+    setListing({ kind: "loading" });
+    void fetchListingRequest(agentId).then((state) => {
+      if (active) setListing(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, [reload, agentId, setListing]);
 
   const targeted = grants ?? [];
   // 分享是把上架的智能体直接推给对方:没上架(或没有审核通过的版本)不能分享

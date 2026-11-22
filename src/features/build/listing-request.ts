@@ -154,6 +154,15 @@ export function listingView(i: {
   if (i.listed) {
     const m = i.marketVersion ?? null;
     const p = i.publishedVersion;
+    if (r?.status === "pending" && m !== null)
+      return {
+        ...base,
+        update: true,
+        text: `已提交 v${r.version} 的更新审核，审核通过前市场上仍是 v${m}`,
+        tone: "warn",
+        canSubmit: false,
+        button: "等待审核",
+      };
     if (m === null || p === null || m === p)
       return {
         ...base,
@@ -163,14 +172,6 @@ export function listingView(i: {
         button: "已上架",
       };
     const update = { ...base, update: true };
-    if (r?.status === "pending")
-      return {
-        ...update,
-        text: `已提交 v${r.version} 的更新审核，审核通过前市场上仍是 v${m}`,
-        tone: "warn",
-        canSubmit: false,
-        button: "等待审核",
-      };
     if (r?.status === "rejected" && r.version === p)
       return {
         ...update,

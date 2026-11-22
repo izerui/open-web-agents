@@ -55,7 +55,7 @@ import {
   stageParam,
 } from "./build-model";
 import { useDeleteAgent } from "./delete-agent";
-import { type NextStep, type NextTarget, nextStepFor } from "./designer-model";
+import { type NextStep, type NextTarget, nextStepFor, resumeNextStep } from "./designer-model";
 import { DesignerPanel, DesignerRail } from "./designer-panel";
 import { type EvalCase, type EvalResult, EvalStage, fixPromptFrom } from "./eval-stage";
 import { ProfileCard, modelLabel } from "./profile-card";
@@ -128,7 +128,7 @@ export function BuildPage({
     () => new Set<SectionKey>(routeId ? ["prompt"] : []),
   );
   /** 设计器底部的「下一步」提示(前端按事件生成) */
-  const [next, setNext] = useState<NextStep | null>(null);
+  const [next, setNext] = useState<NextStep | null>();
   /** 最近一次应用改动的节(「看看改动」展开它)、这次应用是不是「让设计器修复」带来的 */
   const appliedRef = useRef<SectionKey | null>(null);
   const fixingRef = useRef(false);
@@ -1000,7 +1000,15 @@ export function BuildPage({
       onToggleWide={() => setWide((w) => !w)}
       onCollapse={mode === "sheet" ? undefined : () => setDesignerOpen(false)}
       targetName={name}
-      next={next}
+      next={
+        next === undefined && agent && designer.view?.targetId === agent.id
+          ? resumeNextStep(
+              draftEval,
+              designer.outcomes,
+              agent.hasUnpublishedChanges === false ? (agent.publishedVersion ?? null) : null,
+            )
+          : (next ?? null)
+      }
       onNext={(to) => {
         if (mode === "sheet") setMobileDesigner(false);
         void goNext(to);

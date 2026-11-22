@@ -163,8 +163,9 @@ export function useDesigner(opts: {
     const sid = sessionRef.current;
     const all = turnsRef.current;
     const i = pendingAnchor(all);
-    if (!sid || i < 0 || list.length === 0) return;
-    const turnKey = all[i]?.runId ?? `turn-${i}`;
+    if (!sid || list.length === 0) return;
+    // 没有对话轮次时也可以从独立的待确认面板应用草稿。
+    const turnKey = i < 0 ? "draft-panel" : (all[i]?.runId ?? `turn-${i}`);
     try {
       const res = await fetchJson<{ outcomes: Outcomes }>(
         `/api/agents/design/${encodeURIComponent(sid)}/outcomes`,

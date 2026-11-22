@@ -5,8 +5,17 @@ import {
   needsRecharge,
   nextStepFor,
   pendingAnchor,
+  resumeNextStep,
   shouldAutoSend,
 } from "../designer-model";
+
+it("重新打开已应用的草稿时按当前评测进度恢复下一步", () => {
+  const outcomes = { turn: [{ section: "prompt", count: 1, applied: true }] };
+  expect(resumeNextStep({ state: "no_cases" }, outcomes, null)?.actions[0]?.to).toBe("trial");
+  expect(resumeNextStep({ state: "cases_changed" }, outcomes, null)?.actions[0]?.to).toBe("rerun");
+  expect(resumeNextStep({ state: "running" }, outcomes, null)).toBeNull();
+  expect(resumeNextStep({ state: "no_cases" }, {}, null)).toBeNull();
+});
 
 describe("shouldAutoSend:带描述进新建页时自动发给设计器(取舍 1)", () => {
   const base = {
