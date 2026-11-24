@@ -636,12 +636,14 @@ function SharePanel({
   }
 
   function withdraw() {
+    if (listing.kind !== "ok" || listing.request?.status !== "pending") return;
+    const requestId = listing.request.id;
     confirm.ask({
       title: "撤回这条申请？",
       description: "管理员那边不再显示它。改好后可以重新提交。",
       confirmLabel: "撤回申请",
       onConfirm: async () => {
-        const r = await withdrawListingRequest(agentId).catch((e) => ({
+        const r = await withdrawListingRequest(agentId, requestId).catch((e) => ({
           ok: false as const,
           message: errorText(e),
         }));

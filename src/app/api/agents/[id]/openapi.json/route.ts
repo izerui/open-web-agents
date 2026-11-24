@@ -15,11 +15,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { auth, agents, releases } = getContainer();
   try {
     const principal = await auth.resolveWeb(req);
-    await auth.assertCanInvoke(principal, id);
+    const via = await auth.assertCanInvoke(principal, id);
     const agent = await agents.get(id);
     if (!agent) return apiError(404, "not_found", "agent not found");
     // 文档描述的是调用方默认会拿到的那一版(已发布;从未发布则为草稿)
-    const release = await releases.resolve(agent);
+    if (via === "market" && (!agent.marketListed || agent.marketVersion === undefined))
+      return apiError(404, "not_found", "智能体已下架");
+    const release = await releases.resolve(
+      agent,
+      via === "market" ? agent.marketVersion : undefined,
+    );
     const origin = new URL(req.url).origin;
     return Response.json(
       buildAgentOpenApi(

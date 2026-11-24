@@ -125,6 +125,7 @@ export const agentVersions = mysqlTable(
     config: json("config").notNull(),
     contentHash: varchar("content_hash", { length: 64 }).notNull(),
     note: varchar("note", { length: 512 }),
+    wasListed: int("was_listed").notNull().default(0),
     createdBy: varchar("created_by", { length: 36 }).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },

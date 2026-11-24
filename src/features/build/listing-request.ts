@@ -90,9 +90,12 @@ export async function submitListingRequest(
 /** 撤回待审核的申请;成功返回撤回后的申请 */
 export async function withdrawListingRequest(
   agentId: string,
+  requestId: string,
   fetcher: Fetcher = fetch,
 ): Promise<{ ok: true; request: ListingRequest } | { ok: false; message: string }> {
-  const res = await fetcher(url(agentId), { method: "DELETE" });
+  const res = await fetcher(`${url(agentId)}?requestId=${encodeURIComponent(requestId)}`, {
+    method: "DELETE",
+  });
   const data = (await res.json().catch(() => ({}))) as { request?: ListingRequest; error?: string };
   if (res.ok && data.request) return { ok: true, request: data.request };
   return { ok: false, message: data.error || `HTTP ${res.status}` };

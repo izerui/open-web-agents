@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import { getContainer } from "@/lib/container";
 import { authErrorResponse } from "@/lib/modules/access/application/authorize";
 import { hasResourceAccess } from "@/lib/modules/access/domain/grants";
-import { canAccessSession } from "@/lib/modules/access/domain/principal";
+import { canAccessSession, isMarketUsable } from "@/lib/modules/access/domain/principal";
 import { countWaits } from "@/lib/modules/approval/domain/wait-counts";
 import { workspacePathFor } from "@/lib/modules/session/domain/workspace";
 import type { SessionListFilter } from "@/lib/modules/session/ports";
@@ -132,7 +132,7 @@ export async function POST(req: Request) {
     /* 旧字段,仅供回退 */
     assistantId?: string;
     title?: string;
-    versionMode?: "published" | "draft";
+    versionMode?: "published" | "draft" | "market";
     /**
      * 构建页「试聊」:作者用草稿对话。只给网页登录且对该智能体有写权限的人;
      * 固定跑草稿,来源记 trial(不出现在 /chat 的普通会话列表里)。
@@ -143,19 +143,17 @@ export async function POST(req: Request) {
     return Response.json({ error: "trial 须为布尔值", code: "invalid_request" }, { status: 400 });
   }
   const trial = body.trial === true;
-  if (trial && body.versionMode === "published") {
-    return Response.json(
-      { error: "试聊固定使用草稿,不能指定 published", code: "invalid_request" },
-      { status: 400 },
-    );
+  if (trial && (body.versionMode === "published" || body.versionMode === "market")) {
+    return Response.json({ error: "试聊固定使用草稿", code: "invalid_request" }, { status: 400 });
   }
   if (
     body.versionMode !== undefined &&
     body.versionMode !== "published" &&
+    body.versionMode !== "market" &&
     body.versionMode !== "draft"
   ) {
     return Response.json(
-      { error: "versionMode 须为 published 或 draft", code: "invalid_request" },
+      { error: "versionMode 须为 published、market 或 draft", code: "invalid_request" },
       { status: 400 },
     );
   }
@@ -200,8 +198,10 @@ export async function POST(req: Request) {
     return Response.json({ error: "智能体尚未发布", code: "not_published" }, { status: 409 });
   }
   // 试聊走到这里时 canUseDraft 必为 true,不会锁定版本 —— 固定跑草稿
-  if (via === "market") {
-    agentVersion = agent?.marketVersion;
+  if (via === "market" || body.versionMode === "market") {
+    if (!agent || !isMarketUsable(agent))
+      return Response.json({ error: "智能体已下架", code: "not_found" }, { status: 404 });
+    agentVersion = agent.marketVersion;
   } else if (
     agent?.publishedVersion !== undefined &&
     (body.versionMode === "published" || !canUseDraft)

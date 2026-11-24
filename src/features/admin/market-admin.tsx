@@ -226,21 +226,29 @@ function AgentsTab({
     if (busy) return;
     setBusy(item.id);
     try {
-      await fetchJson(`/api/market/${encodeURIComponent(item.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listed: nextListed, category: nextCategory }),
-      });
+      const saved = await fetchJson<{ version: number | null }>(
+        `/api/market/${encodeURIComponent(item.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            listed: nextListed,
+            category: nextCategory,
+            expectedVersion: nextListed && !item.marketListed ? item.publishedVersion : undefined,
+          }),
+        },
+      );
       toast.success(
         item.marketListed === nextListed
           ? `「${item.name}」类别改为${categoryName(nextCategory)}`
           : nextListed
-            ? `「${item.name}」v${item.publishedVersion} 已上架到${categoryName(nextCategory)}`
+            ? `「${item.name}」v${saved.version} 已上架到${categoryName(nextCategory)}`
             : `「${item.name}」已下架`,
       );
       await reload();
     } catch (err) {
       toast.error(errorText(err));
+      await reload();
     } finally {
       setBusy(null);
     }

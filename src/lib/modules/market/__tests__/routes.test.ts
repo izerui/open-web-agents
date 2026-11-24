@@ -158,6 +158,12 @@ describe("market HTTP integration (memory repositories)", () => {
     expect(await pinned("customer", { versionMode: "published" })).toBe(1);
     // 作者走发布指针
     expect(await pinned("owner", { versionMode: "published" })).toBe(2);
+    expect(await pinned("owner", { versionMode: "market" })).toBe(1);
+    const contract = await openapi(
+      request("/api/agents/market-agent/openapi.json", "customer"),
+      context(),
+    );
+    expect((await contract.json()).info.version).toBe("v1");
     // 市场用户的 API Key 同样只拿到 v1
     const issued = await (
       await issueKey(request("/api/keys", "customer", { agentId: publishedAgent.id, name: "M" }))

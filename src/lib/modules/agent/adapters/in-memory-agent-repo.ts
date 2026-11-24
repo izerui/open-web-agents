@@ -4,6 +4,11 @@ import { isSystemAgent } from "../domain/system-agent";
 /** 内存智能体仓储。垂直切片先内置一个通用智能体,构建器与 MySQL adapter 后续接入。 */
 export class InMemoryAgentRepo implements AgentRepo {
   private items = new Map<string, Agent>();
+  private marketHistory = new Map<string, Set<number>>();
+
+  wasListed(id: string, version: number) {
+    return this.marketHistory.get(id)?.has(version) ?? false;
+  }
 
   constructor(seed: Agent[] = []) {
     // 存副本:调用方传进来的种子对象不能被后续的发布指针等写入改掉
@@ -88,6 +93,10 @@ export class InMemoryAgentRepo implements AgentRepo {
     agent.marketListed = listing.listed;
     agent.marketCategory = listing.category;
     agent.marketVersion = version;
+    if (version !== undefined) {
+      const history = this.marketHistory.get(id) ?? new Set<number>();
+      this.marketHistory.set(id, history.add(version));
+    }
     return true;
   }
 

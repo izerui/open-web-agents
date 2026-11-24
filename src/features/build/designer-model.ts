@@ -54,14 +54,16 @@ export function resumeNextStep(
   released: number | null,
 ): NextStep | null {
   if (!evaluation || evaluation.state === "running") return null;
-  if (released !== null) return nextStepFor({ kind: "published", version: released });
   const { state, run } = evaluation;
-  if ((state === "passed" || state === "failed") && run)
-    return nextStepFor({ kind: "evalDone", passed: run.passed, total: run.total });
   if (state === "cases_changed" || (state === "none" && evaluation.previous))
     return { text: "草稿或用例已更新。", actions: [{ label: "重新运行评测", to: "rerun" }] };
   if (state === "none")
     return { text: "草稿已有评测用例。", actions: [{ label: "去评测", to: "eval" }] };
+  if (state === "failed" && run)
+    return nextStepFor({ kind: "evalDone", passed: run.passed, total: run.total });
+  if (released !== null) return nextStepFor({ kind: "published", version: released });
+  if (state === "passed" && run)
+    return nextStepFor({ kind: "evalDone", passed: run.passed, total: run.total });
   if (Object.values(outcomes).some((items) => items.some((item) => item.applied)))
     return { text: "设计器的改动已保存到草稿。", actions: [{ label: "去试聊", to: "trial" }] };
   return null;

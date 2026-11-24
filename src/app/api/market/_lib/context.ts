@@ -22,11 +22,16 @@ export function listingRequestsOf(
 export function lockedListing<T>(
   container: ReturnType<typeof getContainer>,
   agentId: string,
-  fn: (s: { requests: ListingRequests; market: AgentMarket }) => Promise<T>,
+  fn: (s: {
+    agents: ReturnType<typeof getContainer>["agents"];
+    requests: ListingRequests;
+    market: AgentMarket;
+  }) => Promise<T>,
 ): Promise<T> {
   return container.listingTx(agentId, ({ agents, listingRequests }) => {
     const market = new AgentMarket(agents, container.releases, container.marketStats);
     return fn({
+      agents,
       market,
       requests: new ListingRequests({
         repo: listingRequests,

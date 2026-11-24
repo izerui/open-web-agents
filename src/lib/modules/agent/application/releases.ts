@@ -188,8 +188,8 @@ export class AgentReleases {
     return new Map(found.map((v) => [v.agentId, v]));
   }
 
-  list(agentId: string) {
-    return this.versions.list(agentId);
+  list(agentId: string, marketThrough?: number) {
+    return this.versions.list(agentId, marketThrough);
   }
 
   get(agentId: string, version: number) {

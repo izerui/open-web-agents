@@ -58,7 +58,7 @@ export interface AgentVersionRepo {
   get(agentId: string, version: number): Promise<AgentVersion | null>;
 
   /** 按版本号倒序;不含 config,列表用。 */
-  list(agentId: string): Promise<Omit<AgentVersion, "config">[]>;
+  list(agentId: string, marketThrough?: number): Promise<Omit<AgentVersion, "config">[]>;
 
   /** 一次取多个智能体当前发布的版本(列表页避免 N+1)。 */
   getMany(keys: { agentId: string; version: number }[]): Promise<AgentVersion[]>;

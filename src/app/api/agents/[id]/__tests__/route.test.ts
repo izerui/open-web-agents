@@ -12,7 +12,8 @@ vi.mock("@/lib/container", () => ({
   getContainer: () => ({ agents: { softDelete }, audit: { record: async () => {} } }),
 }));
 vi.mock("@/app/api/market/_lib/context", () => ({
-  listingRequestsOf: () => ({ closePending }),
+  lockedListing: (_container: unknown, _id: string, fn: (s: unknown) => unknown) =>
+    fn({ agents: { softDelete }, requests: { closePending } }),
 }));
 
 const del = async (id: string) => {

@@ -130,7 +130,7 @@ export class AgentMarket {
   ): Promise<{ version: number; createdAt: number; note: string | null }[]> {
     const current = agent.marketVersion;
     if (current === undefined || !this.releases.list) return [];
-    const all = await this.releases.list(agent.id).catch(() => []);
+    const all = await this.releases.list(agent.id, current).catch(() => []);
     return all
       .filter((v) => v.version <= current)
       .sort((a, b) => b.version - a.version)
@@ -151,7 +151,7 @@ export class AgentMarket {
     if (
       typeof body.listed !== "boolean" ||
       !validCategory(body.category) ||
-      Object.keys(body).some((key) => key !== "listed" && key !== "category")
+      Object.keys(body).some((key) => !["listed", "category", "expectedVersion"].includes(key))
     ) {
       throw new MarketError(400, "invalid_request", "须指定上架状态和有效类别");
     }
@@ -163,6 +163,8 @@ export class AgentMarket {
       const published = keep ? undefined : (await this.releases.publishedOf([agent])).get(id);
       version = keep ? agent.marketVersion : published?.version;
       if (version === undefined) throw new MarketError(409, "not_published", "请先发布智能体");
+      if (body.expectedVersion !== undefined && body.expectedVersion !== version)
+        throw new MarketError(409, "agent_changed", "版本已变化，请核对后再上架");
       // 新上架的(管理员直接上架)同样不能带写死的密钥;已上架只改类别的不动版本,不再检查
       if (published) assertNoHardcodedSecrets(published.config);
     }

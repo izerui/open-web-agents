@@ -2,6 +2,7 @@ import { GET as manageAgents } from "@/app/api/admin/market/agents/route";
 import { POST as decide } from "@/app/api/admin/market/requests/[id]/route";
 import { GET as queue } from "@/app/api/admin/market/requests/route";
 import { GET as getMine, POST as submit } from "@/app/api/agents/[id]/listing-request/route";
+import { PATCH as changeListing } from "@/app/api/market/[id]/route";
 import { fixture, publishedAgent } from "@/lib/modules/market/__tests__/fixture";
 import { InMemoryListingRequestRepo } from "@/lib/modules/market/adapters/in-memory-listing-request-repo";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,6 +42,34 @@ beforeEach(async () => {
 });
 
 describe("所有者端:POST/GET /api/agents/[id]/listing-request", () => {
+  it("上架核对版本；管理员下架时关闭待审更新", async () => {
+    const change = (body: object) =>
+      changeListing(
+        request("/api/market/market-agent", "admin", { category: "research", ...body }),
+        agentCtx(),
+      );
+    expect((await change({ listed: true, expectedVersion: 2 })).status).toBe(409);
+    expect((await change({ listed: true, expectedVersion: 1 })).status).toBe(200);
+    const draft = await container.agents.get(publishedAgent.id);
+    if (!draft) throw new Error("missing fixture");
+    await container.releases.publish(draft, "owner");
+    const response = await submit(
+      request("/api/agents/market-agent/listing-request", "owner", {}),
+      agentCtx(),
+    );
+    expect(response.status).toBe(201);
+    const { request: update } = await response.json();
+    expect((await change({ listed: false })).status).toBe(200);
+    expect(await container.listingRequests.get(update.id)).toMatchObject({ status: "withdrawn" });
+    expect(
+      (
+        await decide(
+          request("/api/admin/market/requests", "admin", { action: "approve" }),
+          reqCtx(update.id),
+        )
+      ).status,
+    ).toBe(409);
+  });
   it("所有者申请成功 201,随后 GET 读到最新一条;再申请 409 pending_exists", async () => {
     const res = await submit(
       request("/api/agents/market-agent/listing-request", "owner", { note: "财务部在用" }),

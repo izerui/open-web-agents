@@ -34,8 +34,13 @@ export class InMemoryAgentVersionRepo implements AgentVersionRepo {
     return v ? structuredClone(v) : null;
   }
 
-  async list(agentId: string): Promise<Omit<AgentVersion, "config">[]> {
+  async list(agentId: string, marketThrough?: number): Promise<Omit<AgentVersion, "config">[]> {
     return [...(this.items.get(agentId) ?? [])]
+      .filter(
+        (v) =>
+          marketThrough === undefined ||
+          (v.version <= marketThrough && this.agents.wasListed(agentId, v.version)),
+      )
       .sort((a, b) => b.version - a.version)
       .map(({ config: _c, ...rest }) => structuredClone(rest));
   }

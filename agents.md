@@ -56,12 +56,6 @@ Open Web Agents 是一个基于 `@anthropic-ai/claude-agent-sdk` 的多智能体
 - MySQL 租约队列 + Redis 事件总线
 - 健康检查、用量统计、工作空间 GC
 
-### 2.6 嵌入能力
-
-- 服务端生成 embed token
-- 浏览器端通过 embed token 发起运行
-- 平台提供嵌入脚本
-
 ---
 
 ## 3. 核心设计
@@ -444,9 +438,6 @@ Redis 当前用于:
 | --- | --- |
 | `POST /api/agents/{id}/invoke` | 对外触发智能体运行 |
 | `GET /api/agents/{id}/result` | 查询任务结果 |
-| `POST /api/embed/token` | 生成 embed token |
-| `POST /api/embed/run` | 嵌入会话运行 |
-| `GET /api/embed/script` | 嵌入脚本 |
 
 ### 11.4 健康检查
 
@@ -459,7 +450,7 @@ Redis 当前用于:
 
 ## 12. 权限与凭证链
 
-### 12.1 三类鉴权
+### 12.1 两类鉴权
 
 1. Web 登录态
    - cookie 鉴权
@@ -468,10 +459,6 @@ Redis 当前用于:
 2. API Key
    - 第三方系统调用
    - 不等价于 Web 登录态
-
-3. Embed token
-   - 嵌入式前端调用
-   - 权限边界小于 API Key
 
 ### 12.2 凭证优先级
 

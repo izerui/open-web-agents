@@ -196,11 +196,16 @@ describe("撤回与自己下架的入口", () => {
 
   it("撤回、下架的接口封装", async () => {
     expect(
-      await withdrawListingRequest("a", respond(200, { request: req({ status: "withdrawn" }) })),
+      await withdrawListingRequest(
+        "a",
+        "r1",
+        respond(200, { request: req({ status: "withdrawn" }) }),
+      ),
     ).toEqual({ ok: true, request: req({ status: "withdrawn" }) });
     expect(
       await withdrawListingRequest(
         "a",
+        "r1",
         respond(409, { code: "no_pending", error: "没有待审核的申请" }),
       ),
     ).toEqual({ ok: false, message: "没有待审核的申请" });

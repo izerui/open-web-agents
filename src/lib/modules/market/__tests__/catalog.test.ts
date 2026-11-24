@@ -74,8 +74,7 @@ describe("market use-only catalog", () => {
     view = await h.market.detail(user, subject, publishedAgent.id);
     expect(view.recentVersions.map((v) => [v.version, v.note])).toEqual([
       [4, "第四版"],
-      [3, "第三版"],
-      [2, "第二版"],
+      [1, null],
     ]);
     for (const v of view.recentVersions) {
       expect(typeof v.createdAt).toBe("number");

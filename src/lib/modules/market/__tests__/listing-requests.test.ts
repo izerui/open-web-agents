@@ -272,9 +272,12 @@ describe("ListingRequests:申请与审核的规则", () => {
   it("作者撤回待审核的申请:状态 withdrawn,之后可重新提交;别人不能撤;管理员不能再处理", async () => {
     const r = await service.submit(...OWNER, await agent(), {});
     await expect(
-      service.withdraw(web("other"), subj("other"), await agent()),
+      service.withdraw(web("other"), subj("other"), await agent(), r.id),
     ).rejects.toMatchObject({ status: 403 });
-    const w = await service.withdraw(...OWNER, await agent());
+    await expect(service.withdraw(...OWNER, await agent(), "older")).rejects.toMatchObject({
+      status: 409,
+    });
+    const w = await service.withdraw(...OWNER, await agent(), r.id);
     expect(w).toMatchObject({
       id: r.id,
       status: "withdrawn",
@@ -284,7 +287,7 @@ describe("ListingRequests:申请与审核的规则", () => {
     await expect(
       service.decide(ADMIN[0], r.id, { action: "approve", category: "general" }),
     ).rejects.toMatchObject({ status: 409, code: "not_pending" });
-    await expect(service.withdraw(...OWNER, await agent())).rejects.toMatchObject({
+    await expect(service.withdraw(...OWNER, await agent(), r.id)).rejects.toMatchObject({
       status: 409,
       code: "no_pending",
     });

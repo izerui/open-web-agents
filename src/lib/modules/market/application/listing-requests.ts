@@ -121,12 +121,19 @@ export class ListingRequests {
   }
 
   /** 作者撤回待审核的申请(上架申请或更新审核);撤回后可以改好再重新提交 */
-  async withdraw(principal: Principal, subject: Subject, agent: Agent): Promise<ListingRequest> {
+  async withdraw(
+    principal: Principal,
+    subject: Subject,
+    agent: Agent,
+    requestId: string,
+  ): Promise<ListingRequest> {
     this.assertOwner(principal, subject, agent);
     const latest = await this.deps.repo.latestFor(agent.id);
     if (latest?.status !== "pending") {
       throw new MarketError(409, "no_pending", "没有待审核的申请");
     }
+    if (latest.id !== requestId)
+      throw new MarketError(409, "not_pending", "申请已变化，请刷新后再撤回");
     const done = await this.closeOne(latest.id, subject.userId, "作者撤回");
     if (!done) throw new MarketError(409, "not_pending", "这条申请刚被管理员处理了,请刷新查看");
     return done;

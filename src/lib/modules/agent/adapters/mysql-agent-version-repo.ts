@@ -99,11 +99,21 @@ export class MysqlAgentVersionRepo implements AgentVersionRepo {
     return rows[0] ? toVersion(rows[0]) : null;
   }
 
-  async list(agentId: string): Promise<Omit<AgentVersion, "config">[]> {
+  async list(agentId: string, marketThrough?: number): Promise<Omit<AgentVersion, "config">[]> {
     const rows = await this.db
       .select(META)
       .from(agentVersions)
-      .where(eq(agentVersions.agentId, agentId))
+      .where(
+        and(
+          eq(agentVersions.agentId, agentId),
+          marketThrough === undefined
+            ? undefined
+            : and(
+                eq(agentVersions.wasListed, 1),
+                sql`${agentVersions.version} <= ${marketThrough}`,
+              ),
+        ),
+      )
       .orderBy(desc(agentVersions.version))
       .limit(200);
     return rows.map(toMeta);

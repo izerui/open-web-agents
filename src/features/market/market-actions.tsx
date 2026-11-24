@@ -48,12 +48,15 @@ export async function startAgentSession(
           )
         ).agent
       : null;
-  const result = await fetchJson<{ session: { id: string } }>("/api/sessions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(mode === "market" ? { agentId, versionMode: "published" } : { agentId }),
-  });
-  return { id: result.session.id, name: market?.name, version: market?.publishedVersion };
+  const result = await fetchJson<{ session: { id: string; agentVersion?: number } }>(
+    "/api/sessions",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(mode === "market" ? { agentId, versionMode: "market" } : { agentId }),
+    },
+  );
+  return { id: result.session.id, name: market?.name, version: result.session.agentVersion };
 }
 
 /** 立即使用 / 克隆 的进行中状态与动作;同一时刻只允许一个请求在路上。 */

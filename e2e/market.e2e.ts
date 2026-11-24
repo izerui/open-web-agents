@@ -323,7 +323,7 @@ describe.skipIf(!databaseUrl)("market end-to-end", () => {
     expect(req1.status).toBe(201);
     expect((await customer.del(`/api/agents/${id}/listing-request`)).status).toBe(404);
     const w = await owner.del<{ request: { status: string; reason: string } }>(
-      `/api/agents/${id}/listing-request`,
+      `/api/agents/${id}/listing-request?requestId=${req1.body.request.id}`,
     );
     expect(w.status).toBe(200);
     expect(w.body.request).toMatchObject({ status: "withdrawn", reason: "作者撤回" });
@@ -391,7 +391,7 @@ describe.skipIf(!databaseUrl)("market end-to-end", () => {
       expect(req.status).toBe(201);
       const [approve, withdraw] = await Promise.all([
         admin.post(`/api/admin/market/requests/${req.body.request.id}`, { action: "approve" }),
-        owner.del(`/api/agents/${id}/listing-request`),
+        owner.del(`/api/agents/${id}/listing-request?requestId=${req.body.request.id}`),
       ]);
       // 恰好一方成功
       expect([approve.status, withdraw.status].sort()).toEqual([200, 409]);

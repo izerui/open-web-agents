@@ -14,6 +14,14 @@ it("重新打开已应用的草稿时按当前评测进度恢复下一步", () =
   expect(resumeNextStep({ state: "no_cases" }, outcomes, null)?.actions[0]?.to).toBe("trial");
   expect(resumeNextStep({ state: "cases_changed" }, outcomes, null)?.actions[0]?.to).toBe("rerun");
   expect(resumeNextStep({ state: "running" }, outcomes, null)).toBeNull();
+  expect(resumeNextStep({ state: "cases_changed" }, outcomes, 1)?.actions[0]?.to).toBe("rerun");
+  expect(
+    resumeNextStep(
+      { state: "failed", run: { id: "r", passed: 0, total: 1, createdAt: 1 } },
+      outcomes,
+      1,
+    )?.actions[0]?.to,
+  ).toBe("fix");
   expect(resumeNextStep({ state: "no_cases" }, {}, null)).toBeNull();
 });
 

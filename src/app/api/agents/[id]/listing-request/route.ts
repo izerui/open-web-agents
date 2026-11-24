@@ -1,6 +1,7 @@
 import { openAgent } from "@/app/api/agents/_lib/agent-access";
 import { listingRequestsOf, lockedListing, marketError } from "@/app/api/market/_lib/context";
 import { getContainer } from "@/lib/container";
+import { MarketError } from "@/lib/modules/market/application/catalog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,12 +39,12 @@ export async function POST(req: Request, { params }: Context) {
   if (!opened.ok) return opened.res;
   const container = getContainer();
   try {
-    const created = await listingRequestsOf(container).submit(
-      opened.principal,
-      opened.subject,
-      opened.agent,
-      await req.json().catch(() => null),
-    );
+    const body = await req.json().catch(() => null);
+    const created = await lockedListing(container, id, async ({ agents, requests }) => {
+      const current = await agents.get(id);
+      if (!current) throw new MarketError(404, "not_found", "智能体已删除");
+      return requests.submit(opened.principal, opened.subject, current, body);
+    });
     await container.audit.record({
       actor: opened.principal,
       action: "market.listing_request",
@@ -71,7 +72,12 @@ export async function DELETE(req: Request, { params }: Context) {
   const container = getContainer();
   try {
     const withdrawn = await lockedListing(container, id, ({ requests }) =>
-      requests.withdraw(opened.principal, opened.subject, opened.agent),
+      requests.withdraw(
+        opened.principal,
+        opened.subject,
+        opened.agent,
+        new URL(req.url).searchParams.get("requestId") ?? "",
+      ),
     );
     await container.audit.record({
       actor: opened.principal,

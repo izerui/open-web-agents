@@ -190,30 +190,47 @@ export class MysqlAgentRepo implements AgentRepo {
     if (isSystemAgent(id)) return false;
     // 上架不给版本 = 当前发布版
     const version = listing.version ?? agents.publishedVersion;
-    const result = await this.db
-      .update(agents)
-      .set({
-        marketListed: listing.listed ? 1 : 0,
-        marketCategory: listing.category,
-        marketVersion: listing.listed ? sql`${version}` : null,
-      })
-      .where(
-        and(
-          eq(agents.id, id),
-          isNull(agents.deletedAt),
-          listing.listed
-            ? exists(
-                this.db
-                  .select({ agentId: agentVersions.agentId })
-                  .from(agentVersions)
-                  .where(
-                    and(eq(agentVersions.agentId, agents.id), eq(agentVersions.version, version)),
-                  ),
-              )
-            : undefined,
-        ),
-      );
-    return ((result as unknown as [{ affectedRows: number }])[0]?.affectedRows ?? 0) > 0;
+    return this.db.transaction(async (tx) => {
+      const result = await tx
+        .update(agents)
+        .set({
+          marketListed: listing.listed ? 1 : 0,
+          marketCategory: listing.category,
+          marketVersion: listing.listed ? sql`${version}` : null,
+        })
+        .where(
+          and(
+            eq(agents.id, id),
+            isNull(agents.deletedAt),
+            listing.listed
+              ? exists(
+                  tx
+                    .select({ agentId: agentVersions.agentId })
+                    .from(agentVersions)
+                    .where(
+                      and(eq(agentVersions.agentId, agents.id), eq(agentVersions.version, version)),
+                    ),
+                )
+              : undefined,
+          ),
+        );
+      const changed = ((result as unknown as [{ affectedRows: number }])[0]?.affectedRows ?? 0) > 0;
+      if (changed && listing.listed) {
+        await tx
+          .update(agentVersions)
+          .set({ wasListed: 1 })
+          .where(
+            and(
+              eq(agentVersions.agentId, id),
+              eq(
+                agentVersions.version,
+                tx.select({ v: agents.marketVersion }).from(agents).where(eq(agents.id, id)),
+              ),
+            ),
+          );
+      }
+      return changed;
+    });
   }
 
   async setSeedHash(id: string, hash: string): Promise<void> {
