@@ -82,9 +82,8 @@ export function ReadonlyAccess({ agent }: { agent: BuildAgent }) {
           <p className="mt-2 mb-0 text-sm text-muted-foreground">
             {version !== null ? (
               <>
-                不传 version 时调用当前发布版 v{version}
-                ，作者发布新版本后自动切换；需要固定某一版时在请求体里加{" "}
-                <span className="font-mono text-foreground">"version": {version}</span>。
+                默认调用审核通过的市场版 v{version}。市场更新后，新调用自动使用新版。 显式指定
+                version 时，它必须与当前市场版本一致。
               </>
             ) : (
               "还没发布：调用直接跑作者的草稿，作者一改调用结果就可能变化。"
@@ -94,12 +93,10 @@ export function ReadonlyAccess({ agent }: { agent: BuildAgent }) {
 
         <Block icon={<KeyRound />} title="签一个 API Key">
           <p className="mt-1.5 mb-3 text-sm text-muted-foreground">
-            在 API Key 页签发，用途选这个智能体（ID：
-            <span className="font-mono text-foreground">{id}</span>
-            ）。Key 只在后端用，明文只显示一次。
+            签发页会选中「{agent.name}」。请在后端保存和使用 Key，明文只显示一次。
           </p>
           <Button asChild className="max-md:h-11">
-            <Link href="/developer/keys">
+            <Link href={`/developer/keys?forAgent=${encodeURIComponent(id)}`}>
               <KeyRound />去 API Key 页签发
             </Link>
           </Button>

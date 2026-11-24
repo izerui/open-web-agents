@@ -267,7 +267,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
             <h3 className="mb-3 text-[15px] font-semibold">版本说明</h3>
             <VersionNotes agent={agent} published={published} />
             <p className="mt-2.5 text-xs text-muted-foreground">
-              立即使用跑的是当前发布版；API 调用可以传 version 锁定某一版。
+              从这里开始的新对话使用审核通过的市场版。市场用户的 API 调用也跟随市场版本。
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-card px-[22px] py-5">

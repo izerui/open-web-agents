@@ -109,9 +109,9 @@ describe("buildSnippets 文本内容", () => {
   });
 
   it("三种示例都指明:同一把 Key 读取任务工作目录与订阅过程", () => {
-    expect(s.curl).toContain("https://owa.example.com/api/sessions/<sessionId>/files");
+    expect(s.curl).toContain("https://owa.example.com/api/sessions/$session_id/files");
     expect(s.curl).toContain("files?download=");
-    expect(s.curl).toContain("/api/sessions/<sessionId>/events?runId=<taskId>");
+    expect(s.curl).toContain("/api/sessions/$session_id/events?runId=$task_id");
     expect(s.python).toContain('session_id = r.json().get("sessionId")');
     expect(s.python).toContain("/events?runId={task_id}");
     expect(s.node).toContain("const { taskId, sessionId } = await r.json();");
@@ -216,7 +216,7 @@ function runFile(cmd: string, file: string): Promise<RunOutcome> {
     execFile(
       cmd,
       [file],
-      { env: { ...process.env, OWA_API_KEY: "k" }, timeout: 15_000 },
+      { env: { ...process.env, OWA_API_KEY: "k", OWA_REQUEST_ID: "receipt-6000" }, timeout: 15_000 },
       (err, stdout, stderr) => {
         const code = err ? (typeof err.code === "number" ? err.code : null) : 0;
         ok({ code, stdout, stderr, ms: Date.now() - t0 });
@@ -240,6 +240,14 @@ function snippetFor(mode: Mode) {
 }
 
 const hasNode18 = Number(process.versions.node.split(".")[0]) >= 18;
+
+it("curl 从受理响应取得任务编号并输出最终结果", async () => {
+  const file = path.join(outDir, "ok.sh");
+  fs.writeFileSync(file, snippetFor("ok").curl);
+  const r = await runFile("sh", file);
+  expect(r.code, r.stderr).toBe(0);
+  expect(JSON.parse(r.stdout)).toEqual({ ok: 1 });
+});
 
 describe.skipIf(!hasNode18)("Node 示例:真实网络下的结束行为", () => {
   const run = (mode: Mode) => {

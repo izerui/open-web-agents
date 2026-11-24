@@ -8,8 +8,10 @@ export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: PageSearchParams }) {
   // 旧的 /developer/keys?agent=x:单个智能体的接入在它的构建页
-  const target = legacyRedirect("/developer/keys", await toSearchParams(searchParams));
+  const params = await toSearchParams(searchParams);
+  const target = legacyRedirect("/developer/keys", params);
   if (target) redirect(target);
   await requireLogin();
-  return <DeveloperKeysView />;
+  const forAgent = params.get("forAgent") ?? "";
+  return <DeveloperKeysView key={forAgent} initialAgent={forAgent} />;
 }

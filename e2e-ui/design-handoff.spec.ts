@@ -98,6 +98,19 @@ test("从工作室继续设计，并核对作者与市场用户看到的待审�
           width,
         );
     }
+    await market.getByRole("link", { name: "API 接入" }).click();
+    await expect(market.getByText(/默认调用审核通过的市场版 v1/)).toBeVisible();
+    await market.getByRole("link", { name: "去 API Key 页签发" }).click();
+    await expect(market.getByLabel("限定智能体")).toHaveValue(id);
+    await market.getByLabel("用途备注").fill("报销系统对接");
+    await market
+      .getByRole("region", { name: "签发新 Key" })
+      .getByRole("button", { name: "签发 Key", exact: true })
+      .click();
+    const back = market.getByRole("link", { name: `查看「${name}」的接入说明` });
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(market.getByText(/默认调用审核通过的市场版 v1/)).toBeVisible();
   } finally {
     await customer.close();
     await restore();

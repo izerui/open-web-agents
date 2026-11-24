@@ -163,7 +163,10 @@ describe("market HTTP integration (memory repositories)", () => {
       request("/api/agents/market-agent/openapi.json", "customer"),
       context(),
     );
-    expect((await contract.json()).info.version).toBe("v1");
+    const doc = await contract.json();
+    expect(doc.info.version).toBe("v1");
+    const input = doc.paths[`/api/agents/${publishedAgent.id}/invoke`].post.requestBody.content;
+    expect(input["application/json"].schema.properties.version).toMatchObject({ const: 1 });
     // 市场用户的 API Key 同样只拿到 v1
     const issued = await (
       await issueKey(request("/api/keys", "customer", { agentId: publishedAgent.id, name: "M" }))

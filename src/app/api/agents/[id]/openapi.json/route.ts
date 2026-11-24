@@ -35,6 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           inputSchema: release.config.inputSchema,
           outputSchema: release.config.outputSchema,
           version: release.version,
+          marketOnly: via === "market",
         },
         origin,
       ),

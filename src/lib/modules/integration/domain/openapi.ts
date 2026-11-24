@@ -14,6 +14,7 @@ export interface OpenApiAgent {
   outputSchema?: JsonSchema;
   /** 文档对应的已发布版本;null = 草稿(从未发布) */
   version?: number | null;
+  marketOnly?: boolean;
 }
 
 const ERROR = {
@@ -97,7 +98,10 @@ export function buildAgentOpenApi(agent: OpenApiAgent, origin: string): Record<s
                     version: {
                       type: "integer",
                       minimum: 1,
-                      description: agent.version
+                      ...(agent.marketOnly && agent.version ? { const: agent.version } : {}),
+                      description: agent.marketOnly
+                        ? `省略时使用当前审核通过的市场版本。指定时必须等于当前市场版本（本文档对应 v${agent.version}），市场换版后指定旧版会返回 404。`
+                        : agent.version
                         ? `锁定智能体版本;不传 = 当前发布的版本(本文档对应 v${agent.version})`
                         : "锁定智能体版本;该智能体尚未发布,不传则使用草稿",
                     },

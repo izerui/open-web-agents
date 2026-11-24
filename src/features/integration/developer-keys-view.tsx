@@ -72,7 +72,7 @@ const GRACE_HOURS = 24;
  * 单个智能体的调用代码、在线试调、Webhook 地址与投递记录在它的构建页「接入」阶段 ——
  * 这里只给入口,不再有 ?agent= 的单智能体模式。
  */
-export function DeveloperKeysView() {
+export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string }) {
   const { me } = useMe();
   const confirm = useConfirm();
   const reloadSeq = useRef(0);
@@ -91,7 +91,7 @@ export function DeveloperKeysView() {
   const [keyLimit, setKeyLimit] = useState("");
   /** 有效天数;空 = 不过期 */
   const [keyDays, setKeyDays] = useState("");
-  const [keyAgent, setKeyAgent] = useState("");
+  const [keyAgent, setKeyAgent] = useState(initialAgent);
   const [formError, setFormError] = useState("");
   /** 报错对应的输入框,标红并把焦点放过去 */
   const [errField, setErrField] = useState<"name" | "rpm" | null>(null);
@@ -101,6 +101,8 @@ export function DeveloperKeysView() {
   const [issued, setIssued] = useState<Issued | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const agentById = useMemo(() => new Map(agents.map((a) => [a.id, a])), [agents]);
+  const unavailableScope =
+    Boolean(keyAgent) && (!agentsLoaded || Boolean(agentsError) || !agentById.has(keyAgent));
 
   /** Key 与智能体各拉各的:任一块失败只影响它自己,并说得出是哪一块 */
   const reload = useCallback(async () => {
@@ -136,7 +138,7 @@ export function DeveloperKeysView() {
   }
 
   async function issueKey() {
-    if (busy) return;
+    if (busy || unavailableScope) return;
     const name = keyName.trim();
     if (!name) {
       setErrField("name");
@@ -339,6 +341,11 @@ export function DeveloperKeysView() {
                 disabled={!agentsLoaded || Boolean(agentsError)}
               >
                 <option value="">不限（可调用我能用的全部智能体）</option>
+                {keyAgent && !agentById.has(keyAgent) && (
+                  <option value={keyAgent} disabled>
+                    {agentsLoaded ? "所选智能体不可用" : "正在读取所选智能体…"}
+                  </option>
+                )}
                 {agents.map((a) => (
                   <option key={a.id} value={a.id}>
                     仅 {a.name}
@@ -349,7 +356,7 @@ export function DeveloperKeysView() {
             <Button
               type="submit"
               className="max-lg:col-span-2 max-sm:col-span-1"
-              disabled={busy !== null}
+              disabled={busy !== null || unavailableScope}
             >
               <KeyRound />
               {busy === "issue" ? "签发中…" : "签发 Key"}
@@ -401,7 +408,7 @@ export function DeveloperKeysView() {
                   className="text-sm underline decoration-[#C9C4B8] underline-offset-[3px]"
                   href={agentHref({ id: issued.agentId, stage: "access" })}
                 >
-                  去「{issuedAgent?.name ?? issued.agentId}」的接入页试调
+                  查看「{issuedAgent?.name ?? issued.agentId}」的接入说明
                 </Link>
               )}
             </div>

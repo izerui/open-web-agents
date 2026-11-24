@@ -159,32 +159,53 @@ export function buildSnippets({
   // 示例过不了入参校验时,在代码里也写明 —— 代码常被单独复制走,只靠界面提示不够
   const todo = sample.valid ? "" : "需要按实际填写:示例入参未通过该智能体的 inputSchema 校验";
 
-  const curl = `${todo ? `# ${todo}\n` : ""}curl -X POST ${invokeUrl} \\
+  const keyHint = "将 OWA_REQUEST_ID 设为这笔业务请求的唯一编号。同一笔重试沿用原编号，新任务换新编号。";
+  const curl = `${todo ? `# ${todo}\n` : ""}# ${keyHint}
+# 需要 curl 和 jq
+(
+set -eu
+: "\${OWA_REQUEST_ID:?请先设置 OWA_REQUEST_ID}" "\${OWA_API_KEY:?请先设置 OWA_API_KEY}"
+command -v jq >/dev/null || { echo '请先安装 jq' >&2; exit 1; }
+accepted=$(curl -fsS --max-time 30 -X POST ${invokeUrl} \\
   -H "X-Api-Key: $OWA_API_KEY" \\
-  -H "Idempotency-Key: $(uuidgen)" \\
+  -H "Idempotency-Key: $OWA_REQUEST_ID" \\
   -H "Content-Type: application/json" \\
-  -d ${shellQuote(body)}
-# → 202 { "taskId": "…", "sessionId": "…" }
-
-curl ${origin}/api/agents/<taskId>/result -H "X-Api-Key: $OWA_API_KEY"
-# → { "status": "success", "done": true, "${resultField}": … }
+  -d ${shellQuote(body)})
+task_id=$(printf '%s' "$accepted" | jq -er '.taskId')
+session_id=$(printf '%s' "$accepted" | jq -er '.sessionId')
+echo "taskId=$task_id sessionId=$session_id" >&2
+deadline=$(( $(date +%s) + ${N} ))
+while :; do
+  left=$(( deadline - $(date +%s) ))
+  [ "$left" -gt 0 ] || { echo "等待结果超时，taskId=$task_id" >&2; exit 1; }
+  result=$(curl -fsS --max-time "$left" "${origin}/api/agents/$task_id/result" -H "X-Api-Key: $OWA_API_KEY")
+  if printf '%s' "$result" | jq -e '.done == true' >/dev/null; then
+    printf '%s' "$result" | jq -r 'if .status == "success" then .${resultField} else error(.error | tostring) end'
+    break
+  fi
+  sleep 1
+done
 
 # 可选:用同一把 Key 读取这次任务的工作目录(智能体产出的文件)
-curl "${origin}/api/sessions/<sessionId>/files" -H "X-Api-Key: $OWA_API_KEY"
-curl -OJ "${origin}/api/sessions/<sessionId>/files?download=<文件路径>" -H "X-Api-Key: $OWA_API_KEY"
+# curl "${origin}/api/sessions/$session_id/files" -H "X-Api-Key: $OWA_API_KEY"
+# curl -OJ "${origin}/api/sessions/$session_id/files?download=<文件路径>" -H "X-Api-Key: $OWA_API_KEY"
 
 # 可选:实时跟随过程(SSE,收到 kind 为 result 的事件后服务端关流)
-curl -N "${origin}/api/sessions/<sessionId>/events?runId=<taskId>" -H "X-Api-Key: $OWA_API_KEY"`;
+# curl -N "${origin}/api/sessions/$session_id/events?runId=$task_id" -H "X-Api-Key: $OWA_API_KEY"
+)`;
 
-  const python = `import json, os, queue, threading, time, uuid, requests
+  const python = `import json, os, queue, threading, time, requests
 
 BASE = ${JSON.stringify(origin)}
 HEADERS = {"X-Api-Key": os.environ["OWA_API_KEY"]}
 ${todo ? `\n# ${todo}` : ""}
-# 重试时沿用同一个 Idempotency-Key,不会重复执行与计费。提交单独限时 30 秒
+# ${keyHint}
+request_id = os.environ.get("OWA_REQUEST_ID")
+if not request_id:
+    raise ValueError("请先设置 OWA_REQUEST_ID")
 r = requests.post(
     f"{BASE}/api/agents/${agentId}/invoke",
-    headers={**HEADERS, "Idempotency-Key": str(uuid.uuid4())},
+    headers={**HEADERS, "Idempotency-Key": request_id},
     json=${pyLiteral({ input })},
     timeout=30,
 )
@@ -253,10 +274,12 @@ print(res["${resultField}"])`;
   const node = `const BASE = ${JSON.stringify(origin)};
 const headers = { "X-Api-Key": process.env.OWA_API_KEY };
 ${todo ? `\n// ${todo}` : ""}
-// 重试时沿用同一个 Idempotency-Key,不会重复执行与计费。提交单独限时 30 秒
+// ${keyHint}
+const requestId = process.env.OWA_REQUEST_ID;
+if (!requestId) throw new Error("请先设置 OWA_REQUEST_ID");
 const r = await fetch(\`\${BASE}/api/agents/${agentId}/invoke\`, {
   method: "POST",
-  headers: { ...headers, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+  headers: { ...headers, "Content-Type": "application/json", "Idempotency-Key": requestId },
   body: JSON.stringify(${JSON.stringify({ input }, null, 2).replaceAll("\n", "\n  ")}),
   signal: AbortSignal.timeout(30_000),
 });
