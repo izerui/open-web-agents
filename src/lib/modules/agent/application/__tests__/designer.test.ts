@@ -949,6 +949,26 @@ describe("AgentDesigner", () => {
     },
   );
 
+  it("tells the next AI run why the previous output could not be imported", async () => {
+    const h = await setup();
+    await h.runs.create({ id: "run", sessionId: "design" });
+    await h.designer.enqueue(owner, "design", "run", "edit", (await h.inspect()).revision);
+    h.files.set(DRAFT_FILE, Buffer.from('{"systemPrompt":"标注"本周未见显著动态""}'));
+    await h.runs.claimNext(1000, Date.now());
+    await h.runs.complete("run", "success");
+    const failed = await h.inspect();
+    expect(failed.aiIssue).toBeTruthy();
+    await h.runs.create({ id: "retry", sessionId: "design" });
+    await h.designer.enqueue(owner, "design", "retry", "edit", failed.revision);
+    const first = required(h.enqueue.mock.calls[0])[0].release?.config?.systemPrompt ?? "";
+    const retry = required(h.enqueue.mock.calls[1])[0].release?.config?.systemPrompt ?? "";
+    expect(first).not.toContain("上一轮的修改没能导入");
+    expect(retry).toContain(`上一轮的修改没能导入,原因:${failed.aiIssue}`);
+    // 重试从上一份有效草稿开始,而不是写坏的文件
+    expect(JSON.parse(required(h.files.get(DRAFT_FILE)).toString("utf8"))).toEqual(validDraft());
+    expect((await h.inspect()).aiIssue).toBeUndefined();
+  });
+
   it("serializes competing edits so exactly one stale revision fails", async () => {
     const h = await setup();
     const old = await h.inspect();

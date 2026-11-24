@@ -436,7 +436,12 @@ export class AgentDesigner {
           version: null,
           config: {
             ...ARCHITECT_CONFIG,
-            systemPrompt: `${ARCHITECT_CONFIG.systemPrompt}\n\n可引用资源(只认 ref):\n${JSON.stringify(designResources(resources))}`,
+            systemPrompt: `${ARCHITECT_CONFIG.systemPrompt}\n\n可引用资源(只认 ref):\n${JSON.stringify(designResources(resources))}${
+              // 上一轮写坏了草稿:把原因带上,重试时别再犯同样的错(只给模型看,不出现在对话里)
+              state.aiIssue
+                ? `\n\n上一轮的修改没能导入,原因:${state.aiIssue}\n这次写入时注意避免。`
+                : ""
+            }`,
           },
         },
       });

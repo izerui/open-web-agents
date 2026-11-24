@@ -7,7 +7,7 @@ import { describeToolCall, needsApproval } from "@/lib/modules/agent-engine/doma
 import { parseQuestions } from "@/lib/modules/agent-engine/domain/normalize";
 import { materializeSandbox } from "@/lib/modules/agent-engine/domain/sandbox";
 import { guardToolUse } from "@/lib/modules/agent-engine/domain/tool-guard";
-import { DRAFT_FILE } from "@/lib/modules/agent/domain/design";
+import { DRAFT_FILE, parseDesign } from "@/lib/modules/agent/domain/design";
 import type {
   AgentSpec,
   AskedQuestion,
@@ -555,7 +555,7 @@ export function buildSdkOptions(
     return {};
   };
 
-  options.hooks = {
+  const hooks: Record<string, unknown[]> = {
     PreToolUse: [
       {
         timeout: APPROVAL_HOOK_TIMEOUT_SEC,
@@ -586,6 +586,48 @@ export function buildSdkOptions(
       },
     ],
   };
+
+  // AI 编辑每次改完草稿立刻校验:格式错了当场把错误交给模型,让它在同一轮里改好。
+  // 曾经只在整轮结束后导入时才解析,模型在提示词里写了没转义的英文双引号,
+  // 整轮白跑、用户点重试又从头再来,同样的错还会再犯。
+  if (ctx.designMode) {
+    const draftIssue = async (): Promise<string | undefined> => {
+      try {
+        const text = await fs.readFile(path.join(ctx.workspaceDir, DRAFT_FILE), "utf8");
+        parseDesign(JSON.parse(text));
+        return undefined;
+      } catch (err) {
+        return err instanceof Error ? err.message : String(err);
+      }
+    };
+    const fixHint = (issue: string) =>
+      `design-draft.json 现在不是有效的设计草稿:${issue}。请重新读取文件并修正。常见原因是文本里有没转义的英文双引号,写成 \\" 或改用中文引号「」。`;
+    hooks.PostToolUse = [
+      {
+        matcher: "Write|Edit",
+        hooks: [
+          async () => {
+            const issue = await draftIssue();
+            return issue ? { decision: "block" as const, reason: fixHint(issue) } : {};
+          },
+        ],
+      },
+    ];
+    // 收尾前再查一次;stop_hook_active 表示已经因此被拦过一次,不再拦,免得来回空转。
+    hooks.Stop = [
+      {
+        hooks: [
+          async (hookInput: unknown) => {
+            if ((hookInput as { stop_hook_active?: boolean } | null)?.stop_hook_active) return {};
+            const issue = await draftIssue();
+            return issue ? { decision: "block" as const, reason: fixHint(issue) } : {};
+          },
+        ],
+      },
+    ];
+  }
+
+  options.hooks = hooks;
 
   /**
    * canUseTool 保留,但【只做默认放行,不再重复决策】。
