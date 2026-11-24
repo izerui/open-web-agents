@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Db } from "@/lib/db/client";
-import { creditOrders, creditPackageVersions, creditPackages } from "@/lib/db/schema";
-import { and, desc, eq, gte, lt, ne, or, sql } from "drizzle-orm";
+import { creditOrders, creditPackageVersions, creditPackages, users } from "@/lib/db/schema";
+import { and, desc, eq, getTableColumns, gte, lt, ne, or, sql } from "drizzle-orm";
 import {
   ORDER_TTL_MS,
   cancelledOrder,
@@ -17,6 +17,7 @@ import {
   versionOf,
   withExpiry,
 } from "../domain/package";
+import { billingMonthWindow } from "../domain/run-charge";
 import { accountOf, billingKey, textOf } from "../domain/wallet";
 import type {
   CreateOrderRequest,
@@ -211,11 +212,29 @@ export class MysqlPackageRepo implements PackageRepo {
   async listOrders(input: OrderQuery = {}) {
     const query = orderQuery(input);
     const c = query.cursor;
+    const cutoff = Date.now() - ORDER_TTL_MS;
+    const status = input.status;
+    const search = input.search?.trim().replace(/^#/, "").trim();
     const rows = await this.db
-      .select()
+      .select(getTableColumns(creditOrders))
       .from(creditOrders)
+      .leftJoin(users, eq(users.id, creditOrders.accountId))
       .where(
         and(
+          search
+            ? or(
+                sql`locate(${search}, ${creditOrders.id}) > 0`,
+                sql`locate(${search}, ${creditOrders.packageName}) > 0`,
+                sql`locate(${search}, coalesce(${users.email}, ${creditOrders.accountId})) > 0`,
+              )
+            : undefined,
+          status === "expired"
+            ? and(eq(creditOrders.status, "pending"), lt(creditOrders.createdAt, cutoff))
+            : status === "pending"
+              ? and(eq(creditOrders.status, "pending"), gte(creditOrders.createdAt, cutoff))
+              : status
+                ? eq(creditOrders.status, status)
+                : undefined,
           query.accountId !== undefined
             ? eq(creditOrders.accountKey, billingKey(query.accountId))
             : undefined,
@@ -230,6 +249,31 @@ export class MysqlPackageRepo implements PackageRepo {
       .orderBy(desc(creditOrders.createdAt), desc(creditOrders.id))
       .limit(query.limit + 1);
     return orderPage(rows.map(orderOf), query);
+  }
+
+  async orderTotals(now: number) {
+    const { since, until } = billingMonthWindow(now);
+    const rows = await this.db
+      .select({
+        currency: creditOrders.currency,
+        amount: sql<string>`sum(${creditOrders.priceMinor})`,
+        credits: sql<string>`sum(${creditOrders.creditsMicro})`,
+      })
+      .from(creditOrders)
+      .where(
+        and(
+          eq(creditOrders.status, "credited"),
+          gte(creditOrders.creditedAt, since),
+          lt(creditOrders.creditedAt, until),
+        ),
+      )
+      .groupBy(creditOrders.currency);
+    return {
+      pending: await this.countPendingOrders(),
+      creditedMicro: rows.reduce((sum, row) => sum + BigInt(row.credits), 0n).toString(),
+      cnyMinor: String(rows.find((r) => r.currency === "CNY")?.amount ?? 0),
+      usdMinor: String(rows.find((r) => r.currency === "USD")?.amount ?? 0),
+    };
   }
 
   async countPendingOrders(): Promise<number> {

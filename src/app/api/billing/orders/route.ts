@@ -15,7 +15,18 @@ export async function GET(req: Request) {
     const query = new URL(req.url).searchParams;
     const manage = query.get("manage") === "1";
     if (manage) auth.assertCanAdministerPlatform(principal);
+    const status = manage ? query.get("status") : null;
+    if (
+      status !== null &&
+      status !== "credited" &&
+      status !== "pending" &&
+      status !== "expired" &&
+      status !== "cancelled"
+    )
+      return Response.json({ error: "未知订单状态" }, { status: 400 });
     const result = await packages.listOrders({
+      ...(status ? { status } : {}),
+      ...(manage && query.has("q") ? { search: query.get("q") ?? "" } : {}),
       accountId: manage ? undefined : principal.userId,
       limit: 50,
       cursor: query.get("cursor") ?? undefined,
@@ -30,6 +41,7 @@ export async function GET(req: Request) {
     return Response.json(
       {
         ...result,
+        ...(manage ? { stats: await packages.orderTotals(Date.now()) } : {}),
         items: result.items.map((order) => ({
           ...order,
           accountEmail: owners.get(order.accountId),

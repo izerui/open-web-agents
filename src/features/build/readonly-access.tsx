@@ -6,6 +6,7 @@
 
 import { Button } from "@/components/ui/button";
 import { type SnippetLang, buildSnippets } from "@/features/integration/snippets";
+import { VariablePrompt } from "@/features/workbench/variable-prompt";
 import { cn } from "@/lib/utils";
 import { Braces, KeyRound, Link2, Lock, SquareTerminal } from "lucide-react";
 import Link from "next/link";
@@ -68,6 +69,7 @@ export function ReadonlyAccess({ agent }: { agent: BuildAgent }) {
           你不是这个智能体的所有者：这里只有调用说明。签一个限定它的 API Key
           就能调用，花费记在你的账户上。
         </Banner>
+        <VariablePrompt key={id} agentId={id} />
 
         <Block icon={<Link2 />} title="调用地址">
           <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-[#F6F5F1] px-3 py-2">

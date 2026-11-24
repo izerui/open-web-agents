@@ -17,15 +17,15 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { orderStats, sortByCredits } from "@/features/billing/billing-display";
+import { sortByCredits } from "@/features/billing/billing-display";
 import { formatPrice, parsePrice } from "@/features/billing/money";
 import { OrderNo } from "@/features/billing/order-no";
-import { orderMatches, shortOrderId } from "@/features/billing/order-number";
+import { shortOrderId } from "@/features/billing/order-number";
 import { creditsText } from "@/features/models/model-shared";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
 import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
-import type { CreditOrder, CreditPackage } from "@/lib/modules/billing/package-ports";
+import type { CreditOrder, CreditPackage, OrderTotals } from "@/lib/modules/billing/package-ports";
 import { formatCredits, parseCredits } from "@/lib/modules/capabilities/domain/catalog";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Check, Pencil, Plus, RefreshCw, Search } from "lucide-react";
@@ -46,7 +46,7 @@ import {
 import { PaymentInstructionsEditor } from "./payment-instructions-editor";
 
 type Order = CreditOrder & { accountEmail?: string };
-type OrderPage = { items: Order[]; nextCursor?: string };
+type OrderPage = { items: Order[]; nextCursor?: string; stats: OrderTotals };
 type Draft = {
   id: string;
   name: string;
@@ -136,8 +136,12 @@ export function PackagesAdmin() {
   const [cancelReason, setCancelReason] = useState("");
   const [reason, setReason] = useState("");
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
-  /** 订单搜索:短号、完整编号、邮箱、套餐名(只在已载入的订单里找) */
   const [orderQuery, setOrderQuery] = useState("");
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(orderQuery.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [orderQuery]);
   const catalogSeq = useRef(0);
   const orderSeq = useRef(0);
   const pending = useRef(false);
@@ -152,33 +156,43 @@ export function PackagesAdmin() {
       if (seq === catalogSeq.current) setCatalogError(errorText(err));
     }
   }, []);
-  const loadOrders = useCallback(async (cursor?: string) => {
-    const seq = ++orderSeq.current;
-    setLoadingOrders(true);
-    setOrdersError("");
-    const query = new URLSearchParams({ manage: "1" });
-    if (cursor) query.set("cursor", cursor);
-    try {
-      const data = await fetchJson<OrderPage>(`/api/billing/orders?${query}`);
-      if (seq === orderSeq.current)
-        setOrders((prior) => ({
-          ...data,
-          items: cursor ? [...(prior?.items ?? []), ...data.items] : data.items,
-        }));
-    } catch (err) {
-      if (seq === orderSeq.current) setOrdersError(errorText(err));
-    } finally {
-      if (seq === orderSeq.current) setLoadingOrders(false);
-    }
-  }, []);
+  const loadOrders = useCallback(
+    async (cursor?: string) => {
+      const seq = ++orderSeq.current;
+      setLoadingOrders(true);
+      setOrdersError("");
+      const query = new URLSearchParams({ manage: "1" });
+      if (search) query.set("q", search);
+      if (orderFilter !== "all") query.set("status", orderFilter);
+      if (cursor) query.set("cursor", cursor);
+      try {
+        const data = await fetchJson<OrderPage>(`/api/billing/orders?${query}`);
+        if (seq === orderSeq.current)
+          setOrders((prior) => ({
+            ...data,
+            items: cursor ? [...(prior?.items ?? []), ...data.items] : data.items,
+          }));
+      } catch (err) {
+        if (seq === orderSeq.current) setOrdersError(errorText(err));
+      } finally {
+        if (seq === orderSeq.current) setLoadingOrders(false);
+      }
+    },
+    [search, orderFilter],
+  );
   useEffect(() => {
     void loadCatalog();
-    void loadOrders();
     return () => {
       catalogSeq.current++;
+    };
+  }, [loadCatalog]);
+  useEffect(() => {
+    setOrders(null);
+    void loadOrders();
+    return () => {
       orderSeq.current++;
     };
-  }, [loadCatalog, loadOrders]);
+  }, [loadOrders]);
 
   async function act(fn: () => Promise<void>) {
     if (pending.current) return;
@@ -272,14 +286,9 @@ export function PackagesAdmin() {
     });
   }
 
-  const pendingCount = orders?.items.filter((o) => o.status === "pending").length ?? 0;
-  const stats = orders ? orderStats(orders.items, Date.now()) : null;
-  /** 还有没载入的更早订单:统计只覆盖已载入的部分,数字后面加「+」并说明 */
-  const partial = Boolean(orders?.nextCursor);
-  const shownOrders =
-    orders?.items.filter(
-      (o) => (orderFilter === "all" || o.status === orderFilter) && orderMatches(o, orderQuery),
-    ) ?? [];
+  const stats = orders?.stats;
+  const pendingCount = stats?.pending ?? 0;
+  const shownOrders = orders?.items ?? [];
 
   return (
     <AdminPage
@@ -419,14 +428,10 @@ export function PackagesAdmin() {
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Stat
                 label="待人工处理"
-                value={`${stats.pending}${partial ? "+" : ""}`}
+                value={String(stats.pending)}
                 className={cn(stats.pending > 0 && "border-warning/50")}
               />
-              <Stat
-                label="本月已发放（积分）"
-                value={creditsAmount(stats.creditedMicro)}
-                hint={partial ? "按已载入的订单统计" : undefined}
-              />
+              <Stat label="本月已发放（积分）" value={creditsAmount(stats.creditedMicro)} />
               <Stat
                 label="本月收款（人民币）"
                 value={<Price minor={stats.cnyMinor} currency="CNY" />}
@@ -481,9 +486,7 @@ export function PackagesAdmin() {
             ) : shownOrders.length === 0 ? (
               orderQuery.trim() ? (
                 <EmptyState title={`没有找到「${orderQuery.trim()}」相关的订单`}>
-                  {partial
-                    ? "只在已载入的订单里找。可以先加载更早的订单，或换个订单号、邮箱试试。"
-                    : "换个订单号、邮箱或套餐名试试。"}
+                  换个订单号、邮箱或套餐名试试。
                 </EmptyState>
               ) : (
                 <EmptyState

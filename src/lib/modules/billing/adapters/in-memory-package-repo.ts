@@ -13,6 +13,7 @@ import {
   versionOf,
   withExpiry,
 } from "../domain/package";
+import { billingMonthWindow } from "../domain/run-charge";
 import { accountOf, billingKey, textOf } from "../domain/wallet";
 import type {
   CreateOrderRequest,
@@ -100,10 +101,14 @@ export class InMemoryPackageRepo implements PackageRepo {
   async listOrders(input: OrderQuery = {}) {
     const query = orderQuery(input);
     const c = query.cursor;
+    const search = input.search?.trim().replace(/^#/, "").trim().toLowerCase();
     const rows = [...this.orders.values()]
       .filter(
         (o) =>
           (query.accountId === undefined || o.accountId === query.accountId) &&
+          (!input.status || withExpiry(o).status === input.status) &&
+          (!search ||
+            [o.id, o.accountId, o.packageName].some((v) => v.toLowerCase().includes(search))) &&
           (!c || o.createdAt < c.createdAt || (o.createdAt === c.createdAt && o.id < c.id)),
       )
       .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
@@ -128,6 +133,24 @@ export class InMemoryPackageRepo implements PackageRepo {
 
   async countPendingOrders(): Promise<number> {
     return [...this.orders.values()].filter((o) => withExpiry(o).status === "pending").length;
+  }
+
+  async orderTotals(now: number) {
+    const { since, until } = billingMonthWindow(now);
+    const paid = { CNY: 0n, USD: 0n };
+    let credited = 0n;
+    for (const o of this.orders.values()) {
+      if (o.status !== "credited" || !o.creditedAt || o.creditedAt < since || o.creditedAt >= until)
+        continue;
+      paid[o.currency] += BigInt(o.priceMinor);
+      credited += BigInt(o.creditsMicro);
+    }
+    return {
+      pending: await this.countPendingOrders(),
+      creditedMicro: credited.toString(),
+      cnyMinor: paid.CNY.toString(),
+      usdMinor: paid.USD.toString(),
+    };
   }
 
   async cancelOrder(id: string, accountId: string): Promise<CreditOrder> {

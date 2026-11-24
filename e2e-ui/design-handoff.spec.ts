@@ -32,7 +32,14 @@ test("从工作室继续设计，并核对作者与市场用户看到的待审�
     }
     const rule = (limit: number) => `单笔超过 ${limit} 元需要主管审批。`;
     const created = await api.post("/api/agents", {
-      data: { name, config: { model: "sonnet", systemPrompt: rule(10000) } },
+      data: {
+        name,
+        config: {
+          model: "sonnet",
+          systemPrompt: rule(10000),
+          variables: [{ name: "EXPENSE_KEY", required: true, secret: true }],
+        },
+      },
     });
     expect(created.status()).toBe(201);
     const id = (await created.json()).agent.id;
@@ -100,6 +107,11 @@ test("从工作室继续设计，并核对作者与市场用户看到的待审�
     }
     await market.getByRole("link", { name: "API 接入" }).click();
     await expect(market.getByText(/默认调用审核通过的市场版 v1/)).toBeVisible();
+    await market.getByRole("button", { name: "填写变量" }).click();
+    await market.getByPlaceholder("输入密钥").fill("receipt-test-value");
+    await market.getByRole("button", { name: "保存", exact: true }).click();
+    await market.reload();
+    await expect(market.getByText(/EXPENSE_KEY（已隐藏）/)).toBeVisible();
     await market.getByRole("link", { name: "去 API Key 页签发" }).click();
     await expect(market.getByLabel("限定智能体")).toHaveValue(id);
     await market.getByLabel("用途备注").fill("报销系统对接");

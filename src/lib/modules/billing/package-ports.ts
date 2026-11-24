@@ -49,9 +49,18 @@ export interface CreateOrderRequest {
 }
 
 export interface OrderQuery {
+  search?: string;
+  status?: CreditOrder["status"];
   accountId?: string;
   limit?: number;
   cursor?: string;
+}
+
+export interface OrderTotals {
+  pending: number;
+  creditedMicro: string;
+  cnyMinor: string;
+  usdMinor: string;
 }
 
 export interface PackageRepo {
@@ -77,6 +86,7 @@ export interface PackageRepo {
 
   /** 还在有效期内、等管理员处理的订单数(管理区角标用;已过期的不算) */
   countPendingOrders(): Promise<number>;
+  orderTotals(now: number): Promise<OrderTotals>;
 
   /** 人工确认与钱包入账原子完成;已发放订单重放原确认信息,不重复入账。 */
   confirmOrder(

@@ -440,6 +440,35 @@ export function packageContract(name: string, make: () => PackageFixture) {
       });
     });
 
+    it("第 51 笔以外的订单也可搜索，月度汇总包含它的到账金额", async () => {
+      const h = await setup();
+      // 每笔订单晚 1 毫秒创建:同一毫秒里连建 51 笔时先后顺序不固定,第一笔可能落在首页
+      let now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => now++);
+      try {
+        const { order } = await h.repo.createOrder(h.request);
+        const before = await h.repo.orderTotals(Date.now());
+        await h.repo.confirmOrder(order.id, "admin", "已收款");
+        for (let i = 0; i < 50; i++)
+          await h.repo.createOrder({ ...h.request, idempotencyKey: `pending-${i}` });
+        const page = await h.repo.listOrders({ accountId: h.accountId });
+        expect(page.items).toHaveLength(50);
+        expect(page.items.some((row) => row.id === order.id)).toBe(false);
+        const found = await h.repo.listOrders({
+          search: `#${order.id.slice(0, 8).toUpperCase()}`,
+          status: "credited",
+        });
+        expect(found.items.map((row) => row.id)).toContain(order.id);
+        const after = await h.repo.orderTotals(Date.now());
+        expect(BigInt(after.cnyMinor) - BigInt(before.cnyMinor)).toBe(BigInt(order.priceMinor));
+        expect(BigInt(after.creditedMicro) - BigInt(before.creditedMicro)).toBe(
+          BigInt(order.creditsMicro),
+        );
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
     it("account-scoped stable pagination handles equal timestamps and later inserts", async () => {
       const h = await setup();
       const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
