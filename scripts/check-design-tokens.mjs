@@ -1,0 +1,175 @@
+#!/usr/bin/env node
+/**
+ * 核对 DESIGN.md、原型、代码三方的设计取值是否一致。
+ *
+ *   node scripts/check-design-tokens.mjs          # 只检查，有不一致时退出码 1
+ *   node scripts/check-design-tokens.mjs --write  # 先按 DESIGN.md 重新生成预览页的参数块，再检查
+ *
+ * 检查四件事：
+ *   1. 原型（docs/design/prototype 下的 html/css/js）里出现的每个颜色，都在 DESIGN.md 的 colors 里；
+ *   2. 原型里出现的每个字号，都在 DESIGN.md 的 typography 里（移动端展示板等原型工具除外，见 PROTOTYPE_ONLY_SIZES）；
+ *   3. src/app/globals.css 里与规范对应的颜色变量，取值和 DESIGN.md 一致（对照表见 CODE_TOKEN_MAP）；
+ *   4. 预览页 design-preview.html 的参数块与 DESIGN.md 同步。
+ *
+ * DESIGN.md 开头的 YAML 只用到「键: 值」和缩进嵌套，这里用一个小解析器读，不引入依赖。
+ */
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const PROTO = join(ROOT, "docs/design/prototype");
+const PREVIEW = join(PROTO, "design-preview.html");
+const WRITE = process.argv.includes("--write");
+
+/** 只在原型工具（移动端展示板的标题和说明、原型目录页）里出现、不属于产品界面的字号 */
+const PROTOTYPE_ONLY_SIZES = new Set(["34px"]);
+
+/** globals.css 变量 → DESIGN.md colors 键 */
+const CODE_TOKEN_MAP = {
+  "--background": "canvas",
+  "--foreground": "ink",
+  "--card": "surface",
+  "--popover": "surface",
+  "--primary": "primary",
+  "--primary-foreground": "on-primary",
+  "--brand": "primary",
+  "--secondary": "control-groove",
+  "--muted": "surface-hover",
+  "--muted-foreground": "muted",
+  "--accent": "surface-hover",
+  "--destructive": "error",
+  "--destructive-soft": "error-soft",
+  "--success": "success",
+  "--success-soft": "success-soft",
+  "--success-text": "success-text",
+  "--warning": "warning",
+  "--warning-soft": "warning-soft",
+  "--warning-text": "warning-text",
+  "--border": "line",
+  "--line-soft": "line-soft",
+  "--band": "band",
+  "--fresh": "fresh",
+  "--user-bubble": "user-bubble",
+  "--input": "line",
+  "--ring": "ring",
+  "--sidebar": "canvas",
+  "--sidebar-active": "surface",
+};
+
+function parseFrontMatter(md) {
+  const m = md.match(/^---\n([\s\S]*?)\n---\n/);
+  if (!m) throw new Error("DESIGN.md 开头没有 --- 包起来的参数块");
+  const root = {};
+  const stack = [{ indent: -1, obj: root }];
+  for (const raw of m[1].split("\n")) {
+    const line = raw.replace(/\s+#.*$/, "");
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    const indent = line.match(/^ */)[0].length;
+    const kv = line.trim().match(/^([^:]+):\s*(.*)$/);
+    if (!kv) continue;
+    while (stack.at(-1).indent >= indent) stack.pop();
+    const parent = stack.at(-1).obj;
+    const key = kv[1].trim();
+    const val = kv[2].trim();
+    if (val === "") {
+      parent[key] = {};
+      stack.push({ indent, obj: parent[key] });
+    } else {
+      parent[key] = val.replace(/^"(.*)"$/, "$1");
+    }
+  }
+  return root;
+}
+
+function flatten(obj, prefix = "") {
+  const out = {};
+  for (const [k, v] of Object.entries(obj ?? {})) {
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (typeof v === "object") Object.assign(out, flatten(v, key));
+    else out[key] = v;
+  }
+  return out;
+}
+
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return e.name === "shots" ? [] : walk(p);
+    return /\.(html|css|js)$/.test(e.name) ? [p] : [];
+  });
+}
+
+const tokens = parseFrontMatter(readFileSync(join(ROOT, "DESIGN.md"), "utf8"));
+const colors = flatten(tokens.colors);
+const colorSet = new Set(Object.values(colors).map((v) => v.toUpperCase()));
+const sizeSet = new Set(Object.values(tokens.typography ?? {}).map((t) => t.fontSize));
+
+if (WRITE) {
+  const data = {
+    colors,
+    typography: tokens.typography,
+    rounded: tokens.rounded,
+    spacing: Object.fromEntries(
+      Object.entries(flatten(tokens.spacing)).filter(([, v]) => /px$/.test(v)),
+    ),
+  };
+  const html = readFileSync(PREVIEW, "utf8");
+  const next = html.replace(
+    /(\/\* TOKENS:BEGIN[^\n]*\*\/\n)[\s\S]*?(\n\/\* TOKENS:END \*\/)/,
+    `$1const TOKENS = ${JSON.stringify(data, null, 2)};$2`,
+  );
+  writeFileSync(PREVIEW, next);
+}
+
+const problems = [];
+
+// 1、2：原型颜色与字号
+for (const file of walk(PROTO)) {
+  const rel = relative(ROOT, file);
+  readFileSync(file, "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      for (const c of line.match(/#[0-9A-Fa-f]{6}\b/g) ?? []) {
+        if (!colorSet.has(c.toUpperCase()))
+          problems.push(`${rel}:${i + 1} 颜色 ${c} 不在 DESIGN.md 里`);
+      }
+      for (const [, size] of line.matchAll(/font-size:\s*([\d.]+px)/g)) {
+        if (!sizeSet.has(size) && !PROTOTYPE_ONLY_SIZES.has(size)) {
+          problems.push(`${rel}:${i + 1} 字号 ${size} 不在 DESIGN.md 的字号层级里`);
+        }
+      }
+    });
+}
+
+// 3：代码颜色变量
+const css = readFileSync(join(ROOT, "src/app/globals.css"), "utf8");
+const rootBlock = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+for (const [cssVar, key] of Object.entries(CODE_TOKEN_MAP)) {
+  const m = rootBlock.match(new RegExp(`\\s${cssVar}:\\s*(#[0-9a-fA-F]{6})`));
+  const want = colors[key]?.toUpperCase();
+  if (!m) problems.push(`globals.css 缺少 ${cssVar}（对应 DESIGN.md colors.${key}）`);
+  else if (m[1].toUpperCase() !== want) {
+    problems.push(`globals.css ${cssVar} = ${m[1]}，DESIGN.md colors.${key} = ${want}`);
+  }
+}
+
+// 4：预览页参数块
+const preview = readFileSync(PREVIEW, "utf8");
+for (const [k, v] of Object.entries(colors)) {
+  if (!preview.includes(`"${k}": "${v}"`)) {
+    problems.push(`design-preview.html 的参数块没有 colors.${k}，运行 --write 重新生成`);
+    break;
+  }
+}
+
+const n = (o) => Object.keys(flatten(o ?? {})).length;
+console.log(
+  `DESIGN.md：${Object.keys(colors).length} 个颜色、${Object.keys(tokens.typography ?? {}).length} 个字号层级、${n(tokens.rounded)} 档圆角、${Object.keys(tokens.components ?? {}).length} 个组件`,
+);
+if (problems.length) {
+  console.log(`\n发现 ${problems.length} 处不一致：`);
+  for (const p of problems) console.log(`  - ${p}`);
+  process.exit(1);
+}
+console.log("原型、预览页、代码颜色变量都与 DESIGN.md 一致。");

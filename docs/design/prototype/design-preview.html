@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>设计规范预览 · Open Web Agents</title>
+<link rel="stylesheet" href="assets/owa.css">
+<style>
+/* 本页把 DESIGN.md 的参数和组件画在一起。色板、字号、圆角、间距由 scripts/check-design-tokens.mjs --write 从 DESIGN.md 生成，
+   组件样例直接用原型的 owa.css 类名——所以这里看到的就是原型里的样子。 */
+body{min-width:0}
+.pv{height:100vh;overflow:auto}
+.pv-in{max-width:1240px;margin:0 auto;padding:40px 48px 80px}
+.pv-top h1{font-family:var(--serif);font-size:36px;margin:0;line-height:1.2}
+.pv-top p{margin:8px 0 0;color:var(--sub);font-size:15px;max-width:820px}
+.pv-nav{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 0}
+.pv-sec{padding:36px 0 8px;border-top:1px solid var(--line);margin-top:32px}
+.pv-sec>h2{font-family:var(--serif);font-size:26px;margin:0 0 4px}
+.pv-sec>p.d{margin:0 0 18px;color:var(--sub)}
+.pv-grp{font-size:13px;color:var(--sub);margin:18px 0 8px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sw .c{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.sw .c i{display:block;height:52px;border-bottom:1px solid var(--line2)}
+.sw .c div{padding:7px 10px 9px;font-size:12px;line-height:1.4}
+.sw .c b{display:block;font-weight:600;font-size:12.5px;word-break:break-all}
+.sw .c code{font-family:var(--mono);color:var(--sub)}
+.ty{display:flex;flex-direction:column}
+.ty .r{display:grid;grid-template-columns:170px 120px 1fr;gap:16px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line2)}
+.ty .r code{font-family:var(--mono);font-size:12.5px}
+.ty .r .m{font-size:12px;color:var(--sub)}
+.ty .r .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd{display:flex;flex-wrap:wrap;gap:16px}
+.rd .x{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+.rd .x i{width:72px;height:56px;background:#fff;border:1.5px solid var(--ink)}
+.sp .r{display:flex;align-items:center;gap:12px;font-size:12.5px;padding:3px 0}
+.sp .r code{font-family:var(--mono);width:170px}
+.sp .r i{height:10px;background:var(--ink);border-radius:2px;display:block;max-width:100%}
+.sh{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;padding:12px 0 24px}
+.sh .x{height:96px;border-radius:16px;background:#fff;display:grid;place-items:center;font-size:13px;color:var(--sub);text-align:center;padding:8px}
+.demo{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.demo.bg{background:var(--bg)}
+.demo .lab{width:100%;font-size:12px;color:var(--sub);margin:-4px 0 0}
+.static-modal{position:static;display:block;background:#fff;border-radius:18px;width:520px;padding:26px 28px;box-shadow:0 20px 60px rgba(40,35,25,.18)}
+.static-modal h3{margin:0 0 6px;font-family:var(--serif);font-size:22px}
+.static-menu{position:static;animation:none}
+.static-toast{background:#1C1C1C;color:#fff;padding:10px 18px;border-radius:22px;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div class="pv"><div class="pv-in">
+
+<div class="pv-top">
+  <h1>设计规范预览</h1>
+  <p>根目录 <code>DESIGN.md</code> 的可视化目录：上半部分是参数（由脚本从 DESIGN.md 生成），下半部分是组件样例（用原型的共用样式画出）。改了规范或原型，打开这页看一眼是否还协调。</p>
+  <div class="pv-nav">
+    <a class="chip" href="#colors">颜色</a><a class="chip" href="#type">字号</a><a class="chip" href="#shape">圆角</a><a class="chip" href="#space">间距</a><a class="chip" href="#depth">层次</a>
+    <a class="chip" href="#button-primary">按钮</a><a class="chip" href="#text-input">输入</a><a class="chip" href="#tag">标签</a><a class="chip" href="#card">卡片</a><a class="chip" href="#list-item-active">列表与表格</a><a class="chip" href="#banner-ok">状态</a><a class="chip" href="#modal">浮层</a><a class="chip" href="#user-bubble">对话</a><a class="chip" href="#avatar">头像</a>
+  </div>
+</div>
+
+<section class="pv-sec" id="colors"><h2>颜色</h2><p class="d">每个色块都是 DESIGN.md 开头 <code>colors:</code> 里的一项。</p><div id="pv-colors"></div></section>
+<section class="pv-sec" id="type"><h2>字号层级</h2><p class="d">DESIGN.md 的 <code>typography:</code>。</p><div class="ty" id="pv-type"></div></section>
+<section class="pv-sec" id="shape"><h2>圆角</h2><p class="d">DESIGN.md 的 <code>rounded:</code>。</p><div class="rd" id="pv-rounded"></div></section>
+<section class="pv-sec" id="space"><h2>间距与尺寸</h2><p class="d">DESIGN.md 的 <code>spacing:</code>。</p><div class="sp" id="pv-spacing"></div></section>
+<section class="pv-sec" id="depth"><h2>层次</h2><p class="d">平铺靠细线，浮起来的才有暖棕阴影。</p>
+  <div class="sh">
+    <div class="x" style="border:1px solid var(--line)">0 平铺<br>只有细线</div>
+    <div class="x" style="box-shadow:0 10px 30px rgba(60,50,30,.08)">2 悬停<br>市场卡片</div>
+    <div class="x" style="box-shadow:0 14px 40px rgba(40,35,25,.14)">3 浮层<br>菜单</div>
+    <div class="x" style="box-shadow:0 20px 60px rgba(40,35,25,.18)">4 模态<br>弹窗、⌘K</div>
+  </div>
+</section>
+
+<!-- COMPONENT: button-primary -->
+<section class="pv-sec" id="button-primary"><h2>按钮</h2><p class="d">一屏只有一个近黑主按钮；危险操作白底红字；成功绿只用于「已就绪、去下一步」。</p>
+  <div class="demo">
+    <button class="btn">发布 v6</button>
+    <button class="btn sm">存为评测用例</button>
+    <button class="btn ghost">取消</button>
+    <button class="btn ok">去上线清单</button>
+    <button class="btn danger">删除</button>
+    <button class="btn" disabled>发布 v6</button>
+    <button class="ibtn">复制</button>
+    <button class="ibtn pri">重跑</button>
+    <button class="xbtn" aria-label="关闭"></button>
+    <button class="sendbtn" aria-label="发送"></button>
+    <span class="link">查看运行详情</span>
+    <p class="lab">主按钮 · 小号 · 幽灵 · 成功 · 危险 · 禁用 · 图标胶囊 · 图标胶囊主色 · 关闭 · 发送 · 链接</p>
+  </div>
+</section>
+
+<!-- COMPONENT: text-input -->
+<section class="pv-sec" id="text-input"><h2>输入</h2><p class="d">输入框 38px、10px 圆角；聚焦时边框加深并带 3px 光晕。</p>
+  <div class="demo" style="align-items:flex-start">
+    <div style="width:280px">
+      <div class="fld"><label>名称 <b>*</b></label><input class="inp" value="报销审核助手"></div>
+      <div class="fld"><label>聚焦态</label><input class="inp" style="border-color:#9C978B;box-shadow:0 0 0 3px #ECE9E1" value="会议纪要整理"></div>
+      <div class="fld"><label>模型</label><select class="inp"><option>GPT-5 mini</option></select></div>
+    </div>
+    <div style="width:300px">
+      <div class="fld"><label>说明</label><textarea class="ta" rows="3">读取发票和报销单，按公司制度做初审。</textarea></div>
+      <div class="radio on"><span class="dot"></span><div>只读<div class="small muted">对方可以使用，不能修改</div></div></div>
+      <div class="radio"><span class="dot"></span><div>可编辑</div></div>
+    </div>
+    <div class="askbox" style="width:420px"><textarea placeholder="想交给它什么事？"></textarea><div class="bar"><span class="kbd">⌘K</span><button class="sendbtn"></button></div></div>
+  </div>
+</section>
+
+<!-- COMPONENT: tag -->
+<section class="pv-sec" id="tag"><h2>标签、徽标与分段</h2><p class="d">状态用浅底深字；中性用普通标签。</p>
+  <div class="demo">
+    <span class="tag">API 接入</span><span class="tag ok">已发布 v5</span><span class="tag warn">草稿有 4 处修改</span><span class="tag bad">评测失败 2 项</span><span class="tag dark">内置</span><span class="tag line">只读</span>
+    <span class="fresh-tag">刚更新</span><span class="need-backend">需后端</span><span class="kbd">⌘K</span>
+    <div class="seg"><button class="on">全部</button><button>我的</button><button>分享给我</button></div>
+    <div class="stages"><button class="stg on"><span class="nm2">编排</span><span class="st ok">完整</span></button><button class="stg"><span class="nm2">评测</span><span class="st warn">2 项失败</span></button><button class="stg"><span class="nm2">发布</span><span class="st">未发布</span></button></div>
+    <div class="tabs" style="width:100%"><button class="on">cURL</button><button>Python</button><button>Node.js</button></div>
+  </div>
+</section>
+
+<!-- COMPONENT: card -->
+<section class="pv-sec" id="card"><h2>卡片与面板</h2><p class="d">卡片 16px、大面板与市场卡片 18px；只有市场卡片悬停时浮起。</p>
+  <div class="demo bg" style="align-items:stretch">
+    <div class="mcard" style="width:270px" id="pv-mcard"></div>
+    <div style="display:flex;flex-direction:column;gap:12px;width:250px">
+      <div class="stat"><div class="small muted">7 天调用</div><div class="n">1,288</div></div>
+      <div class="card" style="padding:16px 18px"><b>通用卡片</b><div class="muted small" style="font-size:14px">白底细边，无阴影</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;width:360px">
+      <div class="deliver"><div class="t">成果已交付</div><div class="small muted" style="font-size:14px">11月差旅汇总.xlsx</div></div>
+      <div class="approval" style="margin:0"><b>需要你批准</b><div class="small" style="color:#85570F">运行 rm tmp/* 清理临时文件</div></div>
+      <div class="code"><span class="k">curl</span> -X POST <span class="s">"/api/agents/meeting-notes/invoke"</span>  <span class="c"># 调用</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPONENT: list-item-active -->
+<section class="pv-sec" id="list-item-active"><h2>列表、导航与表格</h2><p class="d">选中是白底加细边，不是色块；悬停用浅底。</p>
+  <div class="demo bg" style="align-items:flex-start">
+    <div style="width:232px" id="pv-blist"></div>
+    <div class="navs" style="margin:0"><a class="on">探索</a><a>对话</a><a>工作室</a></div>
+    <div class="card" style="flex:1;min-width:420px;padding:4px 8px">
+      <table class="tb"><tr><th>版本</th><th>发布时间</th><th>状态</th><th>花费</th></tr>
+        <tr class="click"><td>v6</td><td>2026-11-08 14:32</td><td><span class="tag warn">草稿</span></td><td>0.86 积分</td></tr>
+        <tr class="click sel"><td>v5</td><td>2026-10-21 09:05</td><td><span class="tag ok">发布版</span></td><td>1.42 积分</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- COMPONENT: banner-ok -->
+<section class="pv-sec" id="banner-ok"><h2>状态反馈</h2><p class="d">横幅、勾选圈、进度、加载、空状态、toast。</p>
+  <div class="demo" style="flex-direction:column;align-items:stretch">
+    <div class="banner ok" style="margin:0">评测全部通过，可以发布 v6。</div>
+    <div class="banner warn" style="margin:0">草稿有 4 处修改还没评测。</div>
+    <div class="banner info" style="margin:0">未发布时，调用和他人使用都跑草稿。</div>
+    <div class="row" style="gap:16px"><span class="chk ok" id="pv-chk"></span><span class="chk wait"></span><span class="chk warn">!</span><span class="chk bad">×</span><div class="prog"><i style="width:62%"></i></div><span class="spin"></span><span class="static-toast">已复制</span></div>
+    <div class="empty-state" style="padding:28px"><div class="serif">还没有智能体</div><p class="muted" style="margin:0 0 14px">新建一个，或者去市场克隆一个现成的。</p><button class="btn sm">新建智能体</button></div>
+  </div>
+</section>
+
+<!-- COMPONENT: modal -->
+<section class="pv-sec" id="modal"><h2>浮层</h2><p class="d">弹窗、菜单写清后果；按钮写动作。</p>
+  <div class="demo bg" style="align-items:flex-start;gap:28px">
+    <div class="static-modal"><h3>删除「竞品周报（新版）」？</h3><p class="muted" style="margin:0">会停止运行中的任务、删除工作目录。计费记录保留。</p><div class="mfoot"><button class="btn ghost">取消</button><button class="btn danger">删除</button></div></div>
+    <div class="menu static-menu"><div class="mh2"><b>周岚</b><div class="small muted">星河数据</div></div><a>账户与积分</a><a>开发者</a><hr><a>退出登录</a></div>
+  </div>
+</section>
+
+<!-- COMPONENT: user-bubble -->
+<section class="pv-sec" id="user-bubble"><h2>对话与构建</h2><p class="d">用户消息是淡绿气泡，智能体消息不加气泡；设计器的改动用 diff 确认，刚改过的节暖黄高亮。</p>
+  <div class="demo" style="align-items:flex-start">
+    <div class="bchat" style="height:auto;width:428px"><div class="msgs" id="pv-msgs"></div></div>
+    <div style="flex:1;min-width:360px">
+      <div class="diff" style="margin:0 0 12px"><div class="dh">提示词 · 1 处修改</div><div class="dl del">超过 500 元的发票提醒审批</div><div class="dl add">超过住宿标准的发票提醒部门负责人审批</div><div class="df"><button class="btn sm ok">应用到草稿</button><button class="btn sm ghost">先不改</button></div></div>
+      <div class="sec fresh"><div class="sec-h"><span class="ic"></span><span class="sec-t">提示词</span><span class="sec-sum">按公司制度做初审，超额提醒审批</span><span class="fresh-tag">刚更新</span></div></div>
+      <div class="lc ok"><span class="ck" id="pv-ck"></span><div><div class="t">评测通过</div><div class="d">12 个用例全部通过</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPONENT: avatar -->
+<section class="pv-sec" id="avatar"><h2>智能体头像</h2><p class="d">色块 + 两只眼睛；五种眼睛样式，颜色取自头像色板。</p>
+  <div class="demo" id="pv-avatars"></div>
+</section>
+
+</div></div>
+<div id="toast"></div>
+<script src="assets/owa.js"></script>
+<script>
+/* TOKENS:BEGIN（由 node scripts/check-design-tokens.mjs --write 生成，不要手改） */
+const TOKENS = {
+  "colors": {
+    "primary": "#1C1C1C",
+    "primary-hover": "#000000",
+    "on-primary": "#FFFFFF",
+    "canvas": "#F7F6F2",
+    "band": "#EFEEE8",
+    "surface": "#FFFFFF",
+    "surface-panel": "#F2F1EC",
+    "surface-subtle": "#FBFAF7",
+    "surface-muted": "#F6F5F1",
+    "surface-row-hover": "#FAF9F6",
+    "surface-selected": "#F4F2EC",
+    "surface-hover": "#EFEDE7",
+    "surface-hover-strong": "#F2F0EA",
+    "surface-well": "#F1EFEA",
+    "control-groove": "#ECEAE3",
+    "nav-active": "#E9E7E0",
+    "disabled": "#E3E0D8",
+    "focus-halo": "#ECE9E1",
+    "face": "#D9D1C1",
+    "line": "#E6E3DB",
+    "line-soft": "#EFECE5",
+    "line-strong": "#D9D5CB",
+    "line-hover": "#BDB8AC",
+    "line-dashed": "#C9C4B8",
+    "control-border": "#B5B0A4",
+    "ring": "#9C978B",
+    "ink": "#1B1B1A",
+    "ink-secondary": "#3C3A35",
+    "ink-tag": "#4D4A43",
+    "muted": "#6B6860",
+    "disabled-text": "#57544D",
+    "faint": "#8A867C",
+    "success": "#3F7A57",
+    "success-soft": "#E8EFE9",
+    "success-text": "#2F6345",
+    "success-surface": "#F3F7F3",
+    "success-line": "#CFE0D3",
+    "diff-add": "#EDF4EE",
+    "diff-add-text": "#245437",
+    "warning": "#B7791F",
+    "warning-soft": "#FBF1DE",
+    "warning-text": "#85570F",
+    "warning-surface": "#FFF9EC",
+    "warning-line": "#E7C78C",
+    "error": "#B4442F",
+    "error-soft": "#F8E7E2",
+    "error-surface": "#FCF3F0",
+    "error-line": "#EBC5BB",
+    "error-button-line": "#E7C9C0",
+    "diff-del": "#FAEDEA",
+    "diff-del-text": "#8F3423",
+    "fresh": "#FFF6E3",
+    "fresh-flash": "#FCE9B8",
+    "fresh-tag": "#FBE7BD",
+    "fresh-text": "#7A4F0C",
+    "user-bubble": "#E2E9E3",
+    "surface-dark": "#1F1E1C",
+    "surface-dark-hover": "#34322D",
+    "line-dark": "#4A4842",
+    "on-dark": "#EAE6DC",
+    "on-dark-strong": "#F2EFE7",
+    "code-keyword": "#E3B778",
+    "code-string": "#A9CFA4",
+    "code-comment": "#A29D90",
+    "avatar.coral": "#F2B49B",
+    "avatar.lavender": "#C8C2E8",
+    "avatar.wheat": "#E7D2AA",
+    "avatar.sage": "#CADBCF",
+    "avatar.mist": "#B9D0E8",
+    "avatar.pink": "#F4B3C3",
+    "avatar.camel": "#E3C59D",
+    "avatar.sprout": "#C9DDBD",
+    "avatar.oat": "#DAD3C4",
+    "avatar.mint": "#B8DCD6",
+    "avatar.mustard": "#F0D58C",
+    "avatar.default": "#E6E1D6"
+  },
+  "typography": {
+    "display-hero": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "52px",
+      "fontWeight": "700",
+      "lineHeight": "1.15",
+      "letterSpacing": "0.01em"
+    },
+    "display-xl": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "40px",
+      "fontWeight": "700",
+      "lineHeight": "1.2",
+      "letterSpacing": "0.01em"
+    },
+    "display-login": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "38px",
+      "fontWeight": "700",
+      "lineHeight": "1.3",
+      "letterSpacing": "0.01em"
+    },
+    "display-lg": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "36px",
+      "fontWeight": "700",
+      "lineHeight": "1.2",
+      "letterSpacing": "0.01em"
+    },
+    "headline-lg": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "30px",
+      "fontWeight": "700",
+      "lineHeight": "1.2",
+      "letterSpacing": "0.01em"
+    },
+    "headline-md": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "28px",
+      "fontWeight": "700",
+      "lineHeight": "1.25",
+      "letterSpacing": "0.01em"
+    },
+    "headline-sm": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "26px",
+      "fontWeight": "700",
+      "lineHeight": "1.2",
+      "letterSpacing": "0.01em"
+    },
+    "title-xl": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "24px",
+      "fontWeight": "700",
+      "lineHeight": "1.25",
+      "letterSpacing": "0.01em"
+    },
+    "title-lg": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "22px",
+      "fontWeight": "700",
+      "lineHeight": "1.3",
+      "letterSpacing": "0.01em"
+    },
+    "title-md": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "20px",
+      "fontWeight": "700",
+      "lineHeight": "1.3",
+      "letterSpacing": "0.01em"
+    },
+    "title-sm": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "19px",
+      "fontWeight": "700",
+      "lineHeight": "1.2",
+      "letterSpacing": "0.01em"
+    },
+    "title-card": {
+      "fontFamily": "Noto Serif SC, Songti SC, STSong, serif",
+      "fontSize": "18px",
+      "fontWeight": "700",
+      "lineHeight": "1.3",
+      "letterSpacing": "0.01em"
+    },
+    "body-lead": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "1.6"
+    },
+    "label-lg": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "16px",
+      "fontWeight": "600",
+      "lineHeight": "1.5"
+    },
+    "body-lg": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "400",
+      "lineHeight": "1.55"
+    },
+    "label-brand": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "600",
+      "lineHeight": "1.4"
+    },
+    "body-chat": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "14.5px",
+      "fontWeight": "400",
+      "lineHeight": "1.7"
+    },
+    "body-md": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "lineHeight": "1.55"
+    },
+    "button": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "lineHeight": "1"
+    },
+    "label-md": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "13px",
+      "fontWeight": "400",
+      "lineHeight": "1.45"
+    },
+    "label-table": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "12.5px",
+      "fontWeight": "500",
+      "lineHeight": "1.4"
+    },
+    "caption": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "lineHeight": "1.45"
+    },
+    "code-md": {
+      "fontFamily": "JetBrains Mono, SF Mono, ui-monospace, Menlo, monospace",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "lineHeight": "1.65"
+    },
+    "code-sm": {
+      "fontFamily": "JetBrains Mono, SF Mono, ui-monospace, Menlo, monospace",
+      "fontSize": "12.5px",
+      "fontWeight": "400",
+      "lineHeight": "1.55"
+    },
+    "kbd": {
+      "fontFamily": "JetBrains Mono, SF Mono, ui-monospace, Menlo, monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "1.4"
+    },
+    "mobile-body-md": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "lineHeight": "1.5"
+    },
+    "mobile-title-header": {
+      "fontFamily": "Inter Tight, PingFang SC, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "600",
+      "lineHeight": "1.3"
+    }
+  },
+  "rounded": {
+    "xs": "5px",
+    "sm": "8px",
+    "md": "10px",
+    "lg": "12px",
+    "xl": "14px",
+    "2xl": "16px",
+    "3xl": "18px",
+    "4xl": "22px",
+    "full": "9999px"
+  },
+  "spacing": {
+    "xxs": "4px",
+    "xs": "8px",
+    "sm": "12px",
+    "md": "16px",
+    "lg": "20px",
+    "xl": "24px",
+    "xxl": "28px",
+    "section": "48px",
+    "section-x": "80px",
+    "page-x": "34px",
+    "page-y": "28px",
+    "topnav-height": "60px",
+    "builder-head-height": "64px",
+    "sidebar-width": "220px",
+    "agent-list-width": "232px",
+    "session-list-width": "268px",
+    "workspace-width": "372px",
+    "builder-chat-width": "428px",
+    "desktop-min-width": "1280px",
+    "mobile.page-x": "18px",
+    "mobile.tabbar-height": "78px",
+    "mobile.touch-target": "44px"
+  }
+};
+/* TOKENS:END */
+
+const GROUPS = [
+  ["动作与画布", /^(primary|primary-hover|on-primary|canvas|band|surface)$/],
+  ["表面层次", /^(surface-(?!dark)|control-groove|nav-active|disabled$|focus-halo|face)/],
+  ["线", /^(line(?!-dark)|control-border|ring)/],
+  ["文字", /^(ink|muted|disabled-text|faint)/],
+  ["成功", /^(success|diff-add)/],
+  ["警示", /^warning/],
+  ["错误", /^(error|diff-del)/],
+  ["AI 刚更新与对话", /^(fresh|user-bubble)/],
+  ["深色表面与代码", /^(surface-dark|line-dark|on-dark|code-)/],
+  ["智能体头像", /^avatar\./],
+];
+const used = new Set();
+let ch = "";
+for (const [g, re] of GROUPS) {
+  const items = Object.entries(TOKENS.colors || {}).filter(([k]) => !used.has(k) && re.test(k));
+  items.forEach(([k]) => used.add(k));
+  ch += `<div class="pv-grp">${g}</div><div class="sw">${items.map(([k, v]) => `<div class="c"><i style="background:${v}"></i><div><b>${k}</b><code>${v}</code></div></div>`).join("")}</div>`;
+}
+const rest = Object.entries(TOKENS.colors || {}).filter(([k]) => !used.has(k));
+if (rest.length) ch += `<div class="pv-grp">其他</div><div class="sw">${rest.map(([k, v]) => `<div class="c"><i style="background:${v}"></i><div><b>${k}</b><code>${v}</code></div></div>`).join("")}</div>`;
+$("#pv-colors").innerHTML = ch;
+
+$("#pv-type").innerHTML = Object.entries(TOKENS.typography || {}).map(([k, t]) => {
+  const fam = /Serif/.test(t.fontFamily) ? "var(--serif)" : /Mono/.test(t.fontFamily) ? "var(--mono)" : "var(--sans)";
+  return `<div class="r"><code>${k}</code><span class="m">${t.fontSize} / ${t.lineHeight} · ${t.fontWeight}</span><span class="s" style="font-family:${fam};font-size:${t.fontSize};font-weight:${t.fontWeight};line-height:${t.lineHeight}">把重复的活交给它 Agents 1,288</span></div>`;
+}).join("");
+$("#pv-rounded").innerHTML = Object.entries(TOKENS.rounded || {}).map(([k, v]) => `<div class="x"><i style="border-radius:${v === "9999px" ? "28px" : v}"></i>${k} · ${v}</div>`).join("");
+$("#pv-spacing").innerHTML = Object.entries(TOKENS.spacing || {}).map(([k, v]) => `<div class="r"><code>${k}</code><i style="width:${parseFloat(v)}px"></i><span>${v}</span></div>`).join("");
+
+/* 组件样例里需要演示数据的部分，复用 owa.js 的数据与头像 */
+const m = MARKET[0];
+$("#pv-mcard").innerHTML = `${av(m.k, 44)}<div class="nm">${m.n}</div><div class="by">${m.by}</div><div class="ds">${m.d}</div><div class="meta"><span class="tag">${m.price}</span><span class="tag">v${m.v}</span><span class="tag line">${m.uses}</span></div>`;
+$("#pv-blist").innerHTML = MY_AGENTS.slice(0, 3).map((a, i) => `<button class="bl-it${i === 0 ? " on" : ""}">${av(a.k, 32)}<div><div class="t">${a.n}</div><div class="s${a.tone === "ok" ? " ok" : ""}">${a.st}</div></div></button>`).join("");
+$("#pv-msgs").innerHTML = `<div class="m-me">这批 11 月差旅报销能过吗？</div><div class="m-bot">${av("expense-reviewer", 28)}<div class="bd"><div class="who">报销审核助手</div><div class="tx">12 张发票里有 2 张超出住宿标准，需要部门负责人审批。</div><div class="askc"><div class="q">超标的两张怎么处理？</div><div class="opts"><button class="opt on">提醒部门负责人</button><button class="opt">直接退回</button></div></div></div></div>`;
+$("#pv-chk").innerHTML = ic("check", 12, 2.4);
+$("#pv-ck").innerHTML = ic("check", 16, 2.4);
+$("#pv-avatars").innerHTML = Object.keys(AV).map((k) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--sub)">${av(k, 48)}${k}</div>`).join("") + `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--sub)"><span class="avrow">${["meeting", "review", "sql", "xhs"].map((k) => av(k, 36)).join("")}</span>叠放</div>`;
+document.querySelector(".xbtn").innerHTML = ic("x", 18);
+$$(".sendbtn").forEach((b) => (b.innerHTML = ic("up", 18, 2)));
+</script>
+</body>
+</html>

@@ -137,7 +137,7 @@ function overview() {
       <section class="card"><div class="ab-sech"><h3>最近流水</h3><button class="link small" style="margin-left:auto" data-a="tab" data-t="ledger">查看全部流水</button></div>${ledgerTable(ledger.slice(0, 5))}<div style="height:6px"></div></section>
       <section class="card" style="padding:20px 22px">
         <h3 style="margin:0 0 4px;font-size:16px">本月花在哪</h3><p class="muted small" style="margin:0 0 12px">按来源，实际扣除</p>
-        ${BASE.source.map(([n, , d]) => `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><span>${n}</span><span class="ab-num">${d.toLocaleString()}</span></div><div class="ab-bar" style="margin-top:4px"><i style="width:${(d / 1862) * 100}%;background:#8A857A"></i></div></div>`).join("")}
+        ${BASE.source.map(([n, , d]) => `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><span>${n}</span><span class="ab-num">${d.toLocaleString()}</span></div><div class="ab-bar" style="margin-top:4px"><i style="width:${(d / 1862) * 100}%;background:#8A867C"></i></div></div>`).join("")}
         <button class="btn ghost sm" style="margin-top:6px" data-a="tab" data-t="cost">看运行消耗明细</button>
         <hr style="border:0;border-top:1px solid var(--line2);margin:18px 0 14px">
         <div class="row"><div><div style="font-weight:600">积分不够了？</div><div class="small muted">买固定积分包，管理员人工确认后到账</div></div><button class="btn sm" style="margin-left:auto" data-a="tab" data-t="packages">去充值</button></div>

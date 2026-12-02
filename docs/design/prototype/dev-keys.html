@@ -19,7 +19,7 @@
 .dk-bar i.hi{background:var(--warn)}
 .dk-pen{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;color:var(--sub)}
 .dk-pen:hover{background:#EFEDE7;color:var(--ink)}
-.dk-once{border:1px solid #D3E2D6;background:#F3F7F3;border-radius:14px;padding:14px 16px;margin:0 22px 18px}
+.dk-once{border:1px solid #CFE0D3;background:#F3F7F3;border-radius:14px;padding:14px 16px;margin:0 22px 18px}
 .dk-once .keybox{margin:10px 0}
 .dk-once .keybox code{flex:1;word-break:break-all}
 .dk-cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
@@ -86,7 +86,7 @@ function renderIssue() {
       <div class="dk-err" id="f-err"></div>
     </div>
     ${issued ? `<div class="dk-once rise" id="dk-once">
-      <div class="row" style="gap:8px;color:#2C5C40;font-weight:600">${ic("check", 18, 2)}已签发「${esc(issued.name)}」</div>
+      <div class="row" style="gap:8px;color:#2F6345;font-weight:600">${ic("check", 18, 2)}已签发「${esc(issued.name)}」</div>
       <div class="muted" style="margin-top:4px">这是唯一一次显示完整 Key。复制后放进你的服务端配置，关掉后只能看到末尾 4 位。</div>
       <div class="keybox"><code id="dk-plain">${issued.plain}</code><button class="btn sm ghost" data-a="copy-plain">${ic("copy", 15)}复制</button></div>
       <div class="row"><button class="btn sm" data-a="saved">我已保存</button>${issued.agent ? `<a class="link small" href="build.html#acc">去「${esc(agentName(issued.agent))}」的接入页试调</a>` : ""}</div>
@@ -224,7 +224,7 @@ X-OWA-Signature-Previous: <span class="s">v1=…</span></pre>
       <div class="row" style="margin:16px 0 4px;gap:8px"><span class="muted">当前密钥</span>
         ${sec.mask ? `<code class="dk-key" style="color:var(--ink)">${sec.mask}</code><span class="tag ok">已配置</span>` : `<span class="tag">未配置</span><span class="muted small">回调不带签名，接收方无法验证来源</span>`}</div>
       ${sec.prevUntil ? `<div class="banner warn" style="margin:10px 0 0">${ic("clock", 18)}<div>旧密钥在 <b>${sec.prevUntil}</b> 前仍会额外签名（X-OWA-Signature-Previous），请在这之前把接收方换成新密钥。</div></div>` : ""}
-      ${sec.revealed ? `<div class="dk-once rise" style="margin:12px 0 0"><div class="row" style="gap:8px;color:#2C5C40;font-weight:600">${ic("check", 18, 2)}新密钥只显示这一次</div>
+      ${sec.revealed ? `<div class="dk-once rise" style="margin:12px 0 0"><div class="row" style="gap:8px;color:#2F6345;font-weight:600">${ic("check", 18, 2)}新密钥只显示这一次</div>
         <div class="keybox"><code>${sec.revealed}</code><button class="btn sm ghost" data-a="copy-sec">${ic("copy", 15)}复制</button></div>
         <button class="btn sm" data-a="sec-hide">我已保存</button></div>` : ""}
       <div class="fld" style="margin:16px 0 0"><label for="sec-in">自定义密钥（至少 24 个字符；留空可直接生成）</label>

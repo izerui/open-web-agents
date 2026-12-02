@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
+    "design:check": "node scripts/check-design-tokens.mjs",
+    "design:lint": "npx -y -p @google/design.md designmd lint DESIGN.md",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/lib/db/migrate.ts",
     "test:db:reset": "node scripts/reset-test-db.mjs",

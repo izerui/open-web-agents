@@ -12,7 +12,7 @@ body{min-width:0}
 .mo-top{display:flex;align-items:flex-end;gap:24px;margin-bottom:36px}
 .mo-top h1{font-family:var(--serif);font-size:34px;margin:0;line-height:1.2}
 .mo-top p{margin:8px 0 0;color:var(--sub);font-size:15px;max-width:760px}
-.mo-grp{display:grid;grid-template-columns:300px minmax(0,1fr);gap:48px;padding:36px 0;border-top:1px solid #DEDBD2}
+.mo-grp{display:grid;grid-template-columns:300px minmax(0,1fr);gap:48px;padding:36px 0;border-top:1px solid #E6E3DB}
 .mo-grp.rev{grid-template-columns:minmax(0,1fr) 300px}
 .mo-grp.rev .mo-gt{order:2}
 .mo-gt h2{font-family:var(--serif);font-size:26px;margin:0 0 8px;line-height:1.25}
@@ -41,7 +41,7 @@ body{min-width:0}
 .mo-hd .t{font-weight:600;font-size:17px;line-height:1.3}
 .mo-hd .s{font-size:13px;color:var(--sub);line-height:1.3}
 .mo-ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none;color:var(--ink)}
-.mo-ib:hover{background:#EDEBE5}
+.mo-ib:hover{background:#ECEAE3}
 .mo-ib.on{background:#E6E3DB}
 .mo-tb{height:76px;flex:none;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:6px;background:#fff}
 .mo-tb button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--sub);min-width:64px;min-height:50px}
@@ -57,10 +57,10 @@ body{min-width:0}
 .mo-cat.on{background:var(--btn);border-color:var(--btn);color:#fff}
 .mo-card{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
 .mo-card .n{font-weight:600;font-size:16px}
-.mo-card .d{font-size:14px;color:#4A4740;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 6px}
+.mo-card .d{font-size:14px;color:#4D4A43;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 6px}
 .mo-card .m{font-size:13px;color:var(--sub);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .mo-skel{background:#fff;border:1px solid var(--line);border-radius:18px;height:96px;margin-bottom:10px;position:relative;overflow:hidden}
-.mo-skel::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#F3F1EB,transparent);animation:mosk 1.2s infinite}
+.mo-skel::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#F2F1EC,transparent);animation:mosk 1.2s infinite}
 @keyframes mosk{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .mo-empty{text-align:center;padding:48px 10px;color:var(--sub);font-size:15px}
 .mo-empty .serif{font-size:20px;color:var(--ink);margin-bottom:6px}
@@ -71,7 +71,7 @@ body{min-width:0}
 .mo-fold{width:100%;display:flex;align-items:center;gap:8px;justify-content:space-between;text-align:left;font-size:15px;border-top:1px solid var(--line2)}
 .mo-fold .chev{transition:transform .2s;color:var(--sub)}
 .mo-fold.open .chev{transform:rotate(90deg)}
-.mo-json{font-family:var(--mono);font-size:13px;background:#F1EFE9;border-radius:12px;padding:10px 12px;white-space:pre-wrap;margin:4px 0 10px;color:#2E2C28}
+.mo-json{font-family:var(--mono);font-size:13px;background:#F1EFEA;border-radius:12px;padding:10px 12px;white-space:pre-wrap;margin:4px 0 10px;color:#1B1B1A}
 /* 会话列表 */
 .mo-search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:0 14px;height:44px;margin-bottom:6px;color:var(--sub)}
 .mo-search input{flex:1;min-width:0;border:0;outline:none;font-size:16px;background:transparent}
@@ -103,7 +103,7 @@ body{min-width:0}
 .mo-meta{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--sub);margin-top:4px}
 .mo-meta button{min-height:44px;padding:0 10px;border-radius:22px;display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#4D4A43}
 .mo-askc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px}
-.mo-askc.done{background:#F8F7F3}
+.mo-askc.done{background:#F6F5F1}
 .mo-askc .q{font-weight:600;font-size:16px;margin:4px 0 10px}
 .mo-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:#FBFAF7;font-size:15px;text-align:left;margin-bottom:6px}
 .mo-opt .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid #B5B0A4;flex:none}
@@ -124,7 +124,7 @@ body{min-width:0}
 .mo-slash button:hover,.mo-slash button.sel{background:#F4F2EC}
 .mo-slash code{font-family:var(--mono);font-size:14px;width:72px}
 .mo-attq{display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px 0}
-.mo-attq span{display:inline-flex;align-items:center;gap:4px;background:#F1EFE9;border-radius:10px;padding:0 0 0 10px;font-size:13px}
+.mo-attq span{display:inline-flex;align-items:center;gap:4px;background:#F1EFEA;border-radius:10px;padding:0 0 0 10px;font-size:13px}
 .mo-attq button{width:44px;min-height:32px;display:grid;place-items:center}
 .mo-steer{font-size:12px;color:var(--sub);text-align:right;margin-top:-8px}
 .mo-think{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:14px}
@@ -159,9 +159,9 @@ body{min-width:0}
 .mo-lc .ck{width:28px;height:28px;border-radius:50%;border:1.5px solid #C9C4B8;display:grid;place-items:center;flex:none;margin-top:1px}
 .mo-lc.ok .ck{background:var(--ok);border-color:var(--ok);color:#fff}
 .mo-lc.bad .ck{background:var(--badbg);border-color:#E7C9C0;color:var(--bad)}
-.mo-lc.warn .ck{background:var(--warnbg);border-color:#E3BE7C;color:var(--warnt)}
+.mo-lc.warn .ck{background:var(--warnbg);border-color:#E7C78C;color:var(--warnt)}
 .mo-lc .t{font-size:16px;font-weight:600}
-.mo-lc.ok .t{color:#2C5C40}
+.mo-lc.ok .t{color:#2F6345}
 .mo-lc .d{font-size:14px;color:var(--sub);margin-top:2px}
 .mo-lc .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .mo-sbtn{flex:none;white-space:nowrap;height:44px;padding:0 16px;border-radius:22px;font-size:14px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:6px}
@@ -305,7 +305,7 @@ function vDetail(s) {
 /* ---------- 会话列表 ---------- */
 function sRow(s, x) {
   const a = AG(x.k);
-  return `<div class="mo-srow"><div class="mo-sact"><button style="background:#6B665C" data-a="m-sx" data-x="rename" data-id="${x.id}">${ic("edit", 18)}重命名</button><button style="background:#8A5A12" data-a="m-sx" data-x="archive" data-id="${x.id}">${ic("archive", 18)}归档</button><button style="background:var(--bad)" data-a="m-sx" data-x="del" data-id="${x.id}">${ic("trash", 18)}删除</button></div>
+  return `<div class="mo-srow"><div class="mo-sact"><button style="background:#6B6860" data-a="m-sx" data-x="rename" data-id="${x.id}">${ic("edit", 18)}重命名</button><button style="background:#85570F" data-a="m-sx" data-x="archive" data-id="${x.id}">${ic("archive", 18)}归档</button><button style="background:var(--bad)" data-a="m-sx" data-x="del" data-id="${x.id}">${ic("trash", 18)}删除</button></div>
     <div class="mo-sfg ${s.swiped === x.id ? "open" : ""}" data-a="m-sopen" data-id="${x.id}" role="button" tabindex="0">${av(x.k, 40)}<div style="flex:1;min-width:0"><div class="t">${esc(x.t)}</div><div class="s">${a.n}，${x.turns} 轮${x.run ? ' <span class="mo-run"><i class="mo-dotr"></i>运行中</span>' : ""}</div></div><span class="small muted">${x.at}</span></div></div>`;
 }
 function vSessions(s) {
@@ -366,7 +366,7 @@ function vChat(s) {
           <div class="row" style="gap:8px;margin-top:8px"><button class="btn danger mo-btn half" data-a="m-ap" data-v="no">拒绝</button><button class="btn danger mo-btn half" data-a="m-apwhy">拒绝并说明…</button></div></div>`;
       } else if (c.ap !== "hidden") {
         const t = { ok: "已批准", remember: "已批准，本会话内 erp-finance.submit 不再询问", no: "已拒绝", why: "已拒绝，原因已交给智能体" }[c.ap];
-        h += `<div class="mo-apc" style="background:#F8F7F3;border-color:var(--line)"><div class="h" style="color:${c.ap === "no" || c.ap === "why" ? "var(--bad)" : "var(--ok)"}">${ic(c.ap === "no" || c.ap === "why" ? "x" : "check", 18, 2)}${t}</div><div class="small muted" style="margin-top:4px">erp-finance.submit，9 张发票</div>
+        h += `<div class="mo-apc" style="background:#F6F5F1;border-color:var(--line)"><div class="h" style="color:${c.ap === "no" || c.ap === "why" ? "var(--bad)" : "var(--ok)"}">${ic(c.ap === "no" || c.ap === "why" ? "x" : "check", 18, 2)}${t}</div><div class="small muted" style="margin-top:4px">erp-finance.submit，9 张发票</div>
           ${c.remember ? `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line2);margin-top:10px;padding-top:4px"><span class="small muted">本会话已授权不再询问：erp-finance.submit</span><button class="mo-sbtn" data-a="m-revoke">撤销</button></div>` : ""}</div>`;
         h += `<div class="rise">${botWho(c.k)}<div>${c.ap === "ok" || c.ap === "remember" ? "已提交 9 张，ERP 单号 BX-20261111-0087。初审结果写在工作空间的「初审结果.md」。" : "好的，这批先不提交。初审结果保存在工作空间，你确认后告诉我再提交。"}</div>${metaRow(["1.6k", "0.2k"])}</div>`;
       }
@@ -468,7 +468,7 @@ function vMe(s) {
   const rows = [["orders", "receipt", "我的订单", s.orders.some((o) => o.st === "待人工处理") ? "1 个待处理" : ""], ["ledger", "list", "积分流水", ""], ["usage", "chart", "用量", "近 7 天 286 次"], ["prices", "coin", "模型价格", ""], ["security", "lock", "账号安全", ""], ["audit", "audit", "操作日志", ""]];
   return `${hd(null, '<span class="serif" style="font-size:24px">我的</span>')}
   <div class="mo-body">
-    <div class="row" style="gap:14px;margin:2px 0 6px"><span style="width:56px;height:56px;border-radius:50%;background:#D9D1C1;display:grid;place-items:center;font-weight:600;font-size:22px;color:#3B362D">${USER.face}</span><div><div style="font-size:19px;font-weight:600">${USER.name}</div><div class="muted" style="font-size:14px">${USER.email}</div></div><span class="tag" style="margin-left:auto">${USER.role}</span></div>
+    <div class="row" style="gap:14px;margin:2px 0 6px"><span style="width:56px;height:56px;border-radius:50%;background:#D9D1C1;display:grid;place-items:center;font-weight:600;font-size:22px;color:#3C3A35">${USER.face}</span><div><div style="font-size:19px;font-weight:600">${USER.name}</div><div class="muted" style="font-size:14px">${USER.email}</div></div><span class="tag" style="margin-left:auto">${USER.role}</span></div>
     <div class="mo-cred"><div class="small muted">可用积分</div><div class="big">${USER.credits}</div>
       <div class="kv"><div><b>${USER.frozen}</b>冻结中</div><div><b>${USER.month}</b>本月已用</div><div><b>未设置</b>月度上限</div></div>
       <div class="row" style="gap:8px"><button class="btn mo-btn half" style="height:46px" data-a="m-go" data-v="packages">充值积分包</button><button class="btn ghost mo-btn half" style="height:46px" data-a="m-go" data-v="orders">我的订单</button></div></div>
@@ -576,7 +576,7 @@ function sheetHtml(s) {
           ${FILES.map((f, i) => `<button class="mo-row" data-a="m-file" data-i="${i}">${ic("file", 20)}${f[0]}<span class="r">${ic("chev", 16)}</span></button>`).join("")}</div>`
         : `<div class="mo-empty"><div class="serif">空目录</div>让智能体生成点东西</div>`}</div>`;
     } else if (sh.f === "pdf") {
-      h = head(sh.n, "files") + `<div class="shb"><div style="background:#F1EFE9;border-radius:14px;height:300px;display:grid;place-items:center;color:var(--sub)"><div style="text-align:center">${ic("file", 40, 1.3)}<div>PDF 内嵌预览</div></div></div><div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost mo-btn half" data-a="m-ptoast" data-t="已开始下载">${ic("download", 16)}下载</button></div></div>`;
+      h = head(sh.n, "files") + `<div class="shb"><div style="background:#F1EFEA;border-radius:14px;height:300px;display:grid;place-items:center;color:var(--sub)"><div style="text-align:center">${ic("file", 40, 1.3)}<div>PDF 内嵌预览</div></div></div><div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost mo-btn half" data-a="m-ptoast" data-t="已开始下载">${ic("download", 16)}下载</button></div></div>`;
     } else {
       const f = FILES[sh.f], md = sh.md || "src";
       const prev = f[1] === "md" ? `<div style="font-size:15px"><div class="serif" style="font-size:20px">11 月差旅报销初审</div><ul style="padding-left:20px;margin:8px 0">${f[2].split("\n").filter((l) => l.startsWith("- ")).map((l) => `<li>${esc(l.slice(2))}</li>`).join("")}</ul></div>` : f[1] === "html" ? `<div style="border:1px solid var(--line);border-radius:12px;padding:12px"><div style="font-weight:700;font-size:18px">退回说明</div><p style="margin:6px 0 0">发票抬头须为「星河数据科技有限公司」。</p><div class="small muted" style="margin-top:8px">在沙箱里渲染，只允许脚本</div></div>` : "";

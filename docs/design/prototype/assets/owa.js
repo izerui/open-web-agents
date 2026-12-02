@@ -97,7 +97,7 @@ const AV = {
   travel: { c: "#F0D58C", e: "pill" },
 };
 function av(k, s = 32) {
-  const a = AV[k] || { c: "#DDD7CA", e: "dot" };
+  const a = AV[k] || { c: "#E6E1D6", e: "dot" };
   let eyes = "";
   if (a.e === "pill") eyes = '<rect x="13.2" y="13.5" width="4.6" height="10" rx="2.3" fill="#1B1B1A"/><rect x="22.2" y="13.5" width="4.6" height="10" rx="2.3" fill="#1B1B1A"/><circle cx="15" cy="16" r="1" fill="#fff"/><circle cx="24" cy="16" r="1" fill="#fff"/>';
   else if (a.e === "white") eyes = '<rect x="13.2" y="13.5" width="4.4" height="10" rx="2.2" fill="#fff"/><rect x="22.4" y="13.5" width="4.4" height="10" rx="2.2" fill="#fff"/>';

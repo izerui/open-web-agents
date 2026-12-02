@@ -17,7 +17,7 @@ table.tb th.op-num{text-align:right}
 .op-h{font-size:15px;font-weight:600;margin:0;padding:14px 16px 6px}
 .op-days{display:flex;align-items:flex-end;gap:6px;height:150px;padding:10px 16px 0}
 .op-days .d{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
-.op-days .b{width:100%;max-width:34px;background:#CFC9BC;border-radius:6px 6px 2px 2px;position:relative}
+.op-days .b{width:100%;max-width:34px;background:#C9C4B8;border-radius:6px 6px 2px 2px;position:relative}
 .op-days .b i{position:absolute;left:0;right:0;bottom:0;background:var(--bad);border-radius:0 0 2px 2px;opacity:.75}
 .op-days .l{font-size:12px;color:var(--sub)}
 .op-sel{height:36px;width:auto;min-width:130px}
@@ -96,7 +96,7 @@ function usage() {
       <div class="stat"><div class="muted small">运行次数</div><div class="n">${Math.round(tot * f).toLocaleString()}</div><div class="s">成功率 ${(100 - (fail / tot) * 100).toFixed(1)}%</div></div>
       <div class="stat"><div class="muted small">输入 tokens</div><div class="n">${(51.6 * f).toFixed(1)}M</div><div class="s">含缓存读取 ${(22.1 * f).toFixed(1)}M</div></div>
       <div class="stat"><div class="muted small">输出 tokens</div><div class="n">${(9.2 * f).toFixed(1)}M</div><div class="s">&nbsp;</div></div>
-      <div class="stat" ${S.queued > 10 ? 'style="border-color:#EBCB91;background:#FFFBF2"' : ""}><div class="muted small">队列（实时）</div><div class="n">${S.queued} <span class="muted" style="font-size:14px;font-family:var(--sans)">排队</span>，${S.running} <span class="muted" style="font-size:14px;font-family:var(--sans)">在跑</span></div>
+      <div class="stat" ${S.queued > 10 ? 'style="border-color:#E7C78C;background:#FFF9EC"' : ""}><div class="muted small">队列（实时）</div><div class="n">${S.queued} <span class="muted" style="font-size:14px;font-family:var(--sans)">排队</span>，${S.running} <span class="muted" style="font-size:14px;font-family:var(--sans)">在跑</span></div>
         <div class="s" ${S.queued > 10 ? 'style="color:var(--warnt)"' : ""}>${S.queued > 10 ? "排队超过 10 个，考虑加 worker" : "队列正常"}</div></div></div>
     <div class="op-two">
       <div class="card" style="overflow:hidden"><h3 class="op-h">按智能体</h3><table class="tb"><thead><tr><th>智能体</th><th class="op-num">运行</th><th class="op-num">失败</th><th class="op-num">失败率</th></tr></thead><tbody>

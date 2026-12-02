@@ -16,12 +16,12 @@
 .au-hb{display:grid;grid-template-columns:128px minmax(0,1fr) 128px;align-items:center;gap:10px;margin-top:12px;font-size:14px}
 .au-hb .nm{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .au-track{height:14px;border-radius:4px;background:#F1EFEA;display:flex;overflow:hidden}
-.au-track .ok{background:#6F6A60}
+.au-track .ok{background:#6B6860}
 .au-track .bad{background:var(--bad)}
 .au-hb .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .au-days{display:flex;align-items:flex-end;gap:3px;height:170px;margin-top:14px;padding-bottom:2px;border-bottom:1px solid var(--line)}
 .au-day{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;cursor:default}
-.au-day i{display:block;border-radius:3px 3px 0 0;background:#6F6A60;min-height:2px}
+.au-day i{display:block;border-radius:3px 3px 0 0;background:#6B6860;min-height:2px}
 .au-day i.f{background:var(--bad);border-radius:0}
 .au-day:hover i{opacity:.8}
 .au-day .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1C1C1C;color:#fff;font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap;z-index:2}
@@ -94,10 +94,10 @@ function render() {
       <div class="stat"><div class="l">输出 tokens</div><div class="n">${w.outT}</div><div class="small muted">最近 ${win} 天</div></div>
     </div>
     <div class="au-cols">
-      <section class="card au-card"><div class="row"><h3>按智能体</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:#6F6A60"></i>未失败</span><span><i style="background:var(--bad)"></i>失败</span></div></div>
+      <section class="card au-card"><div class="row"><h3>按智能体</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:#6B6860"></i>未失败</span><span><i style="background:var(--bad)"></i>失败</span></div></div>
         ${agents.map(([k, n, r, f]) => `<div class="au-hb"><span class="nm">${av(k, 20)}${n}</span><div class="au-track" title="${n}：${r} 次，失败 ${f} 次" style="width:${(r / maxA) * 100}%"><span class="ok" style="width:${((r - f) / r) * 100}%"></span><span class="bad" style="width:${(f / r) * 100}%"></span></div><span class="v">${r.toLocaleString()} 次${f ? `，<span style="color:var(--bad)">${f} 失败</span>` : ""}</span></div>`).join("")}
       </section>
-      <section class="card au-card"><div class="row"><h3>按天（UTC）</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:#6F6A60"></i>运行</span><span><i style="background:var(--bad)"></i>其中失败</span></div></div>
+      <section class="card au-card"><div class="row"><h3>按天（UTC）</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:#6B6860"></i>运行</span><span><i style="background:var(--bad)"></i>其中失败</span></div></div>
         <div class="au-days" style="gap:${nDays > 40 ? 1 : 3}px" role="img" aria-label="最近 ${win} 天每天运行次数">${days.map((x) => `<div class="au-day"><span class="tip">${x.d}：${x.runs} 次，失败 ${x.fail}</span><i style="height:${((x.runs - x.fail) / maxD) * 100}%"></i><i class="f" style="height:${(x.fail / maxD) * 100}%;order:-1;border-radius:3px 3px 0 0"></i></div>`).join("")}</div>
         <div class="au-xl"><span>${days[0].d}</span>${nDays > 6 ? `<span>${days[Math.floor(nDays / 2)].d}</span>` : ""}<span>${days[nDays - 1].d}（今天）</span></div>
       </section>
