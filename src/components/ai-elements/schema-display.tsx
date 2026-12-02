@@ -50,7 +50,7 @@ const methodStyles: Record<HttpMethod, string> = {
   GET: "bg-success/15 text-success",
   PATCH:
     "bg-warning/15 text-warning",
-  POST: "bg-info/15 text-info",
+  POST: "bg-muted text-muted-foreground",
   PUT: "bg-warning/15 text-warning",
 };
 
@@ -108,7 +108,7 @@ export const SchemaDisplayPath = ({
     .replaceAll("'", "&#39;");
   const highlightedPath = escapedPath.replaceAll(
     /\{([^}]+)\}/g,
-    '<span class="text-info">{$1}</span>'
+    '<span class="font-medium text-foreground">{$1}</span>'
   );
 
   return (

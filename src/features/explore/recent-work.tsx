@@ -211,7 +211,7 @@ function WorkBoard({
           <div className="flex-1 px-[60px] py-5 max-lg:px-6 max-md:px-4">
             {s.lastRun ? (
               <>
-                <p className="ml-auto w-fit max-w-[440px] rounded-[14px] bg-[#E9EEE9] px-4 py-2.5 text-[15px] break-words whitespace-pre-wrap">
+                <p className="ml-auto w-fit max-w-[440px] rounded-[14px] bg-user-bubble px-4 py-2.5 text-[15px] break-words whitespace-pre-wrap">
                   {s.lastRun.prompt}
                 </p>
                 <div className="mt-4 flex items-start gap-2.5">

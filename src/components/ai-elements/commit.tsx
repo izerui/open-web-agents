@@ -326,7 +326,7 @@ const fileStatusStyles = {
   added: "text-success",
   deleted: "text-destructive",
   modified: "text-warning",
-  renamed: "text-info",
+  renamed: "text-muted-foreground",
 };
 
 const fileStatusLabels = {

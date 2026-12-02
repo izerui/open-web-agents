@@ -224,7 +224,7 @@ const TestSuiteContext = createContext<TestSuiteContextType>({
 const statusStyles: Record<TestStatus, string> = {
   failed: "text-destructive",
   passed: "text-success",
-  running: "text-info",
+  running: "text-warning-text",
   skipped: "text-warning",
 };
 

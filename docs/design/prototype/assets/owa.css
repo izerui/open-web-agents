@@ -1,11 +1,15 @@
+/* 字体与产品代码同源（src/app/fonts）：标题思源宋体分片，英文数字 Inter Tight */
+@import url("../../../../src/app/fonts/noto-serif-sc.css");
+@font-face{font-family:"Inter Tight";src:url("../../../../src/app/fonts/InterTight-Variable-latin.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";src:url("../../../../src/app/fonts/JetBrainsMono-Variable-latin.woff2") format("woff2");font-weight:100 800;font-display:swap}
 :root{
   --bg:#F7F6F2; --band:#EFEEE8; --card:#FFFFFF; --line:#E6E3DB; --line2:#EFECE5;
   --ink:#1B1B1A; --sub:#6B6860; --btn:#1C1C1C;
   --ok:#3F7A57; --okbg:#E8EFE9; --warn:#B7791F; --warnt:#85570F; --warnbg:#FBF1DE;
   --bad:#B4442F; --badbg:#F8E7E2; --fresh:#FFF6E3;
   --serif:"Noto Serif SC","Songti SC","STSong",serif;
-  --sans:"PingFang SC",system-ui,-apple-system,"Helvetica Neue",sans-serif;
-  --mono:"SF Mono",ui-monospace,Menlo,monospace;
+  --sans:"Inter Tight","PingFang SC",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box}
 html,body{margin:0;color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
@@ -144,7 +148,7 @@ select.inp{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=
 .wcard{background:#fff;border:1px solid var(--line);border-radius:18px;height:100%;display:flex;flex-direction:column}
 .wcard .h{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line2);font-weight:500}
 .wcard .b{padding:20px 60px;flex:1}
-.ubub{background:#E9EEE9;border-radius:14px;padding:10px 16px;max-width:440px;margin-left:auto;width:fit-content}
+.ubub{background:#E2E9E3;border-radius:14px;padding:10px 16px;max-width:440px;margin-left:auto;width:fit-content}
 .deliver{border:1px solid #D3E2D6;background:#F3F7F3;border-radius:14px;padding:14px 16px;margin-top:10px}
 .deliver .t{color:var(--ok);display:flex;align-items:center;gap:6px;font-weight:500}
 .sec2{padding:48px 80px 60px}

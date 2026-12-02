@@ -199,9 +199,9 @@ export const FileTreeFolder = ({
             >
               <FileTreeIcon>
                 {isExpanded ? (
-                  <FolderOpenIcon className="size-4 text-info" />
+                  <FolderOpenIcon className="size-4 text-muted-foreground" />
                 ) : (
-                  <FolderIcon className="size-4 text-info" />
+                  <FolderIcon className="size-4 text-muted-foreground" />
                 )}
               </FileTreeIcon>
               <FileTreeName>{name}</FileTreeName>

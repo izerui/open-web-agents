@@ -53,7 +53,7 @@ export const PackageInfoName = ({
 };
 
 const changeTypeStyles: Record<ChangeType, string> = {
-  added: "bg-info/15 text-info",
+  added: "bg-muted text-foreground",
   major: "bg-destructive/15 text-destructive",
   minor:
     "bg-warning/15 text-warning",

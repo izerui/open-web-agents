@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import "./fonts/noto-serif-sc.css";
 import "./globals.css";
 
 /*
@@ -10,7 +11,7 @@ import "./globals.css";
  * 【为什么】next/font/google 会在构建时联网下载字体,网络一抖整个构建就失败 ——
  * 实际遇到过连续多次因连不上 fonts.gstatic.com 而构建失败。本地文件让构建不依赖外网。
  * 文件是 Google Fonts 提供的拉丁子集可变字重 woff2,与原先 subsets: ["latin"] 的产物相同;
- * 中文仍按 CSS 里的字体栈回落到系统字体。
+ * 中文正文按 CSS 里的字体栈回落到系统字体;标题衬线体思源宋体也随仓库分发(fonts/noto-serif-sc.css)。
  */
 // 变量名会成为 @font-face 的字体族名:用具体的名字,别用 sans / mono 这类过于通用的名字
 const interTight = localFont({

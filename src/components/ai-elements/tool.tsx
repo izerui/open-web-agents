@@ -57,7 +57,7 @@ const statusLabels: Record<ToolPart["state"], string> = {
 
 const statusIcons: Record<ToolPart["state"], ReactNode> = {
   "approval-requested": <ClockIcon className="size-4 text-warning" />,
-  "approval-responded": <CheckCircleIcon className="size-4 text-info" />,
+  "approval-responded": <CheckCircleIcon className="size-4 text-success" />,
   "input-available": <ClockIcon className="size-4 animate-pulse" />,
   "input-streaming": <CircleIcon className="size-4" />,
   "output-available": <CheckCircleIcon className="size-4 text-success" />,

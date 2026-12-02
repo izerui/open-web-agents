@@ -963,7 +963,7 @@ const TurnView = memo(function TurnView({
           {branchText ?? "从上文某轮分叉重跑"}
         </p>
       )}
-      <div className="max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[14px_14px_4px_14px] bg-[#E2E9E3] px-3.5 py-2 text-[14.5px] leading-[1.6] max-md:max-w-[88%] max-md:text-base">
+      <div className="max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[14px_14px_4px_14px] bg-user-bubble px-3.5 py-2 text-[14.5px] leading-[1.6] max-md:max-w-[88%] max-md:text-base">
         {promptText}
         {files.length > 0 && (
           <span className="mt-1.5 flex flex-wrap gap-1.5">

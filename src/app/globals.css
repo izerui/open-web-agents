@@ -43,7 +43,6 @@
   --color-brand-dim: var(--brand-dim);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --color-info: var(--info);
   /* 状态的浅底与浅底上的文字(标签、横幅用;浅底上直接用 success 文字对比度不够) */
   --color-success-soft: var(--success-soft);
   --color-success-text: var(--success-text);
@@ -54,12 +53,14 @@
   --color-line-soft: var(--line-soft);
   --color-band: var(--band);
   --color-fresh: var(--fresh);
+  /* 用户消息气泡(淡绿灰,不是品牌色) */
+  --color-user-bubble: var(--user-bubble);
   /* IDE 语法高亮色:给工具类别等需要区分但不表达成败的地方用 */
   --color-ide-cyan: var(--ide-cyan);
   --color-ide-purple: var(--ide-purple);
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, "PingFang SC", sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  /* 大标题与智能体名用衬线;不从网络下载,按系统字体栈回落 */
+  /* 大标题与智能体名用衬线;思源宋体随仓库分发(src/app/fonts/noto-serif-sc.css),各平台一致 */
   --font-display: "Noto Serif SC", "Songti SC", "STSong", serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -111,11 +112,11 @@
   --warning: #b7791f;
   --warning-soft: #fbf1de;
   --warning-text: #85570f;
-  --info: #3c5a80;
   --border: #e6e3db;
   --line-soft: #efece5;
   --band: #efeee8;
   --fresh: #fff6e3;
+  --user-bubble: #e2e9e3;
   --input: #e6e3db;
   --ring: #9c978b;
   /* 工具名区分色(只表达类别,不表达成败) */

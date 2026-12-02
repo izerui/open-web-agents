@@ -204,11 +204,13 @@ Open Web Agents 是一个基于 `@anthropic-ai/claude-agent-sdk` 的多智能体
 
 ### 6.1 前端设计规则
 
-**原型是界面设计的唯一源头。** 所有界面改动必须遵守以下流程:
+**原型是界面设计的唯一源头**,根目录 `DESIGN.md` 是从原型整理出来的规范说明(颜色、字体、圆角、间距、阴影、组件样式、响应式),写界面代码时按它执行。
+优先级:原型 > `DESIGN.md` > 现有代码。所有界面改动必须遵守以下流程:
 
-1. 功能新增或修改,先在 `docs/design/prototype/` 里改原型
-2. 确认原型效果后,再改 `src/` 里的代码
-3. 代码实现必须与原型对齐,原型说了算
+1. 功能新增或修改,先在 `docs/design/prototype/` 里改原型(样式取值参照 `DESIGN.md`)
+2. 确认原型效果后,改动若涉及颜色、字号、组件样式等规范,同步更新 `DESIGN.md` 和 `src/app/globals.css`
+3. 再改 `src/` 里的代码,按 `DESIGN.md` 实现;颜色、字号等用 `globals.css` 的 token,不写裸色值
+4. `DESIGN.md` 与原型对不上时以原型为准并修正 `DESIGN.md`;代码与 `DESIGN.md` 对不上时改代码
 
 原型目录结构、工作流和设计背景见 `docs/design/README.md`。
 
