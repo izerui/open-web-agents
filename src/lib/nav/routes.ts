@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 /*
- * 全站导航与路由的唯一来源(coze-v3 信息架构,见 docs/design-demos/coze-v3/information-architecture.md)。
+ * 全站导航与路由的唯一来源(coze-v3 信息架构,见 docs/design/spec/information-architecture.md)。
  *
  * 【为什么集中】顶栏、侧栏、⌘K、旧地址重定向原先各自维护一份页面清单,改一处漏三处
  * —— 工作台的命令面板就曾缺了积分、套餐和管理页。现在都从这里取。

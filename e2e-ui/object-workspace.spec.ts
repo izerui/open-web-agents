@@ -282,7 +282,7 @@ test.describe("对话页与对象工作区", () => {
 
   test("记录 coze-v3 改版后的真实页面截图", async ({ page }) => {
     // 写到 coze-v3 的实现记录里(默认写测试输出目录,OWA_UPDATE_DOC_SHOTS=1 才更新 docs/)
-    const dir = docShotDir("docs/design-demos/coze-v3/dir-2-chat-build/implementation/e2e");
+    const dir = docShotDir("docs/design/implementation/e2e");
     await fs.mkdir(dir, { recursive: true });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/chat?session=${sessions[0]}`);

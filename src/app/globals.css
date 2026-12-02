@@ -81,7 +81,7 @@
   --shadow-lg: var(--shadow-popup);
 }
 
-/* ── 主题:暖纸浅色(coze-v3「对话搭建」,值取自 docs/design-demos/coze-v3/dir-2-chat-build/prototype/assets/owa.css) ── */
+/* ── 主题:暖纸浅色(coze-v3「对话搭建」,值取自 docs/design/prototype/assets/owa.css) ── */
 :root {
   color-scheme: light;
   --radius: 0.625rem;

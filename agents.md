@@ -202,9 +202,19 @@ Open Web Agents 是一个基于 `@anthropic-ai/claude-agent-sdk` 的多智能体
 | `session` | 会话实体、工作目录路径规则 |
 | `usage` | 用量聚合与成本视图 |
 
-### 6.1 前端特性层
+### 6.1 前端设计规则
 
-界面按 coze-v3「对话搭建」信息架构组织(设计依据见 `docs/design-demos/coze-v3/`)。
+**原型是界面设计的唯一源头。** 所有界面改动必须遵守以下流程:
+
+1. 功能新增或修改,先在 `docs/design/prototype/` 里改原型
+2. 确认原型效果后,再改 `src/` 里的代码
+3. 代码实现必须与原型对齐,原型说了算
+
+原型目录结构、工作流和设计背景见 `docs/design/README.md`。
+
+### 6.2 前端特性层
+
+界面按 coze-v3「对话搭建」信息架构组织(设计依据见 `docs/design/`)。
 全站外壳在 `src/components/shell/`(顶栏空间导航、⌘K、头像菜单、开发者/账户/管理侧栏),
 导航与路由(含旧地址重定向)的唯一来源是 `src/lib/nav/routes.ts`。
 

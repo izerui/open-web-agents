@@ -7,7 +7,7 @@ import { docShotDir } from "./doc-shots";
 
 const OUT =
   process.env.OWA_SHOT_DIR ??
-  docShotDir("docs/design-demos/coze-v3/dir-2-chat-build/implementation/fidelity/chat/after2");
+  docShotDir("docs/design/implementation/fidelity/chat/after2");
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: path.join(OUT, `${name}.png`), animations: "disabled" });
 

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16（App Router）、React、Tailwind v4（`@theme inline`）、shadcn new-york 组件、biome、vitest、playwright、mysql2 / drizzle。
 
-**Spec:** `docs/design-demos/coze-v3/` —— `prototype/`（21 页可点原型，`prototype/index.html` 为目录）、`information-architecture.md`（一级空间、构建页五阶段、旧路由映射）、`features.md`（现有功能全清单）、`gaps.md`（A1–A17 新功能，用户已决定全部补上）、`direction-approved.md`（用户原话）。
+**Spec:** `docs/design/` —— `prototype/`（21 页可点原型，`prototype/index.html` 为目录）、`information-architecture.md`（一级空间、构建页五阶段、旧路由映射）、`features.md`（现有功能全清单）、`gaps.md`（A1–A17 新功能，用户已决定全部补上）、`direction-approved.md`（用户原话）。
 
 ## Global Constraints
 
@@ -199,7 +199,7 @@
 
 - [ ] **Step 1:** 更新 playwright 用例地址与选择器
 - [ ] **Step 2:** `pnpm typecheck && pnpm lint && pnpm test && pnpm build` 全绿
-- [ ] **Step 3:** `pnpm dev` 后逐个打开下列地址，1440 与 375 两个宽度截图存 `docs/design-demos/coze-v3/dir-2-chat-build/implementation/phase-1/`：`/`、`/chat`、`/agents`、`/agents/<任一 id>`、`/agents/new`、`/developer/keys`、`/developer/runs`、`/account/billing`、`/account/usage`、`/account/prices`、`/account/security`、`/account/audit`、`/admin/accounts`、`/admin/providers`、`/login`；确认：无控制台错误、顶栏与侧栏与原型一致、375 宽不横向溢出
+- [ ] **Step 3:** `pnpm dev` 后逐个打开下列地址，1440 与 375 两个宽度截图存 `docs/design/implementation/phase-1/`：`/`、`/chat`、`/agents`、`/agents/<任一 id>`、`/agents/new`、`/developer/keys`、`/developer/runs`、`/account/billing`、`/account/usage`、`/account/prices`、`/account/security`、`/account/audit`、`/admin/accounts`、`/admin/providers`、`/login`；确认：无控制台错误、顶栏与侧栏与原型一致、375 宽不横向溢出
 - [ ] **Step 4:** 如有测试库，`pnpm test:e2e` 跑 playwright；没有则在交付说明写明未跑
 - [ ] **Step 5:** 向用户汇报阶段 1 结果与截图，确认后进入阶段 2
 
