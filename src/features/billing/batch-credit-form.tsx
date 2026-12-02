@@ -52,7 +52,7 @@ function Steps({ step }: { step: number }) {
           {i > 0 && <ChevronRight className="size-3.5" aria-hidden />}
           <span
             className={cn(
-              "inline-grid size-[22px] place-items-center rounded-full bg-[#ECEAE3] text-xs text-[#4D4A43]",
+              "inline-grid size-[22px] place-items-center rounded-full bg-secondary text-xs text-ink-tag",
               step === i && "bg-primary text-primary-foreground",
               step > i && "bg-success text-white",
             )}
@@ -338,7 +338,9 @@ export function BatchCreditDialog({
               <p
                 className={cn(
                   "flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-sm",
-                  sum.ready ? "bg-band" : "border border-[#EBCB91] bg-[#FFFBF2] text-warning-text",
+                  sum.ready
+                    ? "bg-band"
+                    : "border border-warning-line bg-warning-surface text-warning-text",
                 )}
                 data-testid="batch-summary"
               >

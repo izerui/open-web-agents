@@ -15,7 +15,7 @@ export function ExploreView() {
     <AppShell>
       <div className="flex flex-col items-center px-5 pt-11 pb-10 max-md:pt-8">
         <AvatarRow size={60} avatarClassName="max-md:size-11" />
-        <h1 className="mt-[22px] mb-2.5 text-center font-display text-[52px] leading-tight font-bold max-md:text-[34px]">
+        <h1 className="mt-[22px] mb-2.5 text-center font-display text-[52px] leading-tight font-bold max-md:text-[28px]">
           想交给它什么事？
         </h1>
         <p className="mb-[26px] text-center text-[17px] text-muted-foreground max-md:text-base">

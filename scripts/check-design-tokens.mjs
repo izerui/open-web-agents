@@ -8,7 +8,8 @@
  * 检查四件事：
  *   1. 原型（docs/design/prototype 下的 html/css/js）里出现的每个颜色，都在 DESIGN.md 的 colors 里；
  *   2. 原型里出现的每个字号，都在 DESIGN.md 的 typography 里（移动端展示板等原型工具除外，见 PROTOTYPE_ONLY_SIZES）；
- *   3. src/app/globals.css 里与规范对应的颜色变量，取值和 DESIGN.md 一致（对照表见 CODE_TOKEN_MAP）；
+ *   3. src/app/globals.css 里与规范对应的颜色变量，取值和 DESIGN.md 一致（对照表见 CODE_TOKEN_MAP，同名变量自动对照）；
+ *   5. 产品代码（src）类名里不写死色值，其余地方出现的颜色、text-[Npx] 字号都在 DESIGN.md 里；
  *   4. 预览页 design-preview.html 的参数块与 DESIGN.md 同步。
  *
  * DESIGN.md 开头的 YAML 只用到「键: 值」和缩进嵌套，这里用一个小解析器读，不引入依赖。
@@ -56,6 +57,7 @@ const CODE_TOKEN_MAP = {
   "--sidebar": "canvas",
   "--sidebar-active": "surface",
 };
+/** 与 DESIGN.md 同名的变量（--surface-panel、--diff-add…）自动对照，无需逐个列出 */
 
 function parseFrontMatter(md) {
   const m = md.match(/^---\n([\s\S]*?)\n---\n/);
@@ -92,11 +94,11 @@ function flatten(obj, prefix = "") {
   return out;
 }
 
-function walk(dir) {
+function walk(dir, ext = /\.(html|css|js)$/) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
-    if (e.isDirectory()) return e.name === "shots" ? [] : walk(p);
-    return /\.(html|css|js)$/.test(e.name) ? [p] : [];
+    if (e.isDirectory()) return e.name === "shots" || e.name === "node_modules" ? [] : walk(p, ext);
+    return ext.test(e.name) ? [p] : [];
   });
 }
 
@@ -145,13 +147,45 @@ for (const file of walk(PROTO)) {
 // 3：代码颜色变量
 const css = readFileSync(join(ROOT, "src/app/globals.css"), "utf8");
 const rootBlock = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-for (const [cssVar, key] of Object.entries(CODE_TOKEN_MAP)) {
+const sameName = Object.fromEntries(
+  Object.keys(colors)
+    .filter(
+      (k) =>
+        !k.includes(".") &&
+        new RegExp(`\\s--${k}:`).test(rootBlock) &&
+        !Object.values(CODE_TOKEN_MAP).includes(k),
+    )
+    .map((k) => [`--${k}`, k]),
+);
+for (const [cssVar, key] of Object.entries({ ...CODE_TOKEN_MAP, ...sameName })) {
   const m = rootBlock.match(new RegExp(`\\s${cssVar}:\\s*(#[0-9a-fA-F]{6})`));
   const want = colors[key]?.toUpperCase();
   if (!m) problems.push(`globals.css 缺少 ${cssVar}（对应 DESIGN.md colors.${key}）`);
   else if (m[1].toUpperCase() !== want) {
     problems.push(`globals.css ${cssVar} = ${m[1]}，DESIGN.md colors.${key} = ${want}`);
   }
+}
+
+// 5：产品代码——类名里不写色值；其余地方（SVG、头像数据、独立出错页）出现的颜色必须在规范里
+for (const file of walk(join(ROOT, "src"), /\.(tsx?|css)$/).filter(
+  (f) => !/__tests__|\.test\./.test(f),
+)) {
+  const rel = relative(ROOT, file);
+  readFileSync(file, "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      for (const m of line.matchAll(/[a-z]+-\[#[0-9A-Fa-f]{3,6}\]/g)) {
+        problems.push(`${rel}:${i + 1} 类名 ${m[0]} 写死了色值，改用颜色名（见 globals.css）`);
+      }
+      for (const c of line.match(/#[0-9A-Fa-f]{6}\b/g) ?? []) {
+        if (!colorSet.has(c.toUpperCase()))
+          problems.push(`${rel}:${i + 1} 颜色 ${c} 不在 DESIGN.md 里`);
+      }
+      for (const [, size] of line.matchAll(/text-\[([\d.]+px)\]/g)) {
+        if (!sizeSet.has(size))
+          problems.push(`${rel}:${i + 1} 字号 ${size} 不在 DESIGN.md 的字号层级里`);
+      }
+    });
 }
 
 // 4：预览页参数块
@@ -172,4 +206,4 @@ if (problems.length) {
   for (const p of problems) console.log(`  - ${p}`);
   process.exit(1);
 }
-console.log("原型、预览页、代码颜色变量都与 DESIGN.md 一致。");
+console.log("原型、预览页、代码颜色变量、产品代码都与 DESIGN.md 一致。");

@@ -61,10 +61,10 @@ export function MeMenu({ balance }: { balance: Balance }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="账号菜单"
-        className="flex items-center gap-2 rounded-full py-0.5 pr-0.5 pl-2.5 text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-[#D9D5CB] max-md:size-11 max-md:justify-center max-md:p-0"
+        className="flex items-center gap-2 rounded-full py-0.5 pr-0.5 pl-2.5 text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-line-strong max-md:size-11 max-md:justify-center max-md:p-0"
       >
         <span className="max-w-32 truncate max-md:hidden">{name}</span>
-        <span className="flex size-[34px] items-center justify-center rounded-full bg-[#D9D1C1] text-sm font-semibold text-[#3B362D]">
+        <span className="flex size-[34px] items-center justify-center rounded-full bg-face text-sm font-semibold text-ink-secondary">
           {me?.user ? initialsOf(email) : "?"}
         </span>
       </DropdownMenuTrigger>
@@ -72,7 +72,7 @@ export function MeMenu({ balance }: { balance: Balance }) {
         <DropdownMenuLabel className="font-normal">
           <div className="truncate font-semibold text-foreground">{name}</div>
           <div className="truncate text-xs text-muted-foreground">{email}</div>
-          <span className="mt-1.5 inline-flex h-[22px] items-center rounded-full bg-muted px-2 text-xs text-[#4D4A43]">
+          <span className="mt-1.5 inline-flex h-[22px] items-center rounded-full bg-muted px-2 text-xs text-ink-tag">
             {role}
           </span>
         </DropdownMenuLabel>

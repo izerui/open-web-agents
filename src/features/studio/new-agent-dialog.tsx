@@ -107,7 +107,7 @@ function RadioCard({
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-center border border-border bg-card text-left hover:border-[#BDB8AC] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-[#D9D5CB]",
+        "flex cursor-pointer items-center border border-border bg-card text-left hover:border-line-hover has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-line-strong",
         checked && "border-foreground shadow-[inset_0_0_0_1px_var(--color-foreground)]",
         className,
       )}
@@ -340,8 +340,8 @@ export function NewAgentDialog({
                 onSelect={() => switchMode(m.key)}
                 className={cn(
                   "min-h-[84px] flex-col items-stretch gap-1 rounded-[14px] p-3",
-                  m.key === "ai" && !on && "border-[#E2DED3] bg-[#F4F2EC]",
-                  m.key === "ai" && on && "bg-[#F4F2EC]",
+                  m.key === "ai" && !on && "border-border bg-surface-selected",
+                  m.key === "ai" && on && "bg-surface-selected",
                 )}
               >
                 <span className="flex items-center gap-1.5 text-sm font-semibold">
@@ -384,7 +384,7 @@ export function NewAgentDialog({
                       setDesc(t);
                       setError("");
                     }}
-                    className="min-h-9 rounded-[10px] border border-border bg-[#FAF9F6] px-3 text-left text-sm hover:border-[#BDB8AC] max-md:min-h-11"
+                    className="min-h-9 rounded-[10px] border border-border bg-surface-row-hover px-3 text-left text-sm hover:border-line-hover max-md:min-h-11"
                   >
                     {t}
                   </button>
@@ -446,7 +446,7 @@ export function NewAgentDialog({
                       aria-label={`头像 ${i + 1}`}
                       onClick={() => setAvatar(i)}
                       className={cn(
-                        "grid size-11 place-items-center rounded-full border-2 border-transparent outline-none focus-visible:ring-[3px] focus-visible:ring-[#D9D5CB]",
+                        "grid size-11 place-items-center rounded-full border-2 border-transparent outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong",
                         avatar === i && "border-foreground",
                       )}
                     >
@@ -498,8 +498,8 @@ export function NewAgentDialog({
                       <label
                         key={m.id}
                         className={cn(
-                          "flex w-full cursor-pointer items-center gap-3 border-b border-line-soft px-3 py-2.5 text-left last:border-0 hover:bg-[#FAF9F6] has-[:focus-visible]:bg-[#F6F5F1] has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[#9C978B]",
-                          on && "bg-[#F6F5F1]",
+                          "flex w-full cursor-pointer items-center gap-3 border-b border-line-soft px-3 py-2.5 text-left last:border-0 hover:bg-surface-row-hover has-[:focus-visible]:bg-surface-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-ring",
+                          on && "bg-surface-muted",
                         )}
                       >
                         <input
@@ -528,7 +528,7 @@ export function NewAgentDialog({
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "size-4 shrink-0 rounded-full border-[1.5px] border-[#B5B0A4]",
+                            "size-4 shrink-0 rounded-full border-[1.5px] border-control-border",
                             on && "border-[5px] border-foreground",
                           )}
                         />
@@ -604,7 +604,7 @@ export function NewAgentDialog({
                     </Field>
                     <div className="flex min-w-0 flex-col gap-1.5">
                       <span className="text-sm font-medium">提示词开头</span>
-                      <pre className="max-h-32 overflow-hidden rounded-[10px] border border-border bg-[#FAF9F6] px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[#3C3A35]">
+                      <pre className="max-h-32 overflow-hidden rounded-[10px] border border-border bg-surface-row-hover px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-secondary">
                         {template.systemPrompt.split("\n").slice(0, 6).join("\n")}
                       </pre>
                     </div>

@@ -433,7 +433,7 @@ export function EvalStage({
           ))}
         </NativeSelect>
         <div
-          className="h-1.5 w-24 overflow-hidden rounded-[3px] bg-[#ECEAE3]"
+          className="h-1.5 w-24 overflow-hidden rounded-[3px] bg-secondary"
           aria-hidden
           title={`评测进度 ${done}/${detail?.run.total ?? n}`}
         >
@@ -502,8 +502,8 @@ export function EvalStage({
             key={c.id}
             className={cn(
               "mb-2 overflow-hidden rounded-[14px] border border-border transition-colors",
-              st === "passed" && "border-[#CFE0D3]",
-              bad && "border-[#EBC5BB]",
+              st === "passed" && "border-success-line",
+              bad && "border-error-line",
             )}
           >
             <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
@@ -519,7 +519,7 @@ export function EvalStage({
                 ) : st === "pending" ? (
                   <Loader2 className="size-[18px] animate-spin text-muted-foreground" />
                 ) : (
-                  <span className="size-[18px] rounded-full border-[1.5px] border-[#C9C4B8]" />
+                  <span className="size-[18px] rounded-full border-[1.5px] border-line-dashed" />
                 )}
               </span>
               <button
@@ -581,7 +581,7 @@ export function EvalStage({
                     <div className="mt-1.5 text-xs text-muted-foreground">
                       判分时的输出快照（运行状态 {r.output.status}）
                     </div>
-                    <pre className="my-2 max-h-56 overflow-auto rounded-[10px] bg-[#F6F5F1] px-3 py-2.5 font-mono text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    <pre className="my-2 max-h-56 overflow-auto rounded-[10px] bg-surface-muted px-3 py-2.5 font-mono text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere]">
                       {r.output.structured !== undefined
                         ? JSON.stringify(r.output.structured, null, 2)
                         : (r.output.structuredPreview ??
@@ -638,8 +638,8 @@ export function EvalStage({
                 onClick={() => void openHistory(r.id)}
                 onKeyDown={(e) => e.key === "Enter" && void openHistory(r.id)}
                 className={cn(
-                  "cursor-pointer border-b border-line-soft last:border-0 hover:bg-[#FAF9F6]",
-                  detail?.run.id === r.id && "bg-[#F6F5F1]",
+                  "cursor-pointer border-b border-line-soft last:border-0 hover:bg-surface-row-hover",
+                  detail?.run.id === r.id && "bg-surface-muted",
                 )}
               >
                 <td className="px-3 py-2.5 whitespace-nowrap">
@@ -755,7 +755,7 @@ export function EvalStage({
               个用例：每个用例会真实调用一次模型，花费记在你名下。
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-xl bg-[#F6F5F1] px-3.5 py-3 text-sm">
+          <div className="rounded-xl bg-surface-muted px-3.5 py-3 text-sm">
             {confirm?.estimate?.totalMicroCredits ? (
               <>
                 预计约 <b>{creditsText(confirm.estimate.totalMicroCredits)} 积分</b>

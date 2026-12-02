@@ -160,7 +160,7 @@ function ProviderIcon() {
   return (
     <span
       aria-hidden
-      className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-band text-[#4D4A43]"
+      className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-band text-ink-tag"
     >
       <Cpu className="size-[18px]" />
     </span>
@@ -231,7 +231,7 @@ function ProvidersTab({
                   // biome-ignore lint/a11y/useKeyWithClickEvents: 整行可点只是鼠标的便利,键盘用行内的按钮或链接
                   <tr
                     key={p.id}
-                    className="cursor-pointer hover:bg-[#FAF9F6]"
+                    className="cursor-pointer hover:bg-surface-row-hover"
                     onClick={() => router.push(providerHref(p.id))}
                   >
                     <td className={TD}>
@@ -529,7 +529,7 @@ function AliasCard({
           {aliases ? (
             <>
               <div>当前生效：{current?.name ?? aliases.providerId}</div>
-              <div className="mt-1 font-mono break-all text-[#4D4A43]">
+              <div className="mt-1 font-mono break-all text-ink-tag">
                 {MODEL_ALIASES.map(
                   (a) => `${a} → ${byId.get(aliases[a])?.modelId ?? aliases[a]}`,
                 ).join("  ")}

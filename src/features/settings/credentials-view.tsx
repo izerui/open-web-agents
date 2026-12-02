@@ -16,7 +16,7 @@ export function CredentialsView({ configured }: { configured: boolean }) {
     >
       <div className="mb-[18px] grid grid-cols-1 gap-3.5 md:grid-cols-2">
         <div className="flex items-start gap-3.5 rounded-2xl border border-border bg-card px-[22px] py-[18px]">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F1EFEA]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-well">
             <Cpu className="size-5" />
           </span>
           <div>
@@ -49,13 +49,13 @@ export function CredentialsView({ configured }: { configured: boolean }) {
             </p>
             <nav aria-label="费用相关页面" className="flex flex-wrap gap-x-3.5 gap-y-2 text-sm">
               <Link
-                className="underline decoration-[#C9C4B8] underline-offset-[3px]"
+                className="underline decoration-line-dashed underline-offset-[3px]"
                 href="/account/usage"
               >
                 用量分析
               </Link>
               <Link
-                className="underline decoration-[#C9C4B8] underline-offset-[3px]"
+                className="underline decoration-line-dashed underline-offset-[3px]"
                 href="/account/billing"
               >
                 积分与套餐

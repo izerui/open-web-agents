@@ -158,7 +158,7 @@ export function DesignSources({
                           >
                             <input
                               type="checkbox"
-                              className="mt-0.5 size-4 shrink-0 accent-[#1C1C1C]"
+                              className="mt-0.5 size-4 shrink-0 accent-primary"
                               checked={on}
                               disabled={disabled || conflict}
                               onChange={(e) => {
@@ -171,7 +171,7 @@ export function DesignSources({
                             />
                             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                               <span
-                                className={cn(inputMono, conflict && "text-[#8A857A] line-through")}
+                                className={cn(inputMono, conflict && "text-faint line-through")}
                               >
                                 {r.name}
                               </span>

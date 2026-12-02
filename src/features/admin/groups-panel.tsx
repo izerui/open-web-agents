@@ -48,7 +48,7 @@ function GroupIcon({ big = false }: { big?: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "grid shrink-0 place-items-center bg-[#E6DFD1] text-[#3B362D]",
+        "grid shrink-0 place-items-center bg-face text-ink-secondary",
         big ? "size-11 rounded-[14px]" : "size-7 rounded-[9px]",
       )}
     >
@@ -142,8 +142,8 @@ export function GroupsPanel({
                     key={g.id}
                     onClick={() => setSelectedId(active ? null : g.id)}
                     className={cn(
-                      "cursor-pointer hover:bg-[#FAF9F6]",
-                      active && "bg-[#F4F2EC] hover:bg-[#F4F2EC]",
+                      "cursor-pointer hover:bg-surface-row-hover",
+                      active && "bg-surface-selected hover:bg-surface-selected",
                     )}
                   >
                     <td className={TD}>

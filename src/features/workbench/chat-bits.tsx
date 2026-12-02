@@ -7,7 +7,7 @@ export function Spin({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-[#D9D5CB] border-t-foreground motion-reduce:animate-none",
+        "inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-foreground motion-reduce:animate-none",
         className,
       )}
     />

@@ -149,15 +149,15 @@ export function RunTree({
                           data-locator={n.locator}
                           className={cn(
                             "mb-1.5 overflow-hidden rounded-[10px] border border-border",
-                            n.state === "error" && "border-[#EBC5BB]",
-                            open && "border-[#9C978B] shadow-[0_0_0_3px_#ECE9E1]",
+                            n.state === "error" && "border-error-line",
+                            open && "border-ring shadow-[0_0_0_3px_var(--focus-halo)]",
                           )}
                         >
                           <button
                             type="button"
                             onClick={() => select(open ? null : n.locator)}
                             aria-expanded={open}
-                            className="flex min-h-[38px] w-full items-center gap-2 px-2.5 py-2 text-left text-[13px] hover:bg-[#FAF9F6]"
+                            className="flex min-h-[38px] w-full items-center gap-2 px-2.5 py-2 text-left text-[13px] hover:bg-surface-row-hover"
                           >
                             <CallStateIcon state={n.state} />
                             <span
@@ -199,13 +199,13 @@ export function RunTree({
                                   : `${agentName ?? "智能体"}（主智能体）`}
                               </p>
                               <p className="mt-2.5 mb-1 text-xs text-muted-foreground">输入</p>
-                              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-[10px] bg-[#F6F5F1] px-3 py-2.5 font-mono text-[13px]">
+                              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-[10px] bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
                                 {pretty(n.call.input)}
                               </pre>
                               <p className="mt-2.5 mb-1 text-xs text-muted-foreground">输出</p>
                               <pre
                                 className={cn(
-                                  "max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-[10px] bg-[#F6F5F1] px-3 py-2.5 font-mono text-[13px]",
+                                  "max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-[10px] bg-surface-muted px-3 py-2.5 font-mono text-[13px]",
                                   n.call.result?.isError && "text-destructive",
                                 )}
                               >

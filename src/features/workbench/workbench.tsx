@@ -1310,7 +1310,7 @@ export function Workbench() {
         />
       )}
       {purgedAt && (
-        <output className="mx-5 mt-2.5 flex items-start gap-2 rounded-[10px] bg-[#EEF1F4] px-3 py-2 text-sm text-[#34465A] max-md:mx-3">
+        <output className="mx-5 mt-2.5 flex items-start gap-2 rounded-[10px] bg-surface-panel px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
           <Info className="mt-0.5 size-[15px] shrink-0" />
           <span>
             这个会话长期未活动，工作目录已于 {formatTime(purgedAt)}{" "}
@@ -1319,12 +1319,12 @@ export function Workbench() {
         </output>
       )}
       {isArchived && sessionId && (
-        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-[10px] bg-[#F4F2EC] px-3 py-2 text-sm text-[#3C3A35] max-md:mx-3">
+        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-[10px] bg-surface-selected px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
           <Archive className="size-[15px] shrink-0" />
           <span className="min-w-0 flex-1">这个会话已归档，恢复后才能继续对话</span>
           <button
             type="button"
-            className="shrink-0 underline decoration-[#C9C4B8] underline-offset-[3px]"
+            className="shrink-0 underline decoration-line-dashed underline-offset-[3px]"
             onClick={() => void restoreSession(sessionId)}
           >
             恢复会话
@@ -1395,7 +1395,7 @@ export function Workbench() {
         {requestedAgentId ? (
           <>
             链接里的智能体 ID 是{" "}
-            <code className="rounded bg-[#F4F2EC] px-1.5 py-0.5 font-mono text-[13px] text-foreground">
+            <code className="rounded bg-surface-selected px-1.5 py-0.5 font-mono text-[13px] text-foreground">
               {requestedAgentId}
             </code>
             。可能拼错了、已被删除，或作者没有分享给你。
@@ -1460,7 +1460,7 @@ export function Workbench() {
                   key={text}
                   type="button"
                   onClick={() => void send(text).catch(() => {})}
-                  className="flex min-h-11 items-center gap-2 rounded-[14px] border border-border bg-[#FBFAF7] px-3.5 py-3 text-left text-sm text-foreground hover:border-[#BDB8AC] hover:bg-card"
+                  className="flex min-h-11 items-center gap-2 rounded-[14px] border border-border bg-surface-subtle px-3.5 py-3 text-left text-sm text-foreground hover:border-line-hover hover:bg-card"
                 >
                   <MessageSquare className="size-[15px] shrink-0 text-muted-foreground" />
                   {text}
@@ -1514,7 +1514,7 @@ export function Workbench() {
             type="button"
             aria-label="会话列表"
             onClick={() => setListOpen(true)}
-            className="flex size-11 items-center justify-center rounded-full hover:bg-[#F0EEE8]"
+            className="flex size-11 items-center justify-center rounded-full hover:bg-surface-hover-strong"
           >
             <MessageSquare className="size-[18px]" />
           </button>
@@ -1581,7 +1581,7 @@ export function Workbench() {
 
   const panelTabs = (
     <div className="flex shrink-0 items-center gap-2 border-b border-line-soft py-2.5 pr-3 pl-3.5">
-      <div className="inline-flex rounded-full bg-[#ECEAE3] p-[3px]">
+      <div className="inline-flex rounded-full bg-secondary p-[3px]">
         {(
           [
             ["files", "工作区文件"],
@@ -1608,7 +1608,7 @@ export function Workbench() {
         aria-label="关闭面板"
         title="关闭面板"
         onClick={() => setRightTab(null)}
-        className="ml-auto flex size-8 items-center justify-center rounded-full hover:bg-[#F0EEE8] max-md:size-11"
+        className="ml-auto flex size-8 items-center justify-center rounded-full hover:bg-surface-hover-strong max-md:size-11"
       >
         <X className="size-4" />
       </button>
@@ -1735,7 +1735,7 @@ export function Workbench() {
                 </ResizablePanel>
                 {rightTab && !onlyEmpty && (
                   <>
-                    <ResizableHandle className="w-4 bg-transparent before:absolute before:top-[40%] before:left-[7px] before:h-[20%] before:w-[3px] before:rounded-sm before:bg-[#D9D5CB] before:transition-colors hover:before:bg-[#8E897D] focus-visible:before:bg-[#8E897D] data-[separator=active]:before:bg-[#8E897D]" />
+                    <ResizableHandle className="w-4 bg-transparent before:absolute before:top-[40%] before:left-[7px] before:h-[20%] before:w-[3px] before:rounded-sm before:bg-line-strong before:transition-colors hover:before:bg-faint focus-visible:before:bg-faint data-[separator=active]:before:bg-faint" />
                     <ResizablePanel
                       id="side"
                       defaultSize="34%"
@@ -1787,7 +1787,7 @@ export function Workbench() {
         {/* 拖拽覆盖层 */}
         {dragActive && (
           <div className="pointer-events-none fixed inset-0 z-[85] flex items-center justify-center bg-[rgb(247_246_242/86%)]">
-            <div className="rounded-3xl border-2 border-dashed border-[#9C978B] bg-card px-20 py-12 text-center max-md:px-8">
+            <div className="rounded-3xl border-2 border-dashed border-ring bg-card px-20 py-12 text-center max-md:px-8">
               <Upload className="mx-auto size-9" />
               <p className="mt-3 mb-1 font-display text-[26px]">松手添加文件</p>
               <p className="text-muted-foreground">

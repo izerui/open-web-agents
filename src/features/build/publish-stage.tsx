@@ -268,7 +268,7 @@ export function PublishStage({
         }
       />
       {justPublished !== null && (
-        <div className="rise-in mb-[18px] flex items-center gap-4 rounded-2xl border border-[#CFE0D3] bg-[#F3F8F4] px-5 py-[18px] max-md:flex-wrap">
+        <div className="rise-in mb-[18px] flex items-center gap-4 rounded-2xl border border-success-line bg-success-surface px-5 py-[18px] max-md:flex-wrap">
           <span className="grid size-[46px] shrink-0 animate-in place-items-center rounded-full bg-success text-white duration-500 zoom-in-50 fade-in motion-reduce:animate-none">
             <Check className="size-6" strokeWidth={2.6} />
           </span>
@@ -292,9 +292,9 @@ export function PublishStage({
             >
               <span
                 className={cn(
-                  "mt-px grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-[#C9C4B8] transition-all",
+                  "mt-px grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-line-dashed transition-all",
                   shown && it.ok && "border-success bg-success text-white",
-                  shown && !it.ok && "border-[#E3BE7C] bg-warning-soft text-warning-text",
+                  shown && !it.ok && "border-warning-line bg-warning-soft text-warning-text",
                 )}
               >
                 {!shown ? (
@@ -306,7 +306,9 @@ export function PublishStage({
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <div className={cn("text-base font-semibold", shown && it.ok && "text-[#2C5C40]")}>
+                <div
+                  className={cn("text-base font-semibold", shown && it.ok && "text-success-text")}
+                >
                   {it.title}
                 </div>
                 <div className="mt-0.5 text-sm text-muted-foreground">{it.detail}</div>
@@ -902,7 +904,7 @@ function SharePanel({
       </div>
 
       {deletable && (
-        <div className="mt-[22px] rounded-2xl border border-[#EBC5BB] bg-[#FFFCFB] px-[18px] py-4">
+        <div className="mt-[22px] rounded-2xl border border-error-line bg-error-surface px-[18px] py-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-0 flex-1">
               <b className="text-destructive">删除智能体</b>

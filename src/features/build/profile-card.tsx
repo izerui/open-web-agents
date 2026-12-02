@@ -221,8 +221,8 @@ export function ProfileCard(p: ProfileProps) {
             >
               <span
                 className={cn(
-                  "grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-[#F1EFEA] text-[#4D4A43] [&_svg]:size-4",
-                  empty && "border border-dashed border-[#C9C4B8] bg-card",
+                  "grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-surface-well text-ink-tag [&_svg]:size-4",
+                  empty && "border border-dashed border-line-dashed bg-card",
                 )}
               >
                 {ICONS[s.key]}
@@ -234,7 +234,7 @@ export function ProfileCard(p: ProfileProps) {
                 {sectionSummary(s.key, d, ctx)}
               </span>
               {isFresh && (
-                <span className="inline-flex h-[22px] shrink-0 items-center rounded-full bg-[#FBE7BD] px-2 text-xs text-[#7A4F0C]">
+                <span className="inline-flex h-[22px] shrink-0 items-center rounded-full bg-fresh-tag px-2 text-xs text-fresh-text">
                   刚更新
                 </span>
               )}
@@ -436,7 +436,7 @@ function PromptBody({ draft: d, set, agentId }: ProfileProps) {
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => insert(v.name)}
-                className="inline-flex h-7 items-center rounded-full bg-[#F1EFEA] px-2.5 font-mono text-xs text-[#4D4A43] hover:bg-[#E6E3DB]"
+                className="inline-flex h-7 items-center rounded-full bg-surface-well px-2.5 font-mono text-xs text-ink-tag hover:bg-border"
               >
                 {`{{${v.name}}}`}
               </button>
@@ -973,7 +973,7 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
                 <label className="flex items-center gap-1.5 text-[13px]">
                   <input
                     type="checkbox"
-                    className="size-4 accent-[#1C1C1C]"
+                    className="size-4 accent-primary"
                     checked={v.fixed && !v.secret ? true : v.required}
                     disabled={v.fixed && !v.secret}
                     onChange={(e) => patchRow(v.uid, { required: e.target.checked })}
@@ -983,7 +983,7 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
                 <label className="flex items-center gap-1.5 text-[13px]">
                   <input
                     type="checkbox"
-                    className="size-4 accent-[#1C1C1C]"
+                    className="size-4 accent-primary"
                     checked={v.secret}
                     // 勾上密钥就只能每人自己填
                     onChange={(e) =>
@@ -1029,7 +1029,7 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
         <button
           type="button"
           onClick={() => update((x) => ({ ...x, variables: [...x.variables, newVariable(uid())] }))}
-          className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-card px-3.5 text-[13px] hover:bg-[#F2F0EA] max-md:h-11"
+          className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-card px-3.5 text-[13px] hover:bg-surface-hover-strong max-md:h-11"
         >
           <Plus className="size-3.5" />
           添加变量

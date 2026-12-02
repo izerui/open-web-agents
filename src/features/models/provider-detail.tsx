@@ -132,7 +132,7 @@ export function ProviderDetail({ id, initialTab }: { id: string; initialTab?: st
         <span className="flex items-center gap-3">
           <span
             aria-hidden
-            className="grid size-[46px] shrink-0 place-items-center rounded-[14px] bg-band text-[#4D4A43]"
+            className="grid size-[46px] shrink-0 place-items-center rounded-[14px] bg-band text-ink-tag"
           >
             <Cpu className="size-[22px]" />
           </span>
@@ -196,7 +196,7 @@ export function ProviderDetail({ id, initialTab }: { id: string; initialTab?: st
               aria-pressed={on}
               onClick={() => setTab(k)}
               className={cn(
-                "flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm outline-none hover:bg-[#F2F0EA] focus-visible:ring-2 focus-visible:ring-ring max-md:h-11",
+                "flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm outline-none hover:bg-surface-hover-strong focus-visible:ring-2 focus-visible:ring-ring max-md:h-11",
                 on && "border-primary bg-primary text-primary-foreground hover:bg-primary",
               )}
             >
@@ -339,7 +339,7 @@ function KeyCard({ provider, onReplaced }: { provider: ProviderView; onReplaced:
       <div className="flex items-center gap-3">
         <span
           aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-band text-[#4D4A43]"
+          className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-band text-ink-tag"
         >
           <KeyRound className="size-4" />
         </span>

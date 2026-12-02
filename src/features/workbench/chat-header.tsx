@@ -47,7 +47,7 @@ export function ChatHeader({
       aria-label={label}
       onClick={() => onToggleAction(tab)}
       className={cn(
-        "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[13px] whitespace-nowrap text-[#3C3A35] hover:bg-[#F4F2EC] max-md:size-11 max-md:justify-center max-md:px-0",
+        "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[13px] whitespace-nowrap text-ink-secondary hover:bg-surface-selected max-md:size-11 max-md:justify-center max-md:px-0",
         rightTab === tab && "border-primary bg-primary text-primary-foreground hover:bg-black",
       )}
     >
@@ -74,7 +74,7 @@ export function ChatHeader({
         </Link>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[15.5px] leading-[1.35] font-semibold">{title}</h1>
+        <h1 className="truncate text-[15px] leading-[1.35] font-semibold">{title}</h1>
         <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground max-md:flex-nowrap max-md:overflow-hidden">
           {agent && href && (
             <Link

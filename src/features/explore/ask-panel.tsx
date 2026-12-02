@@ -71,7 +71,7 @@ export function AskPanel() {
 
   return (
     <>
-      <div className="w-full max-w-[780px] rounded-[22px] border border-border bg-card px-5 pt-4 pb-3 shadow-[0_8px_30px_rgb(60_50_30/5%)] focus-within:border-[#9C978B]">
+      <div className="w-full max-w-[780px] rounded-[22px] border border-border bg-card px-5 pt-4 pb-3 shadow-[0_8px_30px_rgb(60_50_30/5%)] focus-within:border-ring">
         <textarea
           ref={inputRef}
           aria-label="想交给它什么事"
@@ -89,13 +89,13 @@ export function AskPanel() {
         />
         <div className="flex items-center gap-2">
           {file && (
-            <span className="inline-flex h-[30px] min-w-0 items-center gap-1.5 rounded-full bg-[#F2F0EA] pr-1 pl-2.5 text-[13px] text-[#3C3A35]">
+            <span className="inline-flex h-[30px] min-w-0 items-center gap-1.5 rounded-full bg-surface-hover-strong pr-1 pl-2.5 text-[13px] text-ink-secondary">
               <FileText className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="max-w-40 truncate">{file.name}</span>
               <button
                 type="button"
                 aria-label="移除附件"
-                className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-[#E4E1D9]"
+                className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-disabled"
                 onClick={() => {
                   setFile(null);
                   if (fileRef.current) fileRef.current.value = "";
@@ -152,7 +152,7 @@ export function AskPanel() {
           <button
             key={t}
             type="button"
-            className="inline-flex min-h-[34px] items-center rounded-full border border-border bg-card px-3.5 text-[13px] text-[#3C3A35] hover:border-[#BDB8AC] max-md:min-h-11 max-md:text-sm"
+            className="inline-flex min-h-[34px] items-center rounded-full border border-border bg-card px-3.5 text-[13px] text-ink-secondary hover:border-line-hover max-md:min-h-11 max-md:text-sm"
             onClick={() => {
               setText(t);
               void send(t);
@@ -198,11 +198,11 @@ function Suggestions({
       aria-live="polite"
       className="mt-3 w-full max-w-[780px] rounded-2xl border border-border bg-card p-2"
     >
-      <div className="flex items-center gap-3.5 rounded-xl border border-[#E2DED3] bg-[#F4F2EC] px-4 py-3.5 max-sm:flex-wrap">
+      <div className="flex items-center gap-3.5 rounded-xl border border-border bg-surface-selected px-4 py-3.5 max-sm:flex-wrap">
         <AgentAvatar id="agent-architect" size={48} />
         <div className="min-w-0 flex-1">
           <p className="font-display text-[17px] font-bold">让智能体设计器做一个专门的</p>
-          <p className="mt-0.5 text-sm text-[#4D4A43]">
+          <p className="mt-0.5 text-sm text-ink-tag">
             说清规则，设计器帮你配好模型、工具、知识和评测。这段描述{file ? "和附件" : ""}
             会直接带进去。
           </p>
@@ -227,7 +227,7 @@ function Suggestions({
       </div>
       {result.state === "loading" ? (
         <p className="flex items-center gap-2 px-3 pt-3 pb-2 text-[13px] text-muted-foreground">
-          <span className="size-3.5 animate-spin rounded-full border-2 border-[#D9D5CB] border-t-foreground" />
+          <span className="size-3.5 animate-spin rounded-full border-2 border-line-strong border-t-foreground" />
           正在找合适的智能体…
         </p>
       ) : (
@@ -240,7 +240,7 @@ function Suggestions({
                 : "市场里暂时没有直接对应的智能体"}
           </p>
           {file && (
-            <p className="mx-3 mt-1.5 mb-1 rounded-lg bg-[#F6F5F1] px-3 py-2 text-[13px] text-[#4D4A43]">
+            <p className="mx-3 mt-1.5 mb-1 rounded-lg bg-surface-muted px-3 py-2 text-[13px] text-ink-tag">
               附件「{file.name}
               」会一起带过去：用设计器创建时交给设计器；交给现成的智能体时先传进会话的工作区，发第一条消息时一起交给它。
             </p>
@@ -248,7 +248,7 @@ function Suggestions({
           {result.items.map((a) => (
             <div
               key={a.id}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-[#F6F5F1] max-sm:flex-wrap"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-surface-muted max-sm:flex-wrap"
             >
               <AgentAvatar id={a.id} icon={a.icon} size={36} />
               <div className="min-w-0 flex-1">

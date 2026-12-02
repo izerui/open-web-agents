@@ -118,14 +118,14 @@ export function RecentWork() {
           </Button>
         </div>
       ) : items === null ? (
-        <div className="mt-6 grid min-h-[300px] grid-cols-[330px_1fr] rounded-[18px] border border-border bg-[#F4F3EE] max-md:grid-cols-1">
+        <div className="mt-6 grid min-h-[300px] grid-cols-[330px_1fr] rounded-[18px] border border-border bg-surface-panel max-md:grid-cols-1">
           <div className="space-y-2 p-5">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 animate-pulse rounded-[14px] bg-[#ECEAE3]" />
+              <div key={i} className="h-14 animate-pulse rounded-[14px] bg-secondary" />
             ))}
           </div>
           <div className="p-7 max-md:hidden">
-            <div className="h-full animate-pulse rounded-[18px] bg-[#ECEAE3]" />
+            <div className="h-full animate-pulse rounded-[18px] bg-secondary" />
           </div>
         </div>
       ) : items.length === 0 ? (
@@ -158,7 +158,7 @@ function WorkBoard({
   const s = items[picked] as RecentSession;
   const status = workStatusLabel(s.status);
   return (
-    <div className="mt-6 grid min-h-[420px] grid-cols-[330px_minmax(0,1fr)] max-md:min-h-0 rounded-[18px] border border-border bg-[#F4F3EE] max-lg:grid-cols-[280px_minmax(0,1fr)] max-md:grid-cols-1">
+    <div className="mt-6 grid min-h-[420px] grid-cols-[330px_minmax(0,1fr)] max-md:min-h-0 rounded-[18px] border border-border bg-surface-panel max-lg:grid-cols-[280px_minmax(0,1fr)] max-md:grid-cols-1">
       <div className="border-r border-border px-5 py-[22px] max-md:border-r-0 max-md:border-b max-md:px-3 max-md:py-4">
         <p className="mb-2.5 ml-2.5 text-[13px] text-muted-foreground">
           最近 {items.length} 个会话
@@ -173,7 +173,7 @@ function WorkBoard({
                   aria-current={i === picked ? "true" : undefined}
                   onClick={() => onPickAction(i)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-[14px] border border-transparent p-2.5 text-left hover:bg-[#ECEAE3]",
+                    "flex w-full items-center gap-3 rounded-[14px] border border-transparent p-2.5 text-left hover:bg-secondary",
                     i === picked &&
                       "border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/5%)] hover:bg-card",
                   )}
@@ -239,7 +239,7 @@ function StatusIcon({ status }: { status: WorkStatus }) {
     return (
       <span
         aria-hidden="true"
-        className="size-[11px] shrink-0 animate-spin rounded-full border-[1.5px] border-[#D9D5CB] border-t-warning-text"
+        className="size-[11px] shrink-0 animate-spin rounded-full border-[1.5px] border-line-strong border-t-warning-text"
       />
     );
   }
@@ -278,7 +278,7 @@ function Steps({ steps }: { steps: WorkStep[] }) {
           {step.state === "running" ? (
             <span
               aria-hidden="true"
-              className="size-3 shrink-0 animate-spin rounded-full border-[1.5px] border-[#D9D5CB] border-t-foreground"
+              className="size-3 shrink-0 animate-spin rounded-full border-[1.5px] border-line-strong border-t-foreground"
             />
           ) : step.state === "done" ? (
             <Check className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -287,7 +287,7 @@ function Steps({ steps }: { steps: WorkStep[] }) {
           ) : (
             <span
               aria-hidden="true"
-              className="size-3 shrink-0 rounded-full border-[1.5px] border-[#D9D5CB]"
+              className="size-3 shrink-0 rounded-full border-[1.5px] border-line-strong"
             />
           )}
           <span className="min-w-0 truncate">{step.label}</span>
@@ -327,7 +327,7 @@ function Reply({ s }: { s: RecentSession }) {
     return (
       <>
         {text}
-        <div className="mt-2.5 rounded-[14px] border border-[#D3E2D6] bg-[#F3F7F3] px-4 py-3.5">
+        <div className="mt-2.5 rounded-[14px] border border-success-line bg-success-surface px-4 py-3.5">
           <p className="flex items-center gap-1.5 font-medium text-success-text">
             <Check className="size-4" strokeWidth={2} aria-hidden="true" />
             成果已交付

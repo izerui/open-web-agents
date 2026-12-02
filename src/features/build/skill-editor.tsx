@@ -172,7 +172,7 @@ export function SkillItem({
             <button
               type="button"
               onClick={addFile}
-              className="inline-flex h-[38px] shrink-0 items-center gap-1 rounded-full border border-border bg-card px-3 text-[13px] hover:bg-[#F2F0EA]"
+              className="inline-flex h-[38px] shrink-0 items-center gap-1 rounded-full border border-border bg-card px-3 text-[13px] hover:bg-surface-hover-strong"
             >
               <Plus className="size-3.5" />
               添加文件

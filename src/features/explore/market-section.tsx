@@ -138,7 +138,7 @@ export function MarketSection() {
       {loading ? (
         <>
           <p className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="size-4 animate-spin rounded-full border-2 border-[#D9D5CB] border-t-foreground" />
+            <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-foreground" />
             正在加载…
           </p>
           <div className="grid grid-cols-4 gap-4 max-xl:grid-cols-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
@@ -260,7 +260,7 @@ function MarketCard({ item, sort }: { item: MarketAgent; sort: MarketSort }) {
           {item.author && <p className="truncate text-xs text-muted-foreground">{item.author}</p>}
         </div>
       </div>
-      <p className="line-clamp-2 min-h-[44px] text-sm break-words text-[#4A4740]">
+      <p className="line-clamp-2 min-h-[44px] text-sm break-words text-ink-tag">
         {item.description || "暂无说明"}
       </p>
       <div className="flex flex-wrap gap-1.5">

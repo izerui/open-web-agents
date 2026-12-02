@@ -5,25 +5,25 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-[#D9D5CB] disabled:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong disabled:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         /* 近黑胶囊:每屏最多一个的主操作 */
         default:
-          "bg-primary text-primary-foreground hover:bg-black disabled:bg-[#E3E0D8] disabled:text-[#57544D]",
+          "bg-primary text-primary-foreground hover:bg-black disabled:bg-disabled disabled:text-disabled-text",
         /* 白底红字:危险操作不用整块红,避免和主操作抢 */
         destructive:
-          "border border-[#E7C9C0] bg-card text-destructive hover:bg-destructive-soft disabled:text-muted-foreground disabled:opacity-60",
+          "border border-error-button-line bg-card text-destructive hover:bg-destructive-soft disabled:text-muted-foreground disabled:opacity-60",
         outline:
-          "border border-border bg-card text-foreground hover:bg-[#F2F0EA] disabled:text-muted-foreground disabled:opacity-60",
+          "border border-border bg-card text-foreground hover:bg-surface-hover-strong disabled:text-muted-foreground disabled:opacity-60",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[#E3E0D8] disabled:text-muted-foreground disabled:opacity-60",
+          "bg-secondary text-secondary-foreground hover:bg-disabled disabled:text-muted-foreground disabled:opacity-60",
         success:
-          "bg-success text-white hover:bg-success-text disabled:bg-[#E3E0D8] disabled:text-[#57544D]",
+          "bg-success text-white hover:bg-success-text disabled:bg-disabled disabled:text-disabled-text",
         ghost:
-          "text-[#4D4A43] hover:bg-accent hover:text-accent-foreground disabled:opacity-50",
-        link: "rounded-none text-foreground underline decoration-[#C9C4B8] underline-offset-[3px] hover:decoration-foreground",
+          "text-ink-tag hover:bg-accent hover:text-accent-foreground disabled:opacity-50",
+        link: "rounded-none text-foreground underline decoration-line-dashed underline-offset-[3px] hover:decoration-foreground",
       },
       size: {
         default: "h-10 px-[18px] has-[>svg]:px-4",

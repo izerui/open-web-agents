@@ -67,7 +67,7 @@ export function Banner({
     <div
       className={cn(
         "mb-4 flex items-start gap-3 rounded-[14px] px-4 py-3 text-sm leading-relaxed max-md:text-base",
-        tone === "info" && "bg-[#F2F1EC] text-[#3C3A35]",
+        tone === "info" && "bg-surface-panel text-ink-secondary",
         tone === "warn" && "bg-warning-soft text-warning-text",
         tone === "ok" && "bg-success-soft text-success-text",
         className,
@@ -157,6 +157,6 @@ export const tb = {
   num: "tabular-nums whitespace-nowrap",
   right: "text-right",
   clickRow:
-    "cursor-pointer hover:[&>td]:bg-[#FAF9F6] focus-visible:outline-none focus-visible:[&>td]:bg-[#FAF9F6]",
-  selRow: "[&>td]:bg-[#F4F2EC]",
+    "cursor-pointer hover:[&>td]:bg-surface-row-hover focus-visible:outline-none focus-visible:[&>td]:bg-surface-row-hover",
+  selRow: "[&>td]:bg-surface-selected",
 } as const;

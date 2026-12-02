@@ -49,7 +49,7 @@ function StateBox({ children }: { children: React.ReactNode }) {
 }
 
 function SkeletonCard() {
-  const bar = "block rounded-lg bg-[#EFEDE7] motion-safe:animate-pulse";
+  const bar = "block rounded-lg bg-accent motion-safe:animate-pulse";
   return (
     <div className="flex flex-col gap-2.5 rounded-[18px] border border-border bg-card px-5 pt-5 pb-4">
       <div className="flex items-center gap-3">
@@ -308,7 +308,7 @@ export function StudioView({
                 title={label}
                 onClick={() => changeView(key)}
                 className={cn(
-                  "grid h-[30px] w-11 place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-[#D9D5CB] max-md:h-10",
+                  "grid h-[30px] w-11 place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong max-md:h-10",
                   view === key && "bg-card text-foreground shadow-xs",
                 )}
               >

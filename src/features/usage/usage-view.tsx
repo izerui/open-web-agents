@@ -160,7 +160,7 @@ function UsageContent({ scope, days }: { scope: "self" | "all"; days: number }) 
         <span data-testid="usage-billing-note">
           这里是按模型价目估算的成本（美元），用来看用量趋势；<b>实际扣费以积分页为准</b>，见
           <Link
-            className="ml-1 underline decoration-[#C9C4B8] underline-offset-[3px]"
+            className="ml-1 underline decoration-line-dashed underline-offset-[3px]"
             href={scope === "all" ? "/admin/billing" : "/account/billing?tab=runs"}
           >
             {scope === "all" ? "计费" : "积分与套餐的运行消耗"}
@@ -248,7 +248,7 @@ function QueueCard({ queue }: { queue: { pending: number; running: number } }) {
       data-testid="usage-queue"
       className={cn(
         "min-w-0 rounded-2xl border px-[18px] py-4 max-sm:col-span-2",
-        st.warn ? "border-[#EBCB91] bg-[#FFFBF2]" : "border-border bg-card",
+        st.warn ? "border-warning-line bg-warning-surface" : "border-border bg-card",
       )}
     >
       <dt className="text-[13px] text-muted-foreground">队列（实时）</dt>
@@ -278,7 +278,7 @@ function Legend({ items }: { items: [string, string][] }) {
   );
 }
 
-const OK_COLOR = "#6F6A60";
+const OK_COLOR = "#6B6860";
 const BAD_COLOR = "var(--destructive)";
 
 function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
@@ -315,7 +315,7 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
                   </span>
                 </span>
                 <span
-                  className="flex h-3.5 overflow-hidden rounded bg-[#F1EFEA] max-sm:order-last max-sm:col-span-2"
+                  className="flex h-3.5 overflow-hidden rounded bg-surface-well max-sm:order-last max-sm:col-span-2"
                   title={`${b.label}：${b.runs} 次，失败 ${b.failed} 次`}
                 >
                   <span className="flex h-full" style={{ width: `${w.total}%` }}>
@@ -383,7 +383,7 @@ function ByDay({ buckets, days }: { buckets: UsageBucket[]; days: number }) {
                 {/* 悬停或聚焦立即出现的提示(原生 title 要停一会儿才出) */}
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#1F1E1C] px-2.5 py-1.5 text-xs text-[#F2EFE7] shadow-md group-hover:block group-focus-visible:block"
+                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-surface-dark px-2.5 py-1.5 text-xs text-on-dark-strong shadow-md group-hover:block group-focus-visible:block"
                 >
                   {d.key.slice(5)}：{d.runs} 次{d.failed > 0 ? `，失败 ${d.failed}` : ""}
                 </span>
@@ -520,7 +520,10 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
                     </tr>
                     {open && (
                       <tr>
-                        <td colSpan={7} className="border-b border-line-soft bg-[#FAF9F6] p-0">
+                        <td
+                          colSpan={7}
+                          className="border-b border-line-soft bg-surface-row-hover p-0"
+                        >
                           <table className="w-full text-[13px]">
                             <thead>
                               <tr className="text-xs text-muted-foreground">
@@ -596,7 +599,7 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
       {scope === "self" && (
         <div className="flex justify-center p-3.5">
           <Link
-            className="text-xs underline decoration-[#C9C4B8] underline-offset-[3px]"
+            className="text-xs underline decoration-line-dashed underline-offset-[3px]"
             href="/developer/runs"
           >
             在运行记录里看全部运行

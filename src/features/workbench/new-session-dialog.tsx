@@ -96,7 +96,7 @@ export function NewSessionDialog({
                       <button
                         type="button"
                         onClick={() => onPickAction(a.id)}
-                        className="flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left hover:border-border hover:bg-[#F6F5F1]"
+                        className="flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left hover:border-border hover:bg-surface-muted"
                       >
                         <AgentAvatar id={a.id} icon={a.icon} size={36} className="shrink-0" />
                         <span className="min-w-0 flex-1">
@@ -124,7 +124,7 @@ export function NewSessionDialog({
         <DialogFooter className="items-center sm:justify-between">
           <Link
             href="/"
-            className="text-sm underline decoration-[#C9C4B8] underline-offset-[3px]"
+            className="text-sm underline decoration-line-dashed underline-offset-[3px]"
             onClick={() => onOpenChangeAction(false)}
           >
             去探索找更多智能体

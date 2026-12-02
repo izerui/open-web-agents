@@ -43,7 +43,7 @@ export function avatarStyle(id: string, icon?: string | null): AvatarStyle {
   if (id === "agent-architect") return ARCHITECT;
   const h = hash(id);
   return {
-    color: AVATAR_COLORS[h % AVATAR_COLORS.length] ?? "#DDD7CA",
+    color: AVATAR_COLORS[h % AVATAR_COLORS.length] ?? "#E6E1D6",
     eyes: EYES[Math.floor(h / AVATAR_COLORS.length) % EYES.length] ?? "dot",
   };
 }

@@ -60,9 +60,9 @@ function ActorFace({ actor }: { actor: AuditItem["actor"] }) {
       aria-hidden
       className={cn(
         "grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold",
-        actor.type === "apiKey" && "bg-[#1F1E1C] text-white",
-        actor.type === "anonymous" && "bg-[#F1EFEA] text-muted-foreground",
-        actor.type === "user" && "bg-[#D9D1C1] text-[#3B362D]",
+        actor.type === "apiKey" && "bg-surface-dark text-white",
+        actor.type === "anonymous" && "bg-surface-well text-muted-foreground",
+        actor.type === "user" && "bg-face text-ink-secondary",
       )}
     >
       {actor.type === "apiKey" ? "K" : (label.trim()[0] ?? "?").toUpperCase()}

@@ -33,14 +33,15 @@ function Toaster() {
         unstyled: true,
         classNames: {
           toast:
-            "inset-x-0 mx-auto flex w-fit max-[600px]:!w-fit max-w-[min(560px,calc(100vw-32px))] items-center gap-2 rounded-[22px] bg-[#1C1C1C] px-[18px] py-2.5 text-sm leading-snug text-white shadow-[0_8px_24px_rgb(28_28_28/22%)]",
+            "inset-x-0 mx-auto flex w-fit max-[600px]:!w-fit max-w-[min(560px,calc(100vw-32px))] items-center gap-2 rounded-[22px] bg-primary px-[18px] py-2.5 text-sm leading-snug text-white shadow-[0_8px_24px_rgb(28_28_28/22%)]",
           content: "min-w-0 flex flex-col gap-0.5",
           title: "font-normal break-words",
           description: "text-[13px] text-white/75 break-words",
           icon: "flex size-4 shrink-0 items-center justify-center",
-          success: "[&_[data-icon]]:text-[#9FD8B0]",
-          error: "[&_[data-icon]]:text-[#F4A898]",
-          warning: "[&_[data-icon]]:text-[#F2CF8A]",
+          // 与原型一致:图标统一白色,靠形状区分成功/失败/警示(深色底上不再加彩色)
+          success: "[&_[data-icon]]:text-white",
+          error: "[&_[data-icon]]:text-white",
+          warning: "[&_[data-icon]]:text-white",
           info: "[&_[data-icon]]:text-white/80",
           actionButton:
             "ml-1 shrink-0 rounded-full bg-white/15 px-3 py-1 text-[13px] font-medium text-white hover:bg-white/25",

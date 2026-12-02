@@ -783,7 +783,7 @@ export function PackagesAdmin() {
               请先核对账号、订单和线下款项。这不是支付渠道的自动到账确认。
             </DialogDescription>
           </DialogHeader>
-          <p className="flex items-start gap-2 rounded-xl border border-[#EBCB91] bg-[#FFFBF2] px-3 py-2.5 text-sm text-warning-text">
+          <p className="flex items-start gap-2 rounded-xl border border-warning-line bg-warning-surface px-3 py-2.5 text-sm text-warning-text">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             {confirming?.status === "expired"
               ? "这笔订单已过期（下单超过 7 天没确认）。确认后立即发放积分，无法撤回；请先核实确实收到了这笔款。"

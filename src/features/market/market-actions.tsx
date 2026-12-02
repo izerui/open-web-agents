@@ -173,7 +173,7 @@ export function CloneDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>克隆「{name}」</DialogTitle>
-          <DialogDescription className="text-[15px] leading-relaxed text-[#3C3A35]">
+          <DialogDescription className="text-[15px] leading-relaxed text-ink-secondary">
             把{version ? `发布版 v${version} ` : "当前发布版"}
             复制成你名下的新草稿「{name}（副本）」，ID 由系统新生成。
           </DialogDescription>

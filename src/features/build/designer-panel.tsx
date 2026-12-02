@@ -157,21 +157,21 @@ export function DesignerPanel({
       onDragLeave={canAttach ? (drop.onDragLeave as React.DragEventHandler) : undefined}
       onDrop={canAttach ? (drop.onDrop as React.DragEventHandler) : undefined}
       className={cn(
-        "relative flex min-h-0 flex-col overflow-hidden bg-[#F2F1EC]",
+        "relative flex min-h-0 flex-col overflow-hidden bg-surface-panel",
         mode === "sheet"
           ? "h-full"
-          : "rounded-[18px] border border-[#D9D4C8] shadow-[0_6px_24px_rgba(40,35,25,.06)]",
+          : "rounded-[18px] border border-line-strong shadow-[0_6px_24px_rgba(40,35,25,.06)]",
         mode === "normal" && "w-[428px] shrink-0 2xl:w-[460px]",
         wide && "min-w-0 flex-1",
       )}
     >
-      <div className="flex shrink-0 items-center gap-2 bg-[#1F1E1C] py-3 pr-2 pl-3 text-white">
-        <span className="rounded-full shadow-[0_0_0_2px_#3A3833]">
+      <div className="flex shrink-0 items-center gap-2 bg-surface-dark py-3 pr-2 pl-3 text-white">
+        <span className="rounded-full shadow-[0_0_0_2px_var(--line-dark)]">
           <AgentAvatar id="agent-architect" size={34} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="font-display text-[17px] leading-tight font-bold">智能体设计器</div>
-          <div className="truncate text-xs text-[#C9C4B8]">由 agent-architect 驱动</div>
+          <div className="truncate text-xs text-line-dashed">由 agent-architect 驱动</div>
         </div>
         <button
           type="button"
@@ -179,14 +179,15 @@ export function DesignerPanel({
           disabled={!v || g.busy || v.legacy}
           title="查看全部待确认改动、冲突与校验问题"
           className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-2xl border border-[#4A4842] px-2.5 text-[13px] whitespace-nowrap text-[#F2EFE7] hover:bg-[#34322D] disabled:opacity-50 max-md:h-11",
-            pendingCount > 0 && "border-[#F2EFE7] bg-[#F2EFE7] text-[#1F1E1C] hover:bg-white",
+            "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-2xl border border-line-dark px-2.5 text-[13px] whitespace-nowrap text-on-dark-strong hover:bg-surface-dark-hover disabled:opacity-50 max-md:h-11",
+            pendingCount > 0 &&
+              "border-on-dark-strong bg-on-dark-strong text-surface-dark hover:bg-white",
           )}
         >
           <Layers className="size-[15px]" />
           差异与保存
           {pendingCount > 0 && (
-            <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-[#B7791F] px-1 text-xs text-white">
+            <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-warning px-1 text-xs text-white">
               {pendingCount}
             </b>
           )}
@@ -197,7 +198,7 @@ export function DesignerPanel({
             onClick={onToggleWide}
             aria-label={wide ? "收起设计器" : "展开设计器"}
             title={wide ? "收起设计器，回到档案编辑" : "展开设计器，放大对话"}
-            className="grid size-[30px] shrink-0 place-items-center rounded-full text-[#E3DFD5] hover:bg-[#34322D] hover:text-white max-md:size-11"
+            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark hover:bg-surface-dark-hover hover:text-white max-md:size-11"
           >
             {wide ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </button>
@@ -208,14 +209,14 @@ export function DesignerPanel({
             onClick={onCollapse}
             aria-label="收起到侧边"
             title="收起到侧边"
-            className="grid size-[30px] shrink-0 place-items-center rounded-full text-[#E3DFD5] hover:bg-[#34322D] hover:text-white max-md:size-11"
+            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark hover:bg-surface-dark-hover hover:text-white max-md:size-11"
           >
             <ChevronLeft className="size-4" />
           </button>
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-border bg-[#F6F5F1] px-3 py-2 max-md:flex-wrap">
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-border bg-surface-muted px-3 py-2 max-md:flex-wrap">
         <label htmlFor="designer-record" className="shrink-0 text-[13px] text-muted-foreground">
           设计记录
         </label>
@@ -245,7 +246,7 @@ export function DesignerPanel({
           type="button"
           disabled={lock}
           onClick={() => void g.create()}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-[#4D4A43] hover:bg-accent disabled:opacity-50 max-md:h-11"
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-ink-tag hover:bg-accent disabled:opacity-50 max-md:h-11"
         >
           <Plus className="size-3.5" />
           新建设计
@@ -257,7 +258,7 @@ export function DesignerPanel({
           onClick={() => setFeedOpen(!feedOpen)}
           title="把试运行结果反馈给设计器"
           className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-[#4D4A43] hover:bg-accent disabled:opacity-50 max-md:h-11",
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-ink-tag hover:bg-accent disabled:opacity-50 max-md:h-11",
             feedOpen && "bg-accent font-medium",
           )}
         >
@@ -349,7 +350,7 @@ export function DesignerPanel({
                     g.setPrompt(x);
                     inputRef.current?.focus();
                   }}
-                  className="rounded-full border border-border bg-card px-3 py-1.5 text-[13px] hover:bg-[#F2F0EA]"
+                  className="rounded-full border border-border bg-card px-3 py-1.5 text-[13px] hover:bg-surface-hover-strong"
                 >
                   {x}
                 </button>
@@ -395,7 +396,7 @@ export function DesignerPanel({
 
       <div className="flex max-h-[45%] min-h-0 shrink flex-col overflow-y-auto">
         {(v?.issues?.length ?? 0) > 0 && (v?.changes?.length ?? 0) > 0 && (
-          <div className="max-h-24 shrink-0 overflow-y-auto border-t border-line-soft bg-[#FDF6F4] px-3 py-1.5 text-xs text-destructive">
+          <div className="max-h-24 shrink-0 overflow-y-auto border-t border-line-soft bg-error-surface px-3 py-1.5 text-xs text-destructive">
             <div className="font-semibold">校验问题，{v?.issues?.length} 处</div>
             {v?.issues?.map((i, n) => (
               <div key={`${i.field}-${n}`} className="[overflow-wrap:anywhere]">
@@ -449,7 +450,7 @@ export function DesignerPanel({
                     aria-label={`移除附件 ${name}`}
                     disabled={g.blocked}
                     onClick={() => g.dropCarried(name)}
-                    className="flex size-6 items-center justify-center rounded-full hover:bg-[#DDD9CF] max-md:size-11"
+                    className="flex size-6 items-center justify-center rounded-full hover:bg-line-strong max-md:size-11"
                   >
                     <X className="size-3" />
                   </button>
@@ -471,7 +472,7 @@ export function DesignerPanel({
                     aria-label={`移除附件 ${f.name}`}
                     disabled={g.blocked}
                     onClick={() => g.removeFile(f.name)}
-                    className="flex size-6 items-center justify-center rounded-full hover:bg-[#DDD9CF] max-md:size-11"
+                    className="flex size-6 items-center justify-center rounded-full hover:bg-line-strong max-md:size-11"
                   >
                     <X className="size-3" />
                   </button>
@@ -511,7 +512,7 @@ export function DesignerPanel({
               disabled={!canAttach || g.blocked}
               onClick={() => fileRef.current?.click()}
               title="添加业务文档，单个不超过 10MB，也可以直接拖进来"
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-[#4D4A43] hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 max-md:size-11 max-md:justify-center max-md:px-0"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-ink-tag hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 max-md:size-11 max-md:justify-center max-md:px-0"
             >
               <Paperclip className="size-[15px]" />
               <span className="max-md:sr-only">添加附件</span>
@@ -541,7 +542,7 @@ export function DesignerPanel({
                   (!g.prompt.trim() && !g.files.length && !g.carried.length) ||
                   v?.legacy
                 }
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:bg-[#E3E0D8] disabled:text-[#57544D] max-md:size-11"
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:bg-disabled disabled:text-disabled-text max-md:size-11"
               >
                 <ArrowUp className="size-4" strokeWidth={2.4} />
               </button>
@@ -552,7 +553,7 @@ export function DesignerPanel({
 
       {dragActive && (
         <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-[rgb(247_246_242/88%)]">
-          <div className="mx-4 rounded-3xl border-2 border-dashed border-[#9C978B] bg-card px-8 py-8 text-center">
+          <div className="mx-4 rounded-3xl border-2 border-dashed border-ring bg-card px-8 py-8 text-center">
             <Upload className="mx-auto size-8" />
             <p className="mt-3 mb-1 font-display text-[22px]">松手交给设计器</p>
             <p className="text-sm text-muted-foreground">
@@ -906,7 +907,7 @@ export function DesignerRail({ onOpen, pending }: { onOpen: () => void; pending:
       onClick={onOpen}
       aria-label="打开智能体设计器"
       title="打开智能体设计器"
-      className="flex w-14 shrink-0 flex-col items-center gap-2.5 rounded-[18px] border border-border bg-[#F2F1EC] pt-3 hover:bg-[#ECEAE3]"
+      className="flex w-14 shrink-0 flex-col items-center gap-2.5 rounded-[18px] border border-border bg-surface-panel pt-3 hover:bg-secondary"
     >
       <ChevronRight className="size-[18px] text-muted-foreground" />
       <AgentAvatar id="agent-architect" size={30} />
@@ -914,7 +915,7 @@ export function DesignerRail({ onOpen, pending }: { onOpen: () => void; pending:
         智能体设计器
       </span>
       {pending > 0 && (
-        <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-[#B7791F] px-1 text-xs text-white">
+        <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-warning px-1 text-xs text-white">
           {pending}
         </b>
       )}

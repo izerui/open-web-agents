@@ -160,7 +160,7 @@ export function AgentCard({
     <article className="group relative flex flex-col gap-2.5 rounded-[18px] border border-border bg-card px-5 pt-5 pb-4 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgba(60,50,30,0.08)] focus-within:shadow-[0_10px_30px_rgba(60,50,30,0.08)]">
       <button
         type="button"
-        className="absolute inset-0 rounded-[18px] outline-none focus-visible:ring-[3px] focus-visible:ring-[#D9D5CB]"
+        className="absolute inset-0 rounded-[18px] outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
         aria-label={`打开 ${agent.name}`}
         onClick={() => onOpenAction(agent)}
       />
@@ -175,7 +175,7 @@ export function AgentCard({
         </div>
         <AgentMoreMenu agent={agent} onDeleteAction={onDeleteAction} className="-mt-1 -mr-1" />
       </div>
-      <p className="line-clamp-2 min-h-11 text-sm text-[#4A4740] max-md:text-base">
+      <p className="line-clamp-2 min-h-11 text-sm text-ink-tag max-md:text-base">
         {agent.description || <span className="text-muted-foreground">没有描述</span>}
       </p>
       <AgentBadges agent={agent} />
@@ -229,11 +229,14 @@ export function AgentTable({
         </thead>
         <tbody>
           {agents.map((a) => (
-            <tr key={a.id} className="border-b border-line-soft last:border-0 hover:bg-[#FAF9F6]">
+            <tr
+              key={a.id}
+              className="border-b border-line-soft last:border-0 hover:bg-surface-row-hover"
+            >
               <td className="px-4 py-3">
                 <button
                   type="button"
-                  className="flex w-full min-w-0 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-[3px] focus-visible:ring-[#D9D5CB]"
+                  className="flex w-full min-w-0 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
                   onClick={() => onOpenAction(a)}
                 >
                   <AgentAvatar id={a.id} icon={a.icon} size={32} />

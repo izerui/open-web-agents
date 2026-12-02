@@ -290,7 +290,7 @@ export function ChargeSummary({
                     data-testid="charge-summary-row"
                     aria-selected={isActive(r) || undefined}
                     className={cn(
-                      clickable(r) && "cursor-pointer hover:[&>td]:bg-[#FAF9F6]",
+                      clickable(r) && "cursor-pointer hover:[&>td]:bg-surface-row-hover",
                       isActive(r) && tb.selRow,
                     )}
                     onClick={clickable(r) ? () => open(r) : undefined}
@@ -346,7 +346,7 @@ export function ChargeSummary({
               {total && (
                 <tfoot>
                   <tr
-                    className="font-semibold [&>td]:bg-[#FAF9F6]"
+                    className="font-semibold [&>td]:bg-surface-row-hover"
                     data-testid="charge-summary-total"
                   >
                     <td className={cn(tb.td, tb.first)}>合计（{WINDOW_LABEL[range]}）</td>

@@ -394,7 +394,7 @@ export function TrialPanel({
                     key={s}
                     type="button"
                     onClick={() => void send(s)}
-                    className="rounded-full border border-border bg-card px-3 py-1.5 text-[13px] hover:bg-[#F2F0EA] max-md:min-h-11"
+                    className="rounded-full border border-border bg-card px-3 py-1.5 text-[13px] hover:bg-surface-hover-strong max-md:min-h-11"
                   >
                     {s}
                   </button>

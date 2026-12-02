@@ -376,7 +376,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
         {issued && (
           <div
             id="issued-key"
-            className="mx-[22px] mb-[18px] rounded-[14px] border border-[#D3E2D6] bg-[#F3F7F3] px-4 py-3.5 max-md:mx-4"
+            className="mx-[22px] mb-[18px] rounded-[14px] border border-success-line bg-success-surface px-4 py-3.5 max-md:mx-4"
           >
             <p className="flex items-center gap-2 font-semibold text-success-text">
               <Check className="size-[18px]" />
@@ -386,7 +386,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
               这是唯一一次显示完整 Key。复制后放进你的服务端配置，关掉后只能看到末尾 4
               位（列表里显示为 <code className="font-mono text-foreground">{issued.hint}</code>）。
             </p>
-            <div className="my-2.5 flex flex-wrap items-center gap-3 rounded-xl bg-[#1F1E1C] px-4 py-3 font-mono text-sm text-[#F2EFE7]">
+            <div className="my-2.5 flex flex-wrap items-center gap-3 rounded-xl bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
               <code className="min-w-0 flex-1 basis-60 break-all">{issued.plaintext}</code>
               <Button size="sm" variant="outline" onClick={() => void copyIssued()}>
                 <Copy className="size-[15px]" />
@@ -405,7 +405,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
               </Button>
               {issued.agentId && (
                 <Link
-                  className="text-sm underline decoration-[#C9C4B8] underline-offset-[3px]"
+                  className="text-sm underline decoration-line-dashed underline-offset-[3px]"
                   href={agentHref({ id: issued.agentId, stage: "access" })}
                 >
                   查看「{issuedAgent?.name ?? issued.agentId}」的接入说明

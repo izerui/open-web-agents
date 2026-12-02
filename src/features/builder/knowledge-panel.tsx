@@ -281,7 +281,7 @@ export function KnowledgePanel({
             </b>{" "}
             篇
             <span
-              className="inline-block h-1.5 w-20 overflow-hidden rounded-[3px] bg-[#ECEAE3]"
+              className="inline-block h-1.5 w-20 overflow-hidden rounded-[3px] bg-secondary"
               aria-hidden
             >
               <i
@@ -380,7 +380,7 @@ export function KnowledgePanel({
                 {loadingDetail && <p className="m-0 text-muted-foreground">加载正文中…</p>}
                 {detail?.id === d.id && !editMode && (
                   <div className="space-y-2">
-                    <pre className="m-0 max-h-60 overflow-auto rounded-[10px] bg-[#F6F5F1] px-3 py-2 font-sans text-[13px] leading-relaxed whitespace-pre-wrap">
+                    <pre className="m-0 max-h-60 overflow-auto rounded-[10px] bg-surface-muted px-3 py-2 font-sans text-[13px] leading-relaxed whitespace-pre-wrap">
                       {detail.content}
                     </pre>
                     {canWrite && (

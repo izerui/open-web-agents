@@ -136,7 +136,7 @@ export function LoginForm({
           <p className="mb-6 text-sm text-muted-foreground">{copy.lead}</p>
 
           {mode === "register" && firstRun && (
-            <div className="mb-[18px] flex gap-2.5 rounded-xl bg-[#F2F1EC] px-3.5 py-3 text-sm text-[#3C3A35]">
+            <div className="mb-[18px] flex gap-2.5 rounded-xl bg-surface-panel px-3.5 py-3 text-sm text-ink-secondary">
               <ShieldCheck className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
               <p>
                 这是这台部署的第一个账号，会自动成为<b>平台管理员</b>
@@ -222,7 +222,7 @@ export function LoginForm({
               {busy && (
                 <span
                   aria-hidden="true"
-                  className="size-4 animate-spin rounded-full border-2 border-[#8A867C] border-t-white"
+                  className="size-4 animate-spin rounded-full border-2 border-faint border-t-white"
                 />
               )}
               {busy ? "处理中…" : copy.submit}

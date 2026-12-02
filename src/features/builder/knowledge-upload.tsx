@@ -77,8 +77,8 @@ export function KnowledgeUpload({
     <div className="space-y-2">
       <div
         className={cn(
-          "rounded-[14px] border-[1.5px] border-dashed border-[#C9C4B8] bg-[#FBFAF7] px-4 py-4 text-center transition-colors",
-          dragging && "border-foreground bg-[#F2F0EA]",
+          "rounded-[14px] border-[1.5px] border-dashed border-line-dashed bg-surface-subtle px-4 py-4 text-center transition-colors",
+          dragging && "border-foreground bg-surface-hover-strong",
           busy && "opacity-60",
         )}
         onDragOver={(e) => {
@@ -101,7 +101,7 @@ export function KnowledgeUpload({
           <span>{busy ? "正在提取文字…" : "把文件拖到这里，或"}</span>
           <label
             className={cn(
-              "inline-flex h-8 cursor-pointer items-center rounded-full border border-border bg-card px-3 text-[13px] hover:bg-[#F2F0EA] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring max-md:h-11",
+              "inline-flex h-8 cursor-pointer items-center rounded-full border border-border bg-card px-3 text-[13px] hover:bg-surface-hover-strong has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring max-md:h-11",
               busy && "pointer-events-none",
             )}
           >
@@ -121,7 +121,7 @@ export function KnowledgeUpload({
             <button
               type="button"
               onClick={onManualAdd}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-card px-3 text-[13px] hover:bg-[#F2F0EA] max-md:h-11"
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-card px-3 text-[13px] hover:bg-surface-hover-strong max-md:h-11"
             >
               <Plus className="size-3.5" />
               手动添加

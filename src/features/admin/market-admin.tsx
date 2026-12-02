@@ -558,7 +558,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
   return (
     <>
       {confirm.dialog}
-      <p className="mb-3.5 flex items-start gap-2.5 rounded-[14px] bg-band px-4 py-3 text-sm text-[#3C3A35]">
+      <p className="mb-3.5 flex items-start gap-2.5 rounded-[14px] bg-band px-4 py-3 text-sm text-ink-secondary">
         <Info className="mt-0.5 size-4 shrink-0" />
         所有者在构建页「发布」阶段提交申请。通过后按所选类别上架到探索页；驳回时写明原因，所有者在构建页看得到，可以修改后重新申请。
       </p>

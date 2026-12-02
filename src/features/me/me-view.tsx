@@ -72,7 +72,7 @@ export function MeView() {
           <Skeleton className="h-14 w-full rounded-2xl" />
         ) : (
           <div className="mb-2 flex items-center gap-3.5">
-            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[#D9D1C1] text-[22px] font-semibold text-[#3B362D]">
+            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-face text-[22px] font-semibold text-ink-secondary">
               {email ? initialsOf(email) : "?"}
             </span>
             <div className="min-w-0 flex-1">
@@ -137,10 +137,13 @@ export function MeView() {
           side="bottom"
           className="gap-0 rounded-t-[26px] border-0 pb-[max(28px,env(safe-area-inset-bottom))]"
         >
-          <div className="mx-auto mt-2 mb-0.5 h-[5px] w-10 rounded-full bg-[#D9D5CB]" aria-hidden />
+          <div
+            className="mx-auto mt-2 mb-0.5 h-[5px] w-10 rounded-full bg-line-strong"
+            aria-hidden
+          />
           <SheetHeader className="px-5 pt-1.5 pb-1">
             <SheetTitle className="font-sans text-[17px] font-semibold">退出登录？</SheetTitle>
-            <SheetDescription className="text-[15px] text-[#3C3A35]">
+            <SheetDescription className="text-[15px] text-ink-secondary">
               退出后需要重新输入邮箱和密码。
             </SheetDescription>
           </SheetHeader>

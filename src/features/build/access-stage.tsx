@@ -229,7 +229,7 @@ export function AccessStage({
                       className={cn(
                         "rounded-md py-0.5 text-center font-mono text-xs font-semibold",
                         e.method === "POST"
-                          ? "bg-[#E6EEF6] text-[#2B5278]"
+                          ? "bg-accent text-ink-tag"
                           : "bg-success-soft text-success-text",
                       )}
                     >
@@ -283,12 +283,12 @@ export function AccessStage({
             <Banner tone="warn" icon={<TriangleAlert />} className="mt-3 mb-0">
               <b>明文只显示这一次。</b>关掉后只能轮换，不能再查看。
             </Banner>
-            <div className="my-3 flex flex-wrap items-center gap-3 rounded-xl bg-[#1F1E1C] px-4 py-3.5 font-mono text-sm text-[#F2EFE7]">
+            <div className="my-3 flex flex-wrap items-center gap-3 rounded-xl bg-surface-dark px-4 py-3.5 font-mono text-sm text-on-dark-strong">
               <span className="min-w-0 flex-1 break-all">{issued.plaintext}</span>
               <CopyButton
                 text={issued.plaintext}
                 done="Key 已复制"
-                className="bg-card text-foreground hover:bg-[#F2F0EA]"
+                className="bg-card text-foreground hover:bg-surface-hover-strong"
               />
               <Button
                 size="sm"
@@ -751,9 +751,11 @@ function TryPanel({
             {state.kind === "done" ? (
               state.out
             ) : state.kind === "running" ? (
-              <span className="text-[#A29D90]">{"// 已提交，正在等结果（每 2 秒查询一次）…"}</span>
+              <span className="text-code-comment">
+                {"// 已提交，正在等结果（每 2 秒查询一次）…"}
+              </span>
             ) : (
-              <span className="text-[#A29D90]">
+              <span className="text-code-comment">
                 {"// 点「运行」后在这里看返回的 JSON 与 runId"}
               </span>
             )}

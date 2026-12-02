@@ -373,7 +373,7 @@ export function BillingView({
           <BatchCreditDialog open={batchOpen} onOpenChange={setBatchOpen} onDone={() => load()} />
         )}
         {admin && selected?.disabled && (
-          <p className="mb-4 flex items-start gap-2 rounded-xl border border-[#EBCB91] bg-[#FFFBF2] px-3.5 py-2.5 text-sm text-warning-text">
+          <p className="mb-4 flex items-start gap-2 rounded-xl border border-warning-line bg-warning-surface px-3.5 py-2.5 text-sm text-warning-text">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             这个账号已停用。发放的积分会留在账户里，恢复账号后才能使用。
           </p>
@@ -553,7 +553,7 @@ export function BillingView({
               </div>
             ) : null}
             {statement?.month?.limitPending && (
-              <p className="mb-4 flex items-start gap-2 rounded-xl border border-[#EBCB91] bg-[#FFFBF2] px-3.5 py-2.5 text-sm text-warning-text">
+              <p className="mb-4 flex items-start gap-2 rounded-xl border border-warning-line bg-warning-surface px-3.5 py-2.5 text-sm text-warning-text">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                 旧上限还没按积分重设，设置前这个账号不能发起运行。
               </p>

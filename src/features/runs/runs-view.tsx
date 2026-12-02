@@ -776,7 +776,7 @@ export function RunsPanel({
                 </div>
                 <DetailSection title="输入">
                   {looksLikeJson(detail.prompt) ? (
-                    <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-[#F6F5F1] px-3 py-2.5 font-mono text-[13px]">
+                    <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
                       {prettyInput(detail.prompt)}
                     </pre>
                   ) : (
@@ -787,7 +787,7 @@ export function RunsPanel({
                 </DetailSection>
                 {detail.error?.message && (
                   <DetailSection title="错误">
-                    <div className="mt-1.5 rounded-xl border border-[#EBC5BB] bg-destructive-soft px-3 py-2.5 text-[#8F3423]">
+                    <div className="mt-1.5 rounded-xl border border-error-line bg-destructive-soft px-3 py-2.5 text-diff-del-text">
                       {detail.error.kind && (
                         <div className="mb-0.5 font-mono text-xs">kind: {detail.error.kind}</div>
                       )}
@@ -797,7 +797,7 @@ export function RunsPanel({
                 )}
                 {detail.structured !== undefined && (
                   <DetailSection title="结构化结果">
-                    <pre className="mt-1.5 max-h-72 overflow-auto rounded-[10px] bg-[#F6F5F1] px-3 py-2.5 font-mono text-[13px]">
+                    <pre className="mt-1.5 max-h-72 overflow-auto rounded-[10px] bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
                       {JSON.stringify(detail.structured, null, 2)}
                     </pre>
                   </DetailSection>

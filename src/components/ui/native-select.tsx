@@ -20,7 +20,7 @@ const NativeSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSele
       <select
         className={cn(
           "flex h-[38px] w-full appearance-none items-center rounded-[10px] border border-input bg-card bg-no-repeat py-1 pl-3 pr-8 text-sm text-foreground transition-colors",
-          "focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-[#ECE9E1]",
+          "focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-focus-halo",
           "disabled:cursor-not-allowed disabled:opacity-50",
           // 展开后的选项列表也归我们管,否则又是一整块白
           "[&>option]:bg-popover [&>option]:text-popover-foreground",

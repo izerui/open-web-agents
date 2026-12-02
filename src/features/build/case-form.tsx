@@ -69,7 +69,7 @@ export function CaseForm({
   }
 
   return (
-    <div className={cn("rounded-[14px] border border-border bg-[#FBFAF7] p-3.5", className)}>
+    <div className={cn("rounded-[14px] border border-border bg-surface-subtle p-3.5", className)}>
       <div className="mb-2 flex flex-wrap items-baseline gap-2">
         <b>{title}</b>
         {note && <span className="text-[13px] text-muted-foreground">{note}</span>}
@@ -107,7 +107,7 @@ export function CaseForm({
         <label className="flex items-center gap-1.5">
           <input
             type="checkbox"
-            className="size-4 accent-[#1C1C1C]"
+            className="size-4 accent-primary"
             checked={f.inputIsJson}
             onChange={(e) => patch({ inputIsJson: e.target.checked })}
           />
@@ -116,7 +116,7 @@ export function CaseForm({
         <label className="flex items-center gap-1.5">
           <input
             type="checkbox"
-            className="size-4 accent-[#1C1C1C]"
+            className="size-4 accent-primary"
             checked={f.expectSuccess}
             onChange={(e) => patch({ expectSuccess: e.target.checked })}
           />

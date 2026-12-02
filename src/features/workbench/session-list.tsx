@@ -94,7 +94,7 @@ export function SessionList({
       </>
     );
     const rowClass = cn(
-      "group relative flex min-h-[46px] items-center gap-2 rounded-xl border border-transparent py-2 pr-2 pl-2.5 hover:bg-[#EFEDE7]",
+      "group relative flex min-h-[46px] items-center gap-2 rounded-xl border border-transparent py-2 pr-2 pl-2.5 hover:bg-accent",
       on && "border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/4%)] hover:bg-card",
     );
     const avatar = <AgentAvatar id={s.agentId} icon={agent?.icon} size={26} className="shrink-0" />;
@@ -108,7 +108,7 @@ export function SessionList({
             e.preventDefault();
             onOpenAction(s.id);
           }}
-          className="flex min-w-0 flex-1 items-center gap-2 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-[3px] focus-visible:after:ring-[#D9D5CB]"
+          className="flex min-w-0 flex-1 items-center gap-2 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-[3px] focus-visible:after:ring-line-strong"
         >
           {avatar}
           <span className="min-w-0 flex-1">{meta}</span>
@@ -230,7 +230,7 @@ export function SessionList({
             onChange={(e) => onQueryChangeAction(e.target.value)}
             placeholder={view === "archived" ? "搜索已归档" : "搜索会话"}
             aria-label={view === "archived" ? "搜索已归档" : "搜索会话"}
-            className="h-9 w-full rounded-[10px] border border-border bg-card pr-3 pl-8 text-sm outline-none placeholder:text-muted-foreground focus:border-[#9C978B] focus:ring-[3px] focus:ring-[#ECE9E1] max-md:h-11 max-md:text-base"
+            className="h-9 w-full rounded-[10px] border border-border bg-card pr-3 pl-8 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-focus-halo max-md:h-11 max-md:text-base"
           />
         </div>
         <Button size="sm" onClick={onNewAction} className="max-md:h-11">
@@ -243,7 +243,7 @@ export function SessionList({
         <button
           type="button"
           onClick={() => onViewChangeAction(view === "archived" ? "active" : "archived")}
-          className="flex h-9 w-full items-center gap-1.5 rounded-full px-2.5 text-[13px] text-[#4D4A43] hover:bg-[#EFEDE7] max-md:h-11"
+          className="flex h-9 w-full items-center gap-1.5 rounded-full px-2.5 text-[13px] text-ink-tag hover:bg-accent max-md:h-11"
         >
           {view === "archived" ? (
             <>

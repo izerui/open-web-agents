@@ -302,7 +302,7 @@ function Overview({
           }
         >
           {pct !== null && (
-            <dd className="mt-2 mb-1.5 h-1.5 overflow-hidden rounded-full bg-[#ECEAE3]">
+            <dd className="mt-2 mb-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
               <span
                 className={pct >= 80 ? "block h-full bg-warning" : "block h-full bg-success"}
                 style={{ width: `${pct}%` }}
@@ -397,9 +397,9 @@ function MonthBySource({ onDrill }: { onDrill: (drill: ChargeDrill) => void }) {
                 <span>{label}</span>
                 <span className="tabular-nums">{creditsAmount(r.chargedMicro)}</span>
               </span>
-              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[#ECEAE3]">
+              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-secondary">
                 <span
-                  className="block h-full bg-[#8A857A]"
+                  className="block h-full bg-faint"
                   style={{ width: `${shareOf(r.chargedMicro, total.toString())}%` }}
                 />
               </span>

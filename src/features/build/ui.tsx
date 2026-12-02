@@ -55,10 +55,10 @@ export function Banner({
     <div
       className={cn(
         "mb-4 flex items-center gap-3 rounded-[14px] px-4 py-3 text-sm max-md:flex-wrap",
-        tone === "ok" && "bg-success-soft text-[#2C5C40]",
+        tone === "ok" && "bg-success-soft text-success-text",
         tone === "warn" && "bg-warning-soft text-warning-text",
         tone === "bad" && "bg-destructive-soft text-destructive",
-        tone === "info" && "bg-[#F2F1EC] text-[#3C3A35]",
+        tone === "info" && "bg-surface-panel text-ink-secondary",
         className,
       )}
     >
@@ -131,7 +131,7 @@ export function Seg<T extends string>({
     <fieldset
       aria-label={ariaLabel}
       className={cn(
-        "m-0 inline-flex max-w-full min-w-0 flex-wrap rounded-[20px] border-0 bg-[#ECEAE3] p-[3px]",
+        "m-0 inline-flex max-w-full min-w-0 flex-wrap rounded-[20px] border-0 bg-secondary p-[3px]",
         className,
       )}
     >
@@ -226,7 +226,7 @@ export function CodeBlock({ children, className }: { children: ReactNode; classN
   return (
     <pre
       className={cn(
-        "m-0 overflow-auto rounded-xl bg-[#1F1E1C] px-4 py-3.5 font-mono text-[13px] leading-[1.65] whitespace-pre text-[#EAE6DC]",
+        "m-0 overflow-auto rounded-xl bg-surface-dark px-4 py-3.5 font-mono text-[13px] leading-[1.65] whitespace-pre text-on-dark",
         className,
       )}
     >
@@ -254,11 +254,11 @@ export function RadioRow({
       role="radio"
       aria-checked={on}
       onClick={onSelect}
-      className="flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2 text-left hover:bg-[#F6F5F1]"
+      className="flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2 text-left hover:bg-surface-muted"
     >
       <span
         className={cn(
-          "mt-[3px] size-4 shrink-0 rounded-full border-[1.5px] border-[#B5B0A4]",
+          "mt-[3px] size-4 shrink-0 rounded-full border-[1.5px] border-control-border",
           on && "border-[5px] border-foreground",
         )}
       />
@@ -293,7 +293,7 @@ export function CopyButton({
         )
       }
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] text-[#4D4A43] hover:bg-accent max-md:h-11",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] text-ink-tag hover:bg-accent max-md:h-11",
         variant === "outline" && "border border-border bg-card",
         className,
       )}
@@ -311,7 +311,7 @@ export function TextButton({ children, className, ...rest }: React.ComponentProp
       type="button"
       {...rest}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] whitespace-nowrap text-[#4D4A43] hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 [&_svg]:size-3.5",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] whitespace-nowrap text-ink-tag hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 [&_svg]:size-3.5",
         className,
       )}
     >
@@ -332,8 +332,8 @@ export function CheckDot({
         "grid shrink-0 place-items-center rounded-full",
         tone === "ok" && "bg-success text-white",
         tone === "bad" && "bg-destructive-soft text-destructive",
-        tone === "warn" && "border border-[#EBCB91] bg-warning-soft text-warning-text",
-        tone === "wait" && "border-[1.5px] border-[#C9C4B8]",
+        tone === "warn" && "border border-warning-line bg-warning-soft text-warning-text",
+        tone === "wait" && "border-[1.5px] border-line-dashed",
       )}
     >
       {tone === "ok" && <Check className="size-[60%]" strokeWidth={3} />}

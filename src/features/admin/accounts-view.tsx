@@ -361,7 +361,7 @@ function AccountsPanel({
                       onClick={() => setSelectedId(active ? null : a.id)}
                       className={cn(
                         "flex w-full flex-col gap-1.5 px-4 py-3 text-left",
-                        active && "bg-[#F4F2EC]",
+                        active && "bg-surface-selected",
                         a.disabled && "text-muted-foreground",
                       )}
                     >
@@ -410,8 +410,8 @@ function AccountsPanel({
                       key={a.id}
                       onClick={() => setSelectedId(active ? null : a.id)}
                       className={cn(
-                        "cursor-pointer hover:bg-[#FAF9F6]",
-                        active && "bg-[#F4F2EC] hover:bg-[#F4F2EC]",
+                        "cursor-pointer hover:bg-surface-row-hover",
+                        active && "bg-surface-selected hover:bg-surface-selected",
                         a.disabled && "text-muted-foreground",
                       )}
                     >

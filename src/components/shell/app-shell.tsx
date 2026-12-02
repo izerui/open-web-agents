@@ -98,7 +98,7 @@ export function AppShell({
                 onClick={() => setMenuOpen(false)}
                 aria-current={current === s.key ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center rounded-xl border border-transparent px-3 text-[15px] text-[#3C3A35] hover:bg-accent",
+                  "flex h-11 items-center rounded-xl border border-transparent px-3 text-[15px] text-ink-secondary hover:bg-accent",
                   current === s.key && "border-border bg-background font-semibold text-foreground",
                 )}
               >

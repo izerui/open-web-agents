@@ -60,7 +60,7 @@ function SlashMenu({
           disabled={command.disabled}
           className={cn(
             "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm disabled:opacity-40",
-            index === activeIndex ? "bg-[#EFEDE7]" : "hover:bg-[#F4F2EC]",
+            index === activeIndex ? "bg-accent" : "hover:bg-surface-selected",
           )}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onSelect(command)}
@@ -97,7 +97,7 @@ function WorkspaceAttachmentChips({
             type="button"
             aria-label={`不随消息发送 ${name}`}
             onClick={() => onRemove(name)}
-            className="flex size-[18px] items-center justify-center rounded-full hover:bg-[#DDD9CF]"
+            className="flex size-[18px] items-center justify-center rounded-full hover:bg-line-strong"
           >
             <X className="size-3" />
           </button>
@@ -127,7 +127,7 @@ function AttachmentChips() {
             type="button"
             aria-label={`移除附件 ${file.filename ?? ""}`}
             onClick={() => remove(file.id)}
-            className="flex size-[18px] items-center justify-center rounded-full hover:bg-[#DDD9CF]"
+            className="flex size-[18px] items-center justify-center rounded-full hover:bg-line-strong"
           >
             <X className="size-3" />
           </button>
@@ -147,7 +147,7 @@ function AttachButton({ disabled }: { disabled: boolean }) {
         <button
           type="button"
           disabled={disabled}
-          className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] whitespace-nowrap text-[#4D4A43] hover:bg-[#EFEDE7] disabled:cursor-not-allowed disabled:opacity-40 max-md:size-11 max-md:justify-center max-md:px-0"
+          className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] whitespace-nowrap text-ink-tag hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 max-md:size-11 max-md:justify-center max-md:px-0"
         >
           <Paperclip className="size-[15px]" />
           <span className="max-md:sr-only">添加图片或文件</span>
@@ -161,7 +161,7 @@ function AttachButton({ disabled }: { disabled: boolean }) {
             setOpen(false);
             openFileDialog();
           }}
-          className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[#F4F2EC] max-md:min-h-11"
+          className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-surface-selected max-md:min-h-11"
         >
           <Image className="size-[15px] text-muted-foreground" />
           选择图片或文件
@@ -227,7 +227,7 @@ export function Composer({
   return (
     <div className="shrink-0">
       {queued.length > 0 && (
-        <div className="mx-5 mb-2 rounded-xl border border-border bg-[#FBFAF7] px-2 py-1.5 max-md:mx-3">
+        <div className="mx-5 mb-2 rounded-xl border border-border bg-surface-subtle px-2 py-1.5 max-md:mx-3">
           <p className="flex items-center gap-1.5 px-1.5 pt-0.5 pb-1 text-[12.5px] text-muted-foreground">
             <Clock className="size-3.5" />
             排队 {queued.length}，本轮结束后按顺序发送
@@ -236,7 +236,7 @@ export function Composer({
             {queued.map((q) => (
               <li
                 key={q.id}
-                className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-[#F1EFE9]"
+                className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-surface-well"
               >
                 <span className="min-w-0 flex-1 truncate">{q.text}</span>
                 {q.files.length > 0 && (
@@ -249,7 +249,7 @@ export function Composer({
                   type="button"
                   aria-label="取消这条排队消息"
                   onClick={() => onUnqueueAction(q.id)}
-                  className="flex size-[26px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-[#E6E3DB] hover:text-foreground max-md:size-11"
+                  className="flex size-[26px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-border hover:text-foreground max-md:size-11"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -344,7 +344,7 @@ export function Composer({
               aria-label={running ? "追加消息" : "发送消息"}
               title={running ? "交给正在运行的智能体" : "发送"}
               disabled={blocked}
-              className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-black disabled:cursor-not-allowed disabled:bg-[#E3E0D8] disabled:text-[#57544D] max-md:size-11"
+              className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-black disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-text max-md:size-11"
             >
               <ArrowUp className="size-4" strokeWidth={2} />
             </button>

@@ -136,12 +136,11 @@ export function summarizeToolInput(tool: string, input: unknown): string {
   return firstText ? clip(firstText, 60) : Object.keys(values).join(", ");
 }
 
-/** 工具名的区分色(深一档,保证在白底上 ≥4.5:1)。 */
-export function toolNameClass(tool: string): string {
-  if (tool === "Bash") return "text-warning-text";
-  if (["Write", "Edit", "NotebookEdit"].includes(tool)) return "text-success-text";
-  if (["Agent", "Task"].includes(tool)) return "text-ide-cyan";
-  if (["EnterPlanMode", "ExitPlanMode"].includes(tool)) return "text-ide-purple";
+/**
+ * 工具名的文字色。按 DESIGN.md「颜色只表达状态」,工具名统一用墨色,不按工具类别上色;
+ * 出错时由调用方改用 text-destructive。保留函数是为了两处调用(对话流、执行详情)口径一致。
+ */
+export function toolNameClass(_tool: string): string {
   return "text-foreground";
 }
 
@@ -203,14 +202,14 @@ const ThinkBlock = memo(function ThinkBlock({
   }
   if (!text.trim()) {
     return (
-      <div className="flex h-[26px] items-center gap-1.5 border-l-2 border-[#DAD6CC] pl-3 text-[13px] text-muted-foreground">
+      <div className="flex h-[26px] items-center gap-1.5 border-l-2 border-line-strong pl-3 text-[13px] text-muted-foreground">
         <Sparkles className="size-3.5" />
         没有可显示的思考内容
       </div>
     );
   }
   return (
-    <div className="border-l-2 border-[#DAD6CC] pl-3">
+    <div className="border-l-2 border-line-strong pl-3">
       <button
         type="button"
         aria-expanded={open}
@@ -222,7 +221,7 @@ const ThinkBlock = memo(function ThinkBlock({
         <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
       </button>
       {open && (
-        <div className="whitespace-pre-wrap break-words pt-0.5 pb-1 text-sm leading-[1.7] text-[#55524B]">
+        <div className="whitespace-pre-wrap break-words pt-0.5 pb-1 text-sm leading-[1.7] text-ink-tag">
           {text}
         </div>
       )}
@@ -233,7 +232,7 @@ const ThinkBlock = memo(function ThinkBlock({
 /** 一次调用的输入输出(没有执行详情面板时就地展开)。 */
 function CallDetail({ call, running }: { call: ToolCall; running: boolean }) {
   return (
-    <div className="mx-2 mb-1.5 space-y-1 rounded-lg bg-[#F6F5F1] p-2.5 text-[13px]">
+    <div className="mx-2 mb-1.5 space-y-1 rounded-lg bg-surface-muted p-2.5 text-[13px]">
       {call.subagent && <p className="text-muted-foreground">由子代理 {call.subagent} 发起</p>}
       <p className="text-xs text-muted-foreground">输入</p>
       <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono text-[13px]">
@@ -286,12 +285,12 @@ const ToolsCard = memo(function ToolsCard({
   const failed = calls.filter((c) => c.result?.isError).length;
   const live = running ? calls.filter((c) => !c.result).length : 0;
   return (
-    <div className="rounded-xl border border-border bg-[#FBFAF7]">
+    <div className="rounded-xl border border-border bg-surface-subtle">
       <button
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="flex min-h-[38px] w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#3C3A35]"
+        className="flex min-h-[38px] w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink-secondary"
       >
         <Wrench className="size-[15px] shrink-0" />
         <span className="min-w-0 flex-1">
@@ -332,8 +331,8 @@ const ToolsCard = memo(function ToolsCard({
                     else setInline((cur) => (cur === locator ? null : locator));
                   }}
                   className={cn(
-                    "flex min-h-[34px] w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-[#F1EFE9]",
-                    on && "bg-[#EFEDE7] shadow-[inset_3px_0_0_var(--foreground)]",
+                    "flex min-h-[34px] w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface-well",
+                    on && "bg-accent shadow-[inset_3px_0_0_var(--foreground)]",
                   )}
                 >
                   <CallStateIcon state={state} />
@@ -543,8 +542,8 @@ function QuestionBlock({
       className={cn(
         "rounded-[14px] border p-3.5",
         pending
-          ? "border-[#E7C78C] bg-card shadow-[0_0_0_3px_#FBF3E2]"
-          : "border-border bg-[#F8F7F3]",
+          ? "border-warning-line bg-card shadow-[0_0_0_3px_var(--warning-soft)]"
+          : "border-border bg-surface-muted",
       )}
     >
       <div className={cn("flex flex-wrap items-center gap-1.5 text-[13px]", tone)}>
@@ -599,8 +598,8 @@ function QuestionBlock({
                       title={o.description}
                       onClick={() => toggle(qi, o.label, q.multiSelect === true)}
                       className={cn(
-                        "min-h-[34px] rounded-[10px] border border-border bg-[#FBFAF7] px-3 py-1.5 text-left text-[13px] max-md:min-h-11 max-md:w-full max-md:text-[15px]",
-                        interactive && !busy ? "hover:border-[#BDB8AC]" : "cursor-default",
+                        "min-h-[34px] rounded-[10px] border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] max-md:min-h-11 max-md:w-full max-md:text-[15px]",
+                        interactive && !busy ? "hover:border-line-hover" : "cursor-default",
                         on &&
                           "border-foreground bg-card shadow-[inset_0_0_0_1px_var(--foreground)]",
                       )}
@@ -616,7 +615,7 @@ function QuestionBlock({
                     disabled={busy}
                     onClick={() => toggleOther(qi, q.multiSelect === true)}
                     className={cn(
-                      "min-h-[34px] rounded-[10px] border border-border bg-[#FBFAF7] px-3 py-1.5 text-left text-[13px] hover:border-[#BDB8AC] max-md:min-h-11 max-md:w-full max-md:text-[15px]",
+                      "min-h-[34px] rounded-[10px] border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] hover:border-line-hover max-md:min-h-11 max-md:w-full max-md:text-[15px]",
                       otherOpen[qi] &&
                         "border-foreground bg-card shadow-[inset_0_0_0_1px_var(--foreground)]",
                     )}
@@ -630,7 +629,7 @@ function QuestionBlock({
                   type="text"
                   // biome-ignore lint/a11y/noAutofocus: 点了「其他」就是要马上输入
                   autoFocus
-                  className="mt-2 h-[34px] w-full rounded-[10px] border border-border bg-card px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-[#9C978B] focus:ring-[3px] focus:ring-[#ECE9E1] max-md:h-11 max-md:text-base"
+                  className="mt-2 h-[34px] w-full rounded-[10px] border border-border bg-card px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-focus-halo max-md:h-11 max-md:text-base"
                   placeholder={q.multiSelect ? "写下你的补充" : "写下你的答案"}
                   aria-label={`其他回答：${q.question}`}
                   maxLength={2000}
@@ -714,7 +713,7 @@ function AnsweredOptions({
                 "inline-flex min-h-[34px] items-center gap-1 rounded-[10px] border px-3 py-1.5 text-[13px]",
                 on
                   ? "border-foreground bg-card shadow-[inset_0_0_0_1px_var(--foreground)]"
-                  : "border-border bg-[#FBFAF7] text-muted-foreground",
+                  : "border-border bg-surface-subtle text-muted-foreground",
               )}
             >
               {on && <Check className="size-3.5" />}
@@ -741,13 +740,13 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
   if (event.status === "success") {
     const json = JSON.stringify(event.structured, null, 2);
     return (
-      <div className="rounded-[14px] border border-[#D3E2D6] bg-[#F3F7F3] px-3.5 py-3">
+      <div className="rounded-[14px] border border-success-line bg-success-surface px-3.5 py-3">
         <div className="flex items-center gap-1.5 text-sm font-semibold text-success-text">
           <Check className="size-4" strokeWidth={2} />
           结构化结果
           <button
             type="button"
-            className="ml-auto inline-flex h-[30px] items-center gap-1 rounded-full px-2.5 text-[13px] font-normal text-[#4D4A43] hover:bg-[#E6EDE7]"
+            className="ml-auto inline-flex h-[30px] items-center gap-1 rounded-full px-2.5 text-[13px] font-normal text-ink-tag hover:bg-success-soft"
             onClick={() =>
               void navigator.clipboard.writeText(json).then(
                 () => toast.success("已复制结构化结果"),
@@ -759,7 +758,7 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
             复制 JSON
           </button>
         </div>
-        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl bg-[#1F1E1C] px-4 py-3 font-mono text-sm leading-[1.65] text-[#EAE6DC]">
+        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl bg-surface-dark px-4 py-3 font-mono text-sm leading-[1.65] text-on-dark">
           {json}
         </pre>
       </div>
@@ -768,20 +767,20 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
   const look =
     event.status === "cancelled"
       ? {
-          box: "border-border bg-[#F6F5F1]",
-          title: "text-[#4D4A43]",
+          box: "border-border bg-surface-muted",
+          title: "text-ink-tag",
           text: "已取消",
           Icon: Square,
         }
       : event.status === "unknown"
         ? {
-            box: "border-[#E7C78C] bg-[#FFF9EC]",
+            box: "border-warning-line bg-warning-surface",
             title: "text-warning-text",
             text: "结局未知",
             Icon: AlertTriangle,
           }
         : {
-            box: "border-[#EBC5BB] bg-[#FCF3F0]",
+            box: "border-error-line bg-error-surface",
             title: "text-destructive",
             text: "这一轮失败了",
             Icon: AlertTriangle,
@@ -794,12 +793,10 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
         {look.text}
       </div>
       {event.summary && (
-        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#4A4740]">
-          {event.summary}
-        </p>
+        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-tag">{event.summary}</p>
       )}
       {event.structured != null && (
-        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#F6F5F1] p-2.5 font-mono text-[13px]">
+        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-surface-muted p-2.5 font-mono text-[13px]">
           {JSON.stringify(event.structured, null, 2)}
         </pre>
       )}
@@ -1040,7 +1037,7 @@ const TurnView = memo(function TurnView({
               return (
                 <div
                   key={blockId}
-                  className="max-w-[72%] self-end rounded-[14px_14px_4px_14px] border border-dashed border-[#C9C4B8] bg-[#FAF9F5] px-3.5 py-2 text-sm max-md:max-w-[88%]"
+                  className="max-w-[72%] self-end rounded-[14px_14px_4px_14px] border border-dashed border-line-dashed bg-surface-row-hover px-3.5 py-2 text-sm max-md:max-w-[88%]"
                 >
                   <div
                     className={cn(
@@ -1079,7 +1076,7 @@ const TurnView = memo(function TurnView({
                 <pre
                   key={blockId}
                   className={cn(
-                    "max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#F6F5F1] p-2.5 font-mono text-[13px]",
+                    "max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-muted p-2.5 font-mono text-[13px]",
                     block.isError ? "text-destructive" : "text-muted-foreground",
                   )}
                 >
@@ -1102,7 +1099,7 @@ const TurnView = memo(function TurnView({
           {localSteers?.map((steer) => (
             <div
               key={steer.id}
-              className="max-w-[72%] self-end rounded-[14px_14px_4px_14px] border border-dashed border-[#C9C4B8] bg-[#FAF9F5] px-3.5 py-2 text-sm max-md:max-w-[88%]"
+              className="max-w-[72%] self-end rounded-[14px_14px_4px_14px] border border-dashed border-line-dashed bg-surface-row-hover px-3.5 py-2 text-sm max-md:max-w-[88%]"
             >
               <div className="mb-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Spin className="size-3 border-[1.5px]" />
@@ -1142,7 +1139,7 @@ const TurnView = memo(function TurnView({
               {allText && (
                 <button
                   type="button"
-                  className="inline-flex h-[30px] items-center gap-1 rounded-full px-2.5 text-[13px] text-[#4D4A43] hover:bg-accent max-md:h-11"
+                  className="inline-flex h-[30px] items-center gap-1 rounded-full px-2.5 text-[13px] text-ink-tag hover:bg-accent max-md:h-11"
                   onClick={() => {
                     void navigator.clipboard.writeText(allText).then(
                       () => toast.success("回复已复制"),
@@ -1157,7 +1154,7 @@ const TurnView = memo(function TurnView({
               {turn.runId && onRerun && !readOnly && (
                 <button
                   type="button"
-                  className="inline-flex h-[30px] items-center gap-1 rounded-full px-2.5 text-[13px] text-[#4D4A43] hover:bg-accent max-md:h-11"
+                  className="inline-flex h-[30px] items-center gap-1 rounded-full px-2.5 text-[13px] text-ink-tag hover:bg-accent max-md:h-11"
                   onClick={() => onRerun(turnIndex)}
                 >
                   <RotateCcw className="size-3.5" />
@@ -1229,7 +1226,7 @@ function RerunDialog({
               rows={4}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className="w-full resize-y rounded-[10px] border border-border bg-card px-3 py-2.5 text-sm leading-[1.6] outline-none focus:border-[#9C978B] focus:ring-[3px] focus:ring-[#ECE9E1]"
+              className="w-full resize-y rounded-[10px] border border-border bg-card px-3 py-2.5 text-sm leading-[1.6] outline-none focus:border-ring focus:ring-[3px] focus:ring-focus-halo"
             />
           </label>
           {files.length > 0 && (
@@ -1237,7 +1234,7 @@ function RerunDialog({
               这一轮的附件照样带上：{files.join("、")}
             </p>
           )}
-          <p className="flex items-center gap-2 rounded-[10px] bg-[#F4F2EC] px-3 py-2 text-sm text-[#3C3A35]">
+          <p className="flex items-center gap-2 rounded-[10px] bg-surface-selected px-3 py-2 text-sm text-ink-secondary">
             <Coins className="size-4 shrink-0" />
             重跑会重新调用模型并计费{estimate ? `，${estimate}` : ""}
           </p>
@@ -1509,7 +1506,7 @@ export function ChatThread({
                 key={turnKeyOf(turn, index)}
                 type="button"
                 className={cn(
-                  "h-[26px] w-7 shrink-0 rounded-lg text-xs text-muted-foreground tabular-nums hover:bg-[#F1EFE9] hover:text-foreground",
+                  "h-[26px] w-7 shrink-0 rounded-lg text-xs text-muted-foreground tabular-nums hover:bg-surface-well hover:text-foreground",
                   index === currentTurn &&
                     "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
                 )}
@@ -1532,7 +1529,7 @@ export function ChatThread({
       {scrollMode !== "following" && (
         <button
           type="button"
-          className="absolute bottom-3 left-1/2 z-20 flex h-[34px] -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13px] shadow-[0_6px_18px_rgb(40_35_25/12%)] hover:bg-[#F4F2EC]"
+          className="absolute bottom-3 left-1/2 z-20 flex h-[34px] -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13px] shadow-[0_6px_18px_rgb(40_35_25/12%)] hover:bg-surface-selected"
           aria-label="回到最新消息"
           onClick={() => scrollToEnd(true)}
         >

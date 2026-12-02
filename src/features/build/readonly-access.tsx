@@ -72,8 +72,8 @@ export function ReadonlyAccess({ agent }: { agent: BuildAgent }) {
         <VariablePrompt key={id} agentId={id} />
 
         <Block icon={<Link2 />} title="调用地址">
-          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-[#F6F5F1] px-3 py-2">
-            <span className="rounded-md bg-[#E6EEF6] px-2 py-0.5 font-mono text-xs font-semibold text-[#2B5278]">
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
+            <span className="rounded-md bg-accent px-2 py-0.5 font-mono text-xs font-semibold text-ink-tag">
               POST
             </span>
             <span className="min-w-0 flex-1 font-mono text-[13px] [overflow-wrap:anywhere]">

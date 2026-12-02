@@ -20,8 +20,8 @@ function Line({ op, text }: { op: "add" | "del" | "same"; text: string }) {
     <div
       className={cn(
         "px-3 py-[3px] font-mono text-[12.5px] leading-[1.55] whitespace-pre-wrap [overflow-wrap:anywhere]",
-        op === "add" && "bg-[#EDF4EE] text-[#245437]",
-        op === "del" && "bg-[#FAEDEA] text-[#8F3423] line-through",
+        op === "add" && "bg-diff-add text-diff-add-text",
+        op === "del" && "bg-diff-del text-diff-del-text line-through",
         op === "same" && "text-muted-foreground",
       )}
     >
@@ -50,7 +50,7 @@ export function ChangeBlock({ c }: { c: SnapshotChange }) {
   const folded = long && !open;
   return (
     <div>
-      <div className="flex items-center gap-2 border-b border-line-soft bg-[#FBFAF7] px-3 py-2 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 border-b border-line-soft bg-surface-subtle px-3 py-2 text-xs text-muted-foreground">
         <KindTag kind={c.kind} />
         <span className="min-w-0 [overflow-wrap:anywhere]">{changeLabel(c.path)}</span>
       </div>
@@ -70,7 +70,7 @@ export function ChangeBlock({ c }: { c: SnapshotChange }) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="flex w-full items-center justify-center gap-1 border-t border-line-soft px-3 py-1.5 text-xs text-muted-foreground hover:bg-[#F6F4EF] hover:text-foreground max-md:min-h-11"
+          className="flex w-full items-center justify-center gap-1 border-t border-line-soft px-3 py-1.5 text-xs text-muted-foreground hover:bg-surface-muted hover:text-foreground max-md:min-h-11"
         >
           {open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
           {open ? "收起" : `展开全部（共 ${lineCount} 行）`}

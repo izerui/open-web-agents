@@ -115,7 +115,7 @@ function PathBar({
   return (
     <div className="flex min-h-[45px] shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2 text-[12.5px] whitespace-nowrap text-muted-foreground">
       工作目录
-      <code className="min-w-0 truncate rounded-md bg-[#F4F2EC] px-1.5 py-0.5 font-mono text-[#3C3A35]">
+      <code className="min-w-0 truncate rounded-md bg-surface-selected px-1.5 py-0.5 font-mono text-ink-secondary">
         {label}
       </code>
       {live && (
@@ -418,7 +418,7 @@ export function FilePanel({
           key={n.path}
           name={n.name}
           path={n.path}
-          className="min-h-8 rounded-lg hover:bg-[#F4F2EC]"
+          className="min-h-8 rounded-lg hover:bg-surface-selected"
         >
           <span className="size-4 shrink-0" />
           <FileTreeIcon>{fileIconOf(n.name)}</FileTreeIcon>
@@ -426,7 +426,7 @@ export function FilePanel({
           {isFreshFile(n, freshSince) && (
             <span
               title="最近一轮生成或修改的文件"
-              className="shrink-0 rounded-lg bg-[#FBE7BD] px-1.5 text-xs leading-[18px] text-[#7A4F0C]"
+              className="shrink-0 rounded-lg bg-fresh-tag px-1.5 text-xs leading-[18px] text-fresh-text"
             >
               新
             </span>
@@ -551,7 +551,7 @@ export function FilePanel({
               {name}
             </b>
             {(isHtml || isMarkdown) && (
-              <fieldset className="mr-1 inline-flex rounded-full bg-[#ECEAE3] p-[3px]">
+              <fieldset className="mr-1 inline-flex rounded-full bg-secondary p-[3px]">
                 <legend className="sr-only">预览方式</legend>
                 {(
                   [
@@ -617,7 +617,7 @@ export function FilePanel({
             )}
           >
             {preview.mime.startsWith("image/") ? (
-              <div className="flex justify-center rounded-[10px] bg-[#EDEBE5] p-4">
+              <div className="flex justify-center rounded-[10px] bg-secondary p-4">
                 <img src={fileUrl(true)} alt={preview.path} className="max-w-full rounded-md" />
               </div>
             ) : preview.mime.startsWith("video/") ? (

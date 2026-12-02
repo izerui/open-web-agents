@@ -483,7 +483,7 @@ export function BuildPage({
           <span>我的智能体（{rail.length}）</span>
           <Link
             href="/agents/new"
-            className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-[13px] text-[#4D4A43] hover:bg-accent"
+            className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-[13px] text-ink-tag hover:bg-accent"
           >
             <Plus className="size-3.5" />
             新建
@@ -572,7 +572,7 @@ export function BuildPage({
   const stageNav = (
     <nav
       aria-label="构建阶段"
-      className={`flex shrink-0 items-center gap-0.5 rounded-3xl bg-[#ECEAE3] p-1 max-md:w-max max-sm:grid max-sm:w-full max-sm:rounded-[18px] ${readOnly ? "max-sm:grid-cols-2" : "max-sm:grid-cols-5"}`}
+      className={`flex shrink-0 items-center gap-0.5 rounded-3xl bg-secondary p-1 max-md:w-max max-sm:grid max-sm:w-full max-sm:rounded-[18px] ${readOnly ? "max-sm:grid-cols-2" : "max-sm:grid-cols-5"}`}
     >
       {(readOnly ? READONLY_STAGES : STAGES).map((s) => {
         const b = readOnly && s.key === "access" ? READONLY_ACCESS_BADGE : badges[s.key];
@@ -592,7 +592,7 @@ export function BuildPage({
             <span className="font-semibold">{s.label}</span>
             <span
               className={cn(
-                "rounded-[10px] bg-[#E2DFD7] px-2 py-px text-xs text-[#4D4A43] max-sm:max-w-full max-sm:truncate max-sm:px-1.5",
+                "rounded-[10px] bg-disabled px-2 py-px text-xs text-ink-tag max-sm:max-w-full max-sm:truncate max-sm:px-1.5",
                 b.tone === "ok" && "bg-success-soft text-success-text",
                 b.tone === "warn" && "bg-warning-soft text-warning-text",
                 b.tone === "bad" && "bg-destructive-soft text-destructive",
@@ -646,7 +646,7 @@ export function BuildPage({
             <button
               type="button"
               aria-label="更多操作"
-              className="grid size-10 place-items-center rounded-full border border-border bg-card hover:bg-[#F2F0EA] max-md:size-11"
+              className="grid size-10 place-items-center rounded-full border border-border bg-card hover:bg-surface-hover-strong max-md:size-11"
             >
               <MoreHorizontal className="size-[18px]" />
             </button>
@@ -916,15 +916,15 @@ export function BuildPage({
             type="button"
             onClick={() => goSection(s.key)}
             className={cn(
-              "mb-1 flex w-full items-start gap-2.5 rounded-xl border border-transparent p-2.5 text-left hover:bg-[#F6F5F1]",
-              fresh.has(s.key) && "border-[#F1DDB0] bg-fresh",
+              "mb-1 flex w-full items-start gap-2.5 rounded-xl border border-transparent p-2.5 text-left hover:bg-surface-muted",
+              fresh.has(s.key) && "border-warning-line bg-fresh",
             )}
           >
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-sm font-semibold">
                 {s.title}
                 {fresh.has(s.key) && (
-                  <span className="inline-flex h-5 items-center rounded-full bg-[#FBE7BD] px-1.5 text-xs font-normal text-[#7A4F0C]">
+                  <span className="inline-flex h-5 items-center rounded-full bg-fresh-tag px-1.5 text-xs font-normal text-fresh-text">
                     刚更新
                   </span>
                 )}

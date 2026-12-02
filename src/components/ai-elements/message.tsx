@@ -301,7 +301,7 @@ export const MessageResponse = memo(
                   <button
                     type="button"
                     title={path ? `在工作区文件里打开 ${path}` : undefined}
-                    className="inline cursor-pointer appearance-none p-0 text-left font-medium text-primary underline decoration-[#C9C4B8] underline-offset-[3px] hover:decoration-current"
+                    className="inline cursor-pointer appearance-none p-0 text-left font-medium text-primary underline decoration-line-dashed underline-offset-[3px] hover:decoration-current"
                     onClick={() => path && onOpenWorkspaceFile(path)}
                   >
                     {children}

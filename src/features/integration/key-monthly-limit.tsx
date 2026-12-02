@@ -67,7 +67,7 @@ export function KeyMonthlyLimit({
           </span>
           {share && (
             <span
-              className="mt-1 block h-[5px] w-[120px] overflow-hidden rounded-full bg-[#ECEAE3]"
+              className="mt-1 block h-[5px] w-[120px] overflow-hidden rounded-full bg-secondary"
               title={`本月已用 ${share.pct}%`}
             >
               <span

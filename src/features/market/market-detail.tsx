@@ -143,7 +143,7 @@ function Skeleton() {
         <div className={cn(bar, "h-[220px] rounded-2xl")} />
       </div>
       <p className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-        <span className="size-4 animate-spin rounded-full border-2 border-[#D9D5CB] border-t-foreground" />
+        <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-foreground" />
         正在加载…
       </p>
     </div>
@@ -206,7 +206,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
               paragraphs.map((p) => (
                 <p
                   key={p}
-                  className="mt-2.5 text-base leading-[1.8] break-words text-[#3C3A35] first:mt-0"
+                  className="mt-2.5 text-base leading-[1.8] break-words text-ink-secondary first:mt-0"
                 >
                   {p}
                 </p>
@@ -226,7 +226,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void start(agent.id, { question: text })}
-                      className="flex min-h-[52px] w-full items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3 text-left text-[15px] hover:border-[#BDB8AC] hover:shadow-[0_4px_14px_rgb(60_50_30/6%)] disabled:opacity-60"
+                      className="flex min-h-[52px] w-full items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3 text-left text-[15px] hover:border-line-hover hover:shadow-[0_4px_14px_rgb(60_50_30/6%)] disabled:opacity-60"
                     >
                       <MessageSquare className="size-[18px] shrink-0" aria-hidden="true" />
                       <span className="min-w-0 flex-1 break-words">{text}</span>
@@ -312,7 +312,7 @@ function VersionNotes({ agent, published }: { agent: MarketAgent; published: str
               </Badge>
             )}
           </div>
-          <p className="mt-1.5 text-sm break-words whitespace-pre-line text-[#3C3A35]">
+          <p className="mt-1.5 text-sm break-words whitespace-pre-line text-ink-secondary">
             {v.note || "作者没有写这一版的说明。"}
           </p>
         </li>
@@ -354,7 +354,7 @@ function Contract({ label, schema, empty }: { label: string; schema: unknown; em
         )}
       </div>
       {text ? (
-        <pre className="max-h-96 min-h-[210px] overflow-auto rounded-xl bg-[#1F1E1C] px-4 py-3.5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-[#EAE6DC]">
+        <pre className="max-h-96 min-h-[210px] overflow-auto rounded-xl bg-surface-dark px-4 py-3.5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-on-dark">
           {text}
         </pre>
       ) : (
@@ -416,7 +416,7 @@ function PriceCard({ agent, price }: { agent: MarketAgent; price: string | null 
       {balance !== null && <Kv label="你的余额">{balance} 积分</Kv>}
       <Link
         href="/account/prices"
-        className="mt-1 inline-block text-[13px] underline decoration-[#C9C4B8] underline-offset-[3px] hover:decoration-foreground"
+        className="mt-1 inline-block text-[13px] underline decoration-line-dashed underline-offset-[3px] hover:decoration-foreground"
       >
         查看全部模型价格
       </Link>

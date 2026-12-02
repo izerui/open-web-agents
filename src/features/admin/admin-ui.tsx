@@ -279,7 +279,7 @@ export function Initial({ text, size = 28 }: { text: string; size?: number }) {
     <span
       aria-hidden
       style={{ width: size, height: size, fontSize: size > 30 ? 16 : 12 }}
-      className="grid shrink-0 place-items-center rounded-full bg-[#E6DFD1] font-semibold text-[#3B362D]"
+      className="grid shrink-0 place-items-center rounded-full bg-face font-semibold text-ink-secondary"
     >
       {text.slice(0, 1).toUpperCase()}
     </span>

@@ -13,7 +13,7 @@ import { PendingBadge, useAdminPending } from "./use-admin-pending";
 import { useBalance } from "./use-balance";
 
 const PILL =
-  "flex h-[34px] items-center gap-2 rounded-full border border-border bg-card px-3.5 text-[13px] text-foreground hover:border-[#C9C4B8]";
+  "flex h-[34px] items-center gap-2 rounded-full border border-border bg-card px-3.5 text-[13px] text-foreground hover:border-line-dashed";
 
 /** 全站顶栏:品牌、一级空间、搜索(⌘K)、积分、头像菜单 */
 export function TopNav({
@@ -51,7 +51,8 @@ export function TopNav({
             aria-current={current === s.key ? "page" : undefined}
             className={cn(
               "flex h-9 items-center rounded-full px-3.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-              current === s.key && "bg-[#E9E7E0] font-semibold text-foreground hover:bg-[#E9E7E0]",
+              current === s.key &&
+                "bg-nav-active font-semibold text-foreground hover:bg-nav-active",
             )}
           >
             {s.label}

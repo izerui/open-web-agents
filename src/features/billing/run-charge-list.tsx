@@ -230,7 +230,7 @@ export function RunChargeList({
           )}
           {showRunsLink && (
             <Link
-              className="text-xs underline decoration-[#C9C4B8] underline-offset-[3px]"
+              className="text-xs underline decoration-line-dashed underline-offset-[3px]"
               href="/developer/runs"
             >
               去运行记录看每次运行的输入和回答
