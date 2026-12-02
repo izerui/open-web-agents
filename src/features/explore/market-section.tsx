@@ -27,7 +27,7 @@ function dateText(ms: number | null): string | null {
   return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** 市场区:分类、搜索、排序、刷新与卡片网格;加载 / 失败 / 无匹配 / 暂无上架四种状态。 */
+/** 市场区:分类、搜索、排序、刷新与卡片网格;加载 / 失败 / 无匹配 / 还没有上架四种状态。 */
 export function MarketSection() {
   const [items, setItems] = useState<MarketAgent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -145,18 +145,18 @@ export function MarketSection() {
             {SKELETON_KEYS.map((key) => (
               <div
                 key={key}
-                className="flex flex-col gap-3 rounded-[18px] border border-border bg-card p-5"
+                className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-5"
               >
                 <div className="flex items-center gap-3">
                   <div className="size-12 animate-pulse rounded-full bg-muted" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-4 w-3/5 animate-pulse rounded-lg bg-muted" />
-                    <div className="h-3 w-2/5 animate-pulse rounded-lg bg-muted" />
+                    <div className="h-4 w-3/5 animate-pulse rounded-md bg-muted" />
+                    <div className="h-3 w-2/5 animate-pulse rounded-md bg-muted" />
                   </div>
                 </div>
-                <div className="h-3.5 animate-pulse rounded-lg bg-muted" />
-                <div className="h-3.5 w-4/5 animate-pulse rounded-lg bg-muted" />
-                <div className="h-[22px] w-3/4 animate-pulse rounded-lg bg-muted" />
+                <div className="h-3.5 animate-pulse rounded-md bg-muted" />
+                <div className="h-3.5 w-4/5 animate-pulse rounded-md bg-muted" />
+                <div className="h-[22px] w-3/4 animate-pulse rounded-md bg-muted" />
               </div>
             ))}
           </div>
@@ -170,7 +170,7 @@ export function MarketSection() {
         </StateCard>
       ) : items.length === 0 ? (
         <StateCard
-          title="暂无上架智能体"
+          title="还没有上架的智能体"
           text="管理员还没有把智能体上架到市场。你可以先自己做一个。"
         >
           <Button asChild className="max-md:h-11">
@@ -226,7 +226,7 @@ function StateCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[18px] border border-border bg-card px-6 py-12 text-center">
+    <div className="rounded-3xl border border-border bg-card px-6 py-12 text-center">
       <p className="mb-1.5 font-display text-[22px] font-bold">{title}</p>
       <p className="mb-[18px] text-[15px] text-muted-foreground">{text}</p>
       <div className="flex flex-wrap justify-center gap-2">{children}</div>
@@ -243,7 +243,7 @@ function MarketCard({ item, sort }: { item: MarketAgent; sort: MarketSort }) {
     // 整张卡可点进详情;卡里的按钮与链接各管各的
     // biome-ignore lint/a11y/useKeyWithClickEvents: 键盘用户经名称链接进入详情
     <li
-      className="flex cursor-pointer flex-col gap-2.5 rounded-[18px] border border-border bg-card p-5 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgb(60_50_30/8%)]"
+      className="flex cursor-pointer flex-col gap-2.5 rounded-3xl border border-border bg-card p-5 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgb(60_50_30/8%)]"
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("a,button,[role=dialog]")) return;
         router.push(href);
@@ -261,7 +261,7 @@ function MarketCard({ item, sort }: { item: MarketAgent; sort: MarketSort }) {
         </div>
       </div>
       <p className="line-clamp-2 min-h-[44px] text-sm break-words text-ink-tag">
-        {item.description || "暂无说明"}
+        {item.description || "还没有说明"}
       </p>
       <div className="flex flex-wrap gap-1.5">
         <Badge>{CATEGORY_NAME.get(item.category) ?? "通用助手"}</Badge>

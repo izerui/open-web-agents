@@ -27,7 +27,7 @@ export function LoadError({
     <output
       className={
         compact
-          ? "flex flex-wrap items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs"
+          ? "flex flex-wrap items-center gap-2 rounded-sm border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs"
           : "flex flex-col items-start gap-2 p-4 text-xs"
       }
     >

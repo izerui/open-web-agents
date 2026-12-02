@@ -232,7 +232,7 @@ const ThinkBlock = memo(function ThinkBlock({
 /** 一次调用的输入输出(没有执行详情面板时就地展开)。 */
 function CallDetail({ call, running }: { call: ToolCall; running: boolean }) {
   return (
-    <div className="mx-2 mb-1.5 space-y-1 rounded-lg bg-surface-muted p-2.5 text-[13px]">
+    <div className="mx-2 mb-1.5 space-y-1 rounded-md bg-surface-muted p-2.5 text-[13px]">
       {call.subagent && <p className="text-muted-foreground">由子代理 {call.subagent} 发起</p>}
       <p className="text-xs text-muted-foreground">输入</p>
       <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono text-[13px]">
@@ -331,7 +331,7 @@ const ToolsCard = memo(function ToolsCard({
                     else setInline((cur) => (cur === locator ? null : locator));
                   }}
                   className={cn(
-                    "flex min-h-[34px] w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface-well",
+                    "flex min-h-[34px] w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-surface-well",
                     on && "bg-accent shadow-[inset_3px_0_0_var(--foreground)]",
                   )}
                 >
@@ -540,7 +540,7 @@ function QuestionBlock({
       data-testid="question-card"
       data-question-tool={e.toolUseId}
       className={cn(
-        "rounded-[14px] border p-3.5",
+        "rounded-xl border p-3.5",
         pending
           ? "border-warning-line bg-card shadow-[0_0_0_3px_var(--warning-soft)]"
           : "border-border bg-surface-muted",
@@ -598,7 +598,7 @@ function QuestionBlock({
                       title={o.description}
                       onClick={() => toggle(qi, o.label, q.multiSelect === true)}
                       className={cn(
-                        "min-h-[34px] rounded-[10px] border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] max-md:min-h-11 max-md:w-full max-md:text-[15px]",
+                        "min-h-[34px] rounded-md border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] max-md:min-h-11 max-md:w-full max-md:text-[15px]",
                         interactive && !busy ? "hover:border-line-hover" : "cursor-default",
                         on &&
                           "border-foreground bg-card shadow-[inset_0_0_0_1px_var(--foreground)]",
@@ -615,7 +615,7 @@ function QuestionBlock({
                     disabled={busy}
                     onClick={() => toggleOther(qi, q.multiSelect === true)}
                     className={cn(
-                      "min-h-[34px] rounded-[10px] border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] hover:border-line-hover max-md:min-h-11 max-md:w-full max-md:text-[15px]",
+                      "min-h-[34px] rounded-md border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] hover:border-line-hover max-md:min-h-11 max-md:w-full max-md:text-[15px]",
                       otherOpen[qi] &&
                         "border-foreground bg-card shadow-[inset_0_0_0_1px_var(--foreground)]",
                     )}
@@ -629,7 +629,7 @@ function QuestionBlock({
                   type="text"
                   // biome-ignore lint/a11y/noAutofocus: 点了「其他」就是要马上输入
                   autoFocus
-                  className="mt-2 h-[34px] w-full rounded-[10px] border border-border bg-card px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-focus-halo max-md:h-11 max-md:text-base"
+                  className="mt-2 h-[34px] w-full rounded-md border border-border bg-card px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-focus-halo max-md:h-11 max-md:text-base"
                   placeholder={q.multiSelect ? "写下你的补充" : "写下你的答案"}
                   aria-label={`其他回答：${q.question}`}
                   maxLength={2000}
@@ -710,7 +710,7 @@ function AnsweredOptions({
               key={o.label}
               title={o.description}
               className={cn(
-                "inline-flex min-h-[34px] items-center gap-1 rounded-[10px] border px-3 py-1.5 text-[13px]",
+                "inline-flex min-h-[34px] items-center gap-1 rounded-md border px-3 py-1.5 text-[13px]",
                 on
                   ? "border-foreground bg-card shadow-[inset_0_0_0_1px_var(--foreground)]"
                   : "border-border bg-surface-subtle text-muted-foreground",
@@ -740,7 +740,7 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
   if (event.status === "success") {
     const json = JSON.stringify(event.structured, null, 2);
     return (
-      <div className="rounded-[14px] border border-success-line bg-success-surface px-3.5 py-3">
+      <div className="rounded-xl border border-success-line bg-success-surface px-3.5 py-3">
         <div className="flex items-center gap-1.5 text-sm font-semibold text-success-text">
           <Check className="size-4" strokeWidth={2} />
           结构化结果
@@ -787,7 +787,7 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
           };
   const exit = event.status === "cancelled" ? null : failureExit(event.summary ?? "");
   return (
-    <div className={cn("rounded-[14px] border px-3.5 py-3", look.box)}>
+    <div className={cn("rounded-xl border px-3.5 py-3", look.box)}>
       <div className={cn("flex items-center gap-1.5 text-sm font-semibold", look.title)}>
         <look.Icon className="size-4" />
         {look.text}
@@ -796,7 +796,7 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
         <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-tag">{event.summary}</p>
       )}
       {event.structured != null && (
-        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-surface-muted p-2.5 font-mono text-[13px]">
+        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-surface-muted p-2.5 font-mono text-[13px]">
           {JSON.stringify(event.structured, null, 2)}
         </pre>
       )}
@@ -1076,7 +1076,7 @@ const TurnView = memo(function TurnView({
                 <pre
                   key={blockId}
                   className={cn(
-                    "max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-muted p-2.5 font-mono text-[13px]",
+                    "max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted p-2.5 font-mono text-[13px]",
                     block.isError ? "text-destructive" : "text-muted-foreground",
                   )}
                 >
@@ -1226,7 +1226,7 @@ function RerunDialog({
               rows={4}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className="w-full resize-y rounded-[10px] border border-border bg-card px-3 py-2.5 text-sm leading-[1.6] outline-none focus:border-ring focus:ring-[3px] focus:ring-focus-halo"
+              className="w-full resize-y rounded-md border border-border bg-card px-3 py-2.5 text-sm leading-[1.6] outline-none focus:border-ring focus:ring-[3px] focus:ring-focus-halo"
             />
           </label>
           {files.length > 0 && (
@@ -1234,7 +1234,7 @@ function RerunDialog({
               这一轮的附件照样带上：{files.join("、")}
             </p>
           )}
-          <p className="flex items-center gap-2 rounded-[10px] bg-surface-selected px-3 py-2 text-sm text-ink-secondary">
+          <p className="flex items-center gap-2 rounded-md bg-surface-selected px-3 py-2 text-sm text-ink-secondary">
             <Coins className="size-4 shrink-0" />
             重跑会重新调用模型并计费{estimate ? `，${estimate}` : ""}
           </p>
@@ -1496,7 +1496,7 @@ export function ChatThread({
       {turns.length > 1 && (
         <nav
           aria-label="轮次导航"
-          className="absolute top-1/2 right-3 z-10 hidden max-h-[60%] -translate-y-1/2 flex-col gap-1 overflow-y-auto rounded-[14px] border border-border bg-card p-[5px] sm:flex"
+          className="absolute top-1/2 right-3 z-10 hidden max-h-[60%] -translate-y-1/2 flex-col gap-1 overflow-y-auto rounded-xl border border-border bg-card p-[5px] sm:flex"
         >
           {railIndexes.map((index) => {
             const turn = turns[index];
@@ -1506,7 +1506,7 @@ export function ChatThread({
                 key={turnKeyOf(turn, index)}
                 type="button"
                 className={cn(
-                  "h-[26px] w-7 shrink-0 rounded-lg text-xs text-muted-foreground tabular-nums hover:bg-surface-well hover:text-foreground",
+                  "h-[26px] w-7 shrink-0 rounded-md text-xs text-muted-foreground tabular-nums hover:bg-surface-well hover:text-foreground",
                   index === currentTurn &&
                     "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
                 )}

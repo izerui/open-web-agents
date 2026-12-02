@@ -35,7 +35,7 @@ export default function RouteError({
       </div>
 
       {/* digest 是 Next 给这次错误的服务端编号,比让用户复述现象靠谱得多 */}
-      <code className="rounded-md border border-border bg-muted/50 px-2.5 py-1.5 font-mono text-xs text-muted-foreground">
+      <code className="rounded-sm border border-border bg-muted/50 px-2.5 py-1.5 font-mono text-xs text-muted-foreground">
         {error.digest ?? error.message.slice(0, 120) ?? "unknown"}
       </code>
 

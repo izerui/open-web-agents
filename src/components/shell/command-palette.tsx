@@ -94,6 +94,9 @@ export function CommandPalette({
       onOpenChange={onOpenChangeAction}
       title="搜索"
       description="搜索页面、智能体与会话"
+      // DESIGN.md「浮层」:⌘K 面板 640px 宽、距顶 120px、输入 56px 高 16px 字、条目 40px 高
+      className="top-[120px] translate-y-0 sm:max-w-[640px]"
+      commandClassName="**:data-[slot=command-input-wrapper]:h-14 **:data-[slot=command-input-wrapper]:px-5 [&_[cmdk-input]]:h-14 [&_[cmdk-input]]:text-base [&_[cmdk-item]]:h-10 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]]:px-3 [&_[cmdk-group]]:px-1.5"
     >
       <CommandInput placeholder="搜索页面、智能体、会话…" value={query} onValueChange={setQuery} />
       <CommandList>

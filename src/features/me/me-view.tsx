@@ -88,7 +88,7 @@ export function MeView() {
         {balance.status !== "none" && (
           <section
             aria-label="积分"
-            className="my-3.5 rounded-[20px] border border-border bg-card px-[18px] py-4"
+            className="my-3.5 rounded-3xl border border-border bg-card px-[18px] py-4"
           >
             <p className="text-[13px] text-muted-foreground">可用积分</p>
             <p className="mt-0.5 mb-2.5 font-display text-[38px] leading-tight font-bold tabular-nums">
@@ -117,7 +117,7 @@ export function MeView() {
         <RowList rows={rows} />
 
         {me?.authenticated && (
-          <div className="mb-3 rounded-[18px] border border-border bg-card px-3">
+          <div className="mb-3 rounded-3xl border border-border bg-card px-3">
             <button
               type="button"
               className={cn(ROW, "text-destructive")}
@@ -135,7 +135,7 @@ export function MeView() {
       <Sheet open={confirm === "sheet"} onOpenChange={(open) => !open && setConfirm(null)}>
         <SheetContent
           side="bottom"
-          className="gap-0 rounded-t-[26px] border-0 pb-[max(28px,env(safe-area-inset-bottom))]"
+          className="gap-0 rounded-t-4xl border-0 pb-[max(28px,env(safe-area-inset-bottom))]"
         >
           <div
             className="mx-auto mt-2 mb-0.5 h-[5px] w-10 rounded-full bg-line-strong"
@@ -231,7 +231,7 @@ function useRowHints(withOrders: boolean, ready: boolean): Record<string, string
 
 function RowList({ rows, hints = {} }: { rows: Row[]; hints?: Record<string, string> }) {
   return (
-    <nav className="mb-3 rounded-[18px] border border-border bg-card px-3">
+    <nav className="mb-3 rounded-3xl border border-border bg-card px-3">
       {rows.map((r) => (
         <Link key={r.href} href={r.href} className={ROW}>
           <r.icon className="size-5 shrink-0" aria-hidden="true" />

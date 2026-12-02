@@ -281,7 +281,7 @@ export function KnowledgePanel({
             </b>{" "}
             篇
             <span
-              className="inline-block h-1.5 w-20 overflow-hidden rounded-[3px] bg-secondary"
+              className="inline-block h-1.5 w-20 overflow-hidden rounded-xxs bg-secondary"
               aria-hidden
             >
               <i
@@ -307,7 +307,7 @@ export function KnowledgePanel({
         </div>
       )}
       {outCount > 0 && (
-        <div className="flex items-start gap-2 rounded-[14px] bg-warning-soft px-3.5 py-2.5 text-[13px] text-warning-text">
+        <div className="flex items-start gap-2 rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13px] text-warning-text">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
           <span>
             超出篇数上限 {maxDocs} 篇：最早的 {outCount} 篇<b>不参与检索</b>
@@ -380,7 +380,7 @@ export function KnowledgePanel({
                 {loadingDetail && <p className="m-0 text-muted-foreground">加载正文中…</p>}
                 {detail?.id === d.id && !editMode && (
                   <div className="space-y-2">
-                    <pre className="m-0 max-h-60 overflow-auto rounded-[10px] bg-surface-muted px-3 py-2 font-sans text-[13px] leading-relaxed whitespace-pre-wrap">
+                    <pre className="m-0 max-h-60 overflow-auto rounded-md bg-surface-muted px-3 py-2 font-sans text-[13px] leading-relaxed whitespace-pre-wrap">
                       {detail.content}
                     </pre>
                     {canWrite && (

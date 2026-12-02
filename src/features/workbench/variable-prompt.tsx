@@ -119,7 +119,7 @@ export function VariablePrompt({
   return (
     <>
       {missing.length > 0 ? (
-        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-[10px] bg-warning-soft px-3 py-2 text-sm text-warning-text max-md:mx-3">
+        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-text max-md:mx-3">
           <KeyRound className="size-[15px] shrink-0" />
           <span className="min-w-0 flex-1">
             需要填写 {missing.length} 个必填变量才能运行此智能体：{missingNames.join("、")}
@@ -133,7 +133,7 @@ export function VariablePrompt({
           </button>
         </div>
       ) : (
-        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-[10px] bg-surface-selected px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
+        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-md bg-surface-selected px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
           <KeyRound className="size-[15px] shrink-0" />
           <span className="min-w-0 flex-1 truncate">
             {filledSummary(state) || "这个智能体定义了变量，都是选填的"}

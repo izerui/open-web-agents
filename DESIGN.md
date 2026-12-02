@@ -243,8 +243,10 @@ typography:
     lineHeight: 1.3
 
 rounded:
+  xxs: 3px
   xs: 5px
   sm: 8px
+  well: 9px
   md: 10px
   lg: 12px
   xl: 14px
@@ -537,7 +539,7 @@ components:
   icon-well:
     backgroundColor: "{colors.surface-well}"
     textColor: "{colors.ink-tag}"
-    rounded: 9px
+    rounded: "{rounded.well}"
     size: 30px
   option-chip:
     backgroundColor: "{colors.surface-subtle}"
@@ -629,7 +631,7 @@ components:
     size: 18px
   progress-track:
     backgroundColor: "{colors.control-groove}"
-    rounded: 3px
+    rounded: "{rounded.xxs}"
     height: 6px
   progress-fill:
     backgroundColor: "{colors.success}"
@@ -697,7 +699,7 @@ components:
   drawer:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    width: 420px
+    width: 440px
   command-palette:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -922,7 +924,11 @@ components:
 
 ### 间距
 
-以 4 为基础：常用 4 · 6 · 8 · 10 · 12 · 14 · 16 · 18 · 20 · 22 · 24 · 28 · 34 · 44 · 48 · 56 · 80。组件内部 8–14，卡片内边距 14–20，分区之间 16–24，大分区 48。
+以 2 为最小步进：常用 4 · 6 · 8 · 10 · 12 · 14 · 16 · 18 · 20 · 22 · 24 · 28 · 34 · 44 · 48 · 56 · 80。组件内部 8–14，卡片内边距 14–20，分区之间 16–24，大分区 48。
+
+- **元素之间的间隔（gap、外边距）一律用偶数。**
+- **组件的外框尺寸落在规范值上**（按钮 40 / 32、输入框 38、标签 22、导航项 36、列表项约 40）。为了凑整，内边距可以用奇数：表格单元格上下 11px + 1px 底线 = 12px，列表项上下 9px + 一行字 ≈ 40px。先定外框，再倒推内边距，不要反过来。
+- 图标与文字的光学对齐可以用 1–3px 的微调（如单选圆点下移 3px）。
 
 ### 留白与限宽
 
@@ -951,18 +957,22 @@ components:
 
 | token | 值 | 用在哪 |
 | --- | --- | --- |
-| `xs` | 5px | 快捷键提示 |
-| `sm` | 8px | 文件树行、小图标底 |
+| `xxs` | 3px | 进度条、图表柱、拖拽柄、提示箭头等细小装饰 |
+| `xs` | 5px | 快捷键提示、行内代码、接口方法标记、缩略图 |
+| `sm` | 8px | 文件树行、工具栏、小图标底 |
+| `well` | 9px | 档案节图标底 |
 | `md` | 10px | 输入框、下拉、提问选项、菜单项 |
 | `lg` | 12px | 列表块、代码块、侧栏项、工具摘要 |
 | `xl` | 14px | 菜单、提问卡、横幅、构建页列表项、用户气泡 |
 | `2xl` | 16px | 卡片、统计卡、对话输入区 |
 | `3xl` | 18px | 大面板、市场卡片、弹窗、⌘K |
-| `4xl` | 22px | 首页大输入框 |
+| `4xl` | 22px | 首页大输入框、登录大卡片、拖放上传框、移动端输入框与底部面板 |
 | `full` | 9999px | 按钮、标签、导航项、分段控件、头像、toast |
 
 - 用户气泡右下角收小：`14px 14px 4px 14px`（移动端 `18px 18px 6px 18px`），表示从右边发出。
-- 档案节图标底用 9px，略小于输入框。
+- **胶囊一律用 `full`**，不写「高度的一半」这种值（比如 40px 高的按钮不写 20px）——改高度时不会忘了改圆角。
+- 例外只有两个：用户气泡的小尾巴（见上）、原型里展示用的手机外框。
+- 代码里的圆角类名与本表**名字和尺寸完全一致**（`rounded-sm` 就是 8px），不要写 `rounded-[Npx]`。
 - **图标**：线性图标，24 栅格，描边 1.7，圆头圆角，默认 18px，颜色跟随文字。不用填充图标，不用 emoji 当图标。
 
 ## Motion & Micro-interaction
@@ -1029,7 +1039,7 @@ components:
 
 ### 输入 → `@docs/design/prototype/design-preview.html#text-input`
 
-- 输入框 38px 高、10px 圆角、`line` 边；聚焦时边变 `ring`，外加 3px `focus-halo` 光晕。多行文本同样式、行高 1.6、可纵向拉伸。
+- 输入框 38px 高、10px 圆角、`line` 边；聚焦时边变 `ring`，外加 3px `focus-halo` 光晕。下拉选择框同输入框（38px 高，小号 32px）。多行文本同样式、行高 1.6、可纵向拉伸。
 - 表单项：标签在上（13px `muted`），间距 6px，项间距 14px；必填用红色星号。
 - 单选：16px 圆点，未选 1.5px `control-border` 边，选中为 5px `ink` 粗边。
 - 首页大输入框 `ask-box`：780px 宽、22px 圆角、17px 字；对话输入区 `composer`：16px 圆角，右下近黑圆形发送钮。
@@ -1063,7 +1073,7 @@ components:
 
 ### 浮层 → `@docs/design/prototype/design-preview.html#modal`
 
-弹窗 520px / 18px 圆角 / 内边距 `26px 28px`，底部按钮右对齐、间距 10px；菜单 14px 圆角、项高 38px；抽屉从右侧滑入、420px；⌘K 面板 640px、距顶 120px、输入 56px 高。
+弹窗默认 520px，按内容在 440–720px 之间取（表单窄、表格和对比宽），18px 圆角，内边距 `26px 28px`，底部按钮右对齐、间距 10px；菜单 14px 圆角、项高 38px；抽屉从右侧滑入，默认 440px，详情多的加宽到 460–560px；⌘K 面板 640px、距顶 120px、输入 56px 高 16px 字、条目 40px 高。
 
 ### 对话与构建专用 → `@docs/design/prototype/design-preview.html#user-bubble`
 
@@ -1139,8 +1149,8 @@ components:
 - **悬停和按下状态**只覆盖了按钮、导航、列表、表格、菜单；其他组件的悬停按「边框加深到 `line-hover`」或「底色到 `surface-hover`」处理。
 - **边框色不在组件参数里**：官方格式的组件参数还不支持边框色，所以 `line-hover`、`line-dashed`、`control-border`、`ring`、`focus-halo`、`line-dark` 和各状态的 `-line` 色只在正文和颜色表里说明，官方检查工具会把它们标成「没有被组件引用」（10 条），这是预期内的提示。
 - **动效参数**：`motion` 是规范里有的段落，但官方检查工具 0.4.0 还不认识，会提示一条「不是可识别的字段」；工具更新后这条提示会消失。
-- **代码的颜色和字号已对照本规范**：类名里不再写死色值（`pnpm design:check` 会拦截），代码里出现的颜色和 `text-[Npx]` 字号都在规范内。**间距和圆角**仍按数值写（如 `rounded-[14px]`、`px-3.5`），取值没有逐一核对，也还没有换成名字。
-- **登录后的页面没有在真实产品里逐页目测**：颜色改动是同值换名和近似色合并，已核对样式全部生成；需要登录的页面效果待人工过一遍。
+- **代码已对照本规范的部分**：颜色、字号、圆角、文案（`pnpm design:check` 会拦截写死的色值、规范外的字号和圆角、「暂无」「确定」按钮「机器人」）；弹窗、下拉选择、⌘K 面板、标签等基础组件尺寸已核对。**间距**只按规则（间隔用偶数、外框落在规范尺寸上）收敛了零星几处，没有工具自动检查。
+- **真实产品里目测过的页面**：登录、探索、对话、工作室、API Key、用量分析、⌘K 面板、新建智能体弹窗（普通账号）。**平台管理**几页需要管理员账号，没有在真实产品里看过。
 - **Windows 上的显示效果**没有实际核实过（字体已随仓库分发，理论上一致）。
 - **图表**只定义了柱色（主系列 `muted`、次要 `faint`），没有完整的图表规范。
 - **原型里的「原型目录」「新增功能标注」浮标**和移动端展示板是原型工具，不属于产品界面。

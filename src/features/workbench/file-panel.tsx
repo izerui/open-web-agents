@@ -115,7 +115,7 @@ function PathBar({
   return (
     <div className="flex min-h-[45px] shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2 text-[12.5px] whitespace-nowrap text-muted-foreground">
       工作目录
-      <code className="min-w-0 truncate rounded-md bg-surface-selected px-1.5 py-0.5 font-mono text-ink-secondary">
+      <code className="min-w-0 truncate rounded-sm bg-surface-selected px-1.5 py-0.5 font-mono text-ink-secondary">
         {label}
       </code>
       {live && (
@@ -418,7 +418,7 @@ export function FilePanel({
           key={n.path}
           name={n.name}
           path={n.path}
-          className="min-h-8 rounded-lg hover:bg-surface-selected"
+          className="min-h-8 rounded-md hover:bg-surface-selected"
         >
           <span className="size-4 shrink-0" />
           <FileTreeIcon>{fileIconOf(n.name)}</FileTreeIcon>
@@ -426,7 +426,7 @@ export function FilePanel({
           {isFreshFile(n, freshSince) && (
             <span
               title="最近一轮生成或修改的文件"
-              className="shrink-0 rounded-lg bg-fresh-tag px-1.5 text-xs leading-[18px] text-fresh-text"
+              className="shrink-0 rounded-md bg-fresh-tag px-1.5 text-xs leading-[18px] text-fresh-text"
             >
               新
             </span>
@@ -617,15 +617,15 @@ export function FilePanel({
             )}
           >
             {preview.mime.startsWith("image/") ? (
-              <div className="flex justify-center rounded-[10px] bg-secondary p-4">
-                <img src={fileUrl(true)} alt={preview.path} className="max-w-full rounded-md" />
+              <div className="flex justify-center rounded-md bg-secondary p-4">
+                <img src={fileUrl(true)} alt={preview.path} className="max-w-full rounded-sm" />
               </div>
             ) : preview.mime.startsWith("video/") ? (
               <video
                 controls
                 preload="metadata"
                 src={fileUrl(true)}
-                className="mx-auto max-w-full rounded-md"
+                className="mx-auto max-w-full rounded-sm"
               >
                 <track kind="captions" />
               </video>
@@ -637,7 +637,7 @@ export function FilePanel({
               <iframe
                 title={`预览 ${preview.path}`}
                 src={fileUrl(true)}
-                className="h-[70vh] w-full rounded-[10px] border border-border"
+                className="h-[70vh] w-full rounded-md border border-border"
               />
             ) : isHtml && showRendered && preview.text !== null ? (
               /**
@@ -699,7 +699,7 @@ export function FilePanel({
               />
             )}
             {preview.truncated && (
-              <p className="m-3 flex flex-wrap items-center gap-1.5 rounded-lg bg-warning-soft px-2.5 py-2 text-[13px] text-warning-text">
+              <p className="m-3 flex flex-wrap items-center gap-1.5 rounded-md bg-warning-soft px-2.5 py-2 text-[13px] text-warning-text">
                 <AlertTriangle className="size-3.5 shrink-0" />
                 内容过长，只显示了开头一部分。
                 <a className="underline underline-offset-[3px]" href={fileUrl(false)}>

@@ -38,7 +38,7 @@ export function ExternalLinkDialog({ isOpen, onClose, onConfirm, url }: LinkSafe
             ，这个网站不属于本平台，请确认链接可信。
           </DialogDescription>
         </DialogHeader>
-        <p className="break-all rounded-md bg-muted px-3 py-2 font-mono text-[13px] text-muted-foreground">
+        <p className="break-all rounded-sm bg-muted px-3 py-2 font-mono text-[13px] text-muted-foreground">
           {url}
         </p>
         <DialogFooter>

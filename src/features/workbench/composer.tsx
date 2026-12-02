@@ -59,7 +59,7 @@ function SlashMenu({
           aria-current={index === activeIndex ? "true" : undefined}
           disabled={command.disabled}
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm disabled:opacity-40",
+            "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm disabled:opacity-40",
             index === activeIndex ? "bg-accent" : "hover:bg-surface-selected",
           )}
           onMouseDown={(event) => event.preventDefault()}
@@ -161,7 +161,7 @@ function AttachButton({ disabled }: { disabled: boolean }) {
             setOpen(false);
             openFileDialog();
           }}
-          className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-surface-selected max-md:min-h-11"
+          className="flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-surface-selected max-md:min-h-11"
         >
           <Image className="size-[15px] text-muted-foreground" />
           选择图片或文件
@@ -236,7 +236,7 @@ export function Composer({
             {queued.map((q) => (
               <li
                 key={q.id}
-                className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-surface-well"
+                className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-surface-well"
               >
                 <span className="min-w-0 flex-1 truncate">{q.text}</span>
                 {q.files.length > 0 && (

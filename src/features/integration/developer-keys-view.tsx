@@ -376,7 +376,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
         {issued && (
           <div
             id="issued-key"
-            className="mx-[22px] mb-[18px] rounded-[14px] border border-success-line bg-success-surface px-4 py-3.5 max-md:mx-4"
+            className="mx-[22px] mb-[18px] rounded-xl border border-success-line bg-success-surface px-4 py-3.5 max-md:mx-4"
           >
             <p className="flex items-center gap-2 font-semibold text-success-text">
               <Check className="size-[18px]" />

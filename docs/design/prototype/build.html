@@ -95,7 +95,7 @@
 .b-vrow{display:grid;grid-template-columns:170px minmax(0,1fr) 64px 64px 32px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line2)}
 .b-vrow:last-child{border-bottom:0}
 .b-vrow.hd{font-size:12px;color:var(--sub);padding-top:6px;padding-bottom:6px}
-.b-ck{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
+.b-ck{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
 .b-ck input{width:16px;height:16px;accent-color:#1C1C1C}
 .b-swatch{width:32px;height:32px;border-radius:50%}
 .fld>.seg{align-self:flex-start}
@@ -123,7 +123,7 @@
 /* 接入 */
 .b-ep{display:grid;grid-template-columns:64px 300px 1fr;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line2);font-size:13px}
 .b-ep:last-child{border-bottom:0}
-.b-ep .m{font-family:var(--mono);font-size:12px;font-weight:600;border-radius:6px;text-align:center;padding:2px 0}
+.b-ep .m{font-family:var(--mono);font-size:12px;font-weight:600;border-radius:5px;text-align:center;padding:2px 0}
 .b-ep .m.post{background:#EFEDE7;color:#4D4A43}
 .b-ep .m.get{background:var(--okbg);color:var(--ok)}
 .b-ep .p{font-family:var(--mono);font-size:14px;word-break:break-all}
@@ -1079,7 +1079,7 @@ function runDrawer(i) {
     <div class="dsec"><h4>输入</h4><div>${esc(r.input)}</div></div>
     ${r.err ? `<div class="dsec"><h4>错误 <span class="tag bad b-mono">${r.kind}</span></h4><div style="color:var(--bad)">${esc(r.err)}</div></div>` : ""}
     <div class="dsec"><h4>结构化结果</h4>${r.out ? `<pre class="code">${esc(r.out)}</pre>` : '<div class="muted">（无）</div>'}</div>
-    <div class="dsec"><h4>最终回答</h4><div>${r.ans ? esc(r.ans) : '<span class="muted">（暂无）</span>'}</div></div>
+    <div class="dsec"><h4>最终回答</h4><div>${r.ans ? esc(r.ans) : '<span class="muted">（还没有回答）</span>'}</div></div>
     <a class="btn ghost" href="chat.html">${ic("chat", 16)}在对话里查看完整过程</a></div>`, 440);
 }
 

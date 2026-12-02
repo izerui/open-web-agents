@@ -54,7 +54,7 @@ export function Banner({
   return (
     <div
       className={cn(
-        "mb-4 flex items-center gap-3 rounded-[14px] px-4 py-3 text-sm max-md:flex-wrap",
+        "mb-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm max-md:flex-wrap",
         tone === "ok" && "bg-success-soft text-success-text",
         tone === "warn" && "bg-warning-soft text-warning-text",
         tone === "bad" && "bg-destructive-soft text-destructive",
@@ -131,7 +131,7 @@ export function Seg<T extends string>({
     <fieldset
       aria-label={ariaLabel}
       className={cn(
-        "m-0 inline-flex max-w-full min-w-0 flex-wrap rounded-[20px] border-0 bg-secondary p-[3px]",
+        "m-0 inline-flex max-w-full min-w-0 flex-wrap rounded-full border-0 bg-secondary p-[3px]",
         className,
       )}
     >
@@ -152,7 +152,7 @@ export function Seg<T extends string>({
             title={opt?.title}
             onClick={() => onChange(v)}
             className={cn(
-              "h-[30px] rounded-[15px] px-3.5 text-[13px] whitespace-nowrap text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55 max-md:h-10",
+              "h-[30px] rounded-full px-3.5 text-[13px] whitespace-nowrap text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55 max-md:h-10",
               on && "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgba(0,0,0,.06)]",
             )}
           >
@@ -254,7 +254,7 @@ export function RadioRow({
       role="radio"
       aria-checked={on}
       onClick={onSelect}
-      className="flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2 text-left hover:bg-surface-muted"
+      className="flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-surface-muted"
     >
       <span
         className={cn(

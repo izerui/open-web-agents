@@ -592,11 +592,11 @@ export function PackageView({
           ) : packages === null ? (
             <p className="text-sm text-muted-foreground">载入中…</p>
           ) : packages.length === 0 ? (
-            <p className="py-6 text-sm text-muted-foreground">暂无上架套餐</p>
+            <p className="py-6 text-sm text-muted-foreground">还没有上架的套餐</p>
           ) : (
             <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {packages.map((pack) => (
-                <li key={pack.id} className="flex min-w-0 flex-col rounded-md border p-4">
+                <li key={pack.id} className="flex min-w-0 flex-col rounded-sm border p-4">
                   <div className="mb-3 flex items-center gap-2">
                     <Package className="size-4 text-muted-foreground" />
                     <h3 className="min-w-0 break-words text-sm font-semibold">{pack.name}</h3>
@@ -657,7 +657,7 @@ export function PackageView({
             ) : orders === null ? (
               <p className="text-sm text-muted-foreground">载入中…</p>
             ) : orders.items.length === 0 ? (
-              <p className="py-5 text-sm text-muted-foreground">暂无订单</p>
+              <p className="py-5 text-sm text-muted-foreground">还没有订单</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -828,7 +828,7 @@ function UserPackages({
         </div>
       ) : packages.length === 0 ? (
         <div className="mb-4 rounded-2xl border border-border bg-card">
-          <EmptyState title="暂无上架的积分包">管理员上架积分包后会显示在这里。</EmptyState>
+          <EmptyState title="还没有上架的积分包">管理员上架积分包后会显示在这里。</EmptyState>
         </div>
       ) : (
         <ul className="mb-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">

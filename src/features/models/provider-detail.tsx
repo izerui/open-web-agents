@@ -132,7 +132,7 @@ export function ProviderDetail({ id, initialTab }: { id: string; initialTab?: st
         <span className="flex items-center gap-3">
           <span
             aria-hidden
-            className="grid size-[46px] shrink-0 place-items-center rounded-[14px] bg-band text-ink-tag"
+            className="grid size-[46px] shrink-0 place-items-center rounded-xl bg-band text-ink-tag"
           >
             <Cpu className="size-[22px]" />
           </span>
@@ -339,7 +339,7 @@ function KeyCard({ provider, onReplaced }: { provider: ProviderView; onReplaced:
       <div className="flex items-center gap-3">
         <span
           aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-band text-ink-tag"
+          className="grid size-9 shrink-0 place-items-center rounded-md bg-band text-ink-tag"
         >
           <KeyRound className="size-4" />
         </span>

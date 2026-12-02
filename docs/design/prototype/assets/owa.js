@@ -283,7 +283,7 @@ function openModal(html, w = 520) {
 }
 function closeModal() { $("#modal").classList.remove("on"); }
 /** 确认弹窗：danger=true 时主按钮为危险样式 */
-function confirmBox({ title, body, ok = "确定", danger = false, onOk }) {
+function confirmBox({ title, body, ok = "继续", danger = false, onOk }) {
   openModal(`<h3>${title}</h3><div style="margin-top:8px">${body}</div><div class="mfoot"><button class="btn ghost" data-a="owa-close">取消</button><button class="btn ${danger ? "danger" : ""}" id="cf-ok">${ok}</button></div>`, 460);
   $("#cf-ok").onclick = () => { closeModal(); onOk && onOk(); };
 }

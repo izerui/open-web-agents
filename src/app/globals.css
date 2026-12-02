@@ -101,13 +101,17 @@
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   /* 大标题与智能体名用衬线;思源宋体随仓库分发(src/app/fonts/noto-serif-sc.css),各平台一致 */
   --font-display: "Noto Serif SC", "Songti SC", "STSong", serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  /* 卡片 16px、大卡片与弹层 18px(原型 owa.css) */
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.125rem;
+  /* 圆角档位与 DESIGN.md 的 rounded 一一对应(名字和尺寸都一致);胶囊一律用 rounded-full,不写半高值 */
+  --radius-xxs: 3px;
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-well: 9px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 18px;
+  --radius-4xl: 22px;
 
   /* 正文 14px、辅助 12px */
   --text-sm: 0.875rem;
@@ -124,7 +128,6 @@
 /* ── 主题:暖纸浅色(coze-v3「对话搭建」,值取自 docs/design/prototype/assets/owa.css) ── */
 :root {
   color-scheme: light;
-  --radius: 0.625rem;
   --background: #f7f6f2;
   --foreground: #1b1b1a;
   --card: #ffffff;

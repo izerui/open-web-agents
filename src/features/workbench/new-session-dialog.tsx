@@ -58,7 +58,7 @@ export function NewSessionDialog({
           </DialogDescription>
         </DialogHeader>
         {runningTitle && (
-          <p className="flex items-center gap-2 rounded-[10px] bg-warning-soft px-3 py-2 text-sm text-warning-text">
+          <p className="flex items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-text">
             <Info className="size-[15px] shrink-0" />「{runningTitle}」还在运行，新会话不会打断它。
           </p>
         )}

@@ -115,7 +115,7 @@ export function WebhookDeliveries({
           </Button>
         </div>
       </div>
-      <div className="divide-y divide-border rounded border text-xs">
+      <div className="divide-y divide-border rounded-xs border text-xs">
         {items === null && <p className="p-3 text-muted-foreground">载入中…</p>}
         {items?.length === 0 && <p className="p-3 text-muted-foreground">还没有投递记录</p>}
         {items?.map((d) => (

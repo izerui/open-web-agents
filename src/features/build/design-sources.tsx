@@ -134,7 +134,7 @@ export function DesignSources({
                       {kind === "skill" ? "Skills" : "MCP"}
                     </div>
                     {list.length === 0 && (
-                      <p className="m-0 text-[13px] text-muted-foreground">暂无可用资源</p>
+                      <p className="m-0 text-[13px] text-muted-foreground">还没有可用的资源</p>
                     )}
                     {list.map((r) => {
                       const saved = refs.includes(r.ref);

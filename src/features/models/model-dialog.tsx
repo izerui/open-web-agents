@@ -256,7 +256,7 @@ export function ModelDialog({ providerId, kind, model, onClose, onSaved }: Props
         </div>
 
         {hint?.tone === "warn" && (
-          <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+          <p className="flex items-start gap-2 rounded-sm border border-warning/40 bg-warning/10 p-3 text-sm">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
             {hint.text}
           </p>
@@ -312,7 +312,7 @@ export function ModelDialog({ providerId, kind, model, onClose, onSaved }: Props
         )}
 
         {disabling && (
-          <p className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
+          <p className="flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/10 p-3 text-sm">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
             {impact
               ? `停用后影响 ${impact.agents} 个智能体${impact.aliases.length ? `；别名 ${impact.aliases.join("、")} 指向此模型，使用这些别名的智能体也会无法运行` : ""}。进行中的运行不受影响。`

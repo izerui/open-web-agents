@@ -433,7 +433,7 @@ export function EvalStage({
           ))}
         </NativeSelect>
         <div
-          className="h-1.5 w-24 overflow-hidden rounded-[3px] bg-secondary"
+          className="h-1.5 w-24 overflow-hidden rounded-xxs bg-secondary"
           aria-hidden
           title={`评测进度 ${done}/${detail?.run.total ?? n}`}
         >
@@ -501,7 +501,7 @@ export function EvalStage({
           <div
             key={c.id}
             className={cn(
-              "mb-2 overflow-hidden rounded-[14px] border border-border transition-colors",
+              "mb-2 overflow-hidden rounded-xl border border-border transition-colors",
               st === "passed" && "border-success-line",
               bad && "border-error-line",
             )}
@@ -581,7 +581,7 @@ export function EvalStage({
                     <div className="mt-1.5 text-xs text-muted-foreground">
                       判分时的输出快照（运行状态 {r.output.status}）
                     </div>
-                    <pre className="my-2 max-h-56 overflow-auto rounded-[10px] bg-surface-muted px-3 py-2.5 font-mono text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    <pre className="my-2 max-h-56 overflow-auto rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere]">
                       {r.output.structured !== undefined
                         ? JSON.stringify(r.output.structured, null, 2)
                         : (r.output.structuredPreview ??

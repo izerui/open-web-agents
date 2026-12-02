@@ -776,7 +776,7 @@ export function RunsPanel({
                 </div>
                 <DetailSection title="输入">
                   {looksLikeJson(detail.prompt) ? (
-                    <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
+                    <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
                       {prettyInput(detail.prompt)}
                     </pre>
                   ) : (
@@ -797,7 +797,7 @@ export function RunsPanel({
                 )}
                 {detail.structured !== undefined && (
                   <DetailSection title="结构化结果">
-                    <pre className="mt-1.5 max-h-72 overflow-auto rounded-[10px] bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
+                    <pre className="mt-1.5 max-h-72 overflow-auto rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
                       {JSON.stringify(detail.structured, null, 2)}
                     </pre>
                   </DetailSection>
@@ -889,7 +889,7 @@ export function RunsPanel({
 
 function DetailSection({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <section className="mb-3 rounded-[14px] border border-border px-4 py-3.5">
+    <section className="mb-3 rounded-xl border border-border px-4 py-3.5">
       {title && <h3 className="text-sm font-semibold">{title}</h3>}
       {children}
     </section>

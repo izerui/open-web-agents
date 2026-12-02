@@ -14,7 +14,7 @@ import { type ReactNode, useState } from "react";
 export interface ConfirmRequest {
   title: string;
   description?: ReactNode;
-  confirmLabel?: string;
+  confirmLabel: string;
   destructive?: boolean;
   onConfirm: () => void | Promise<void>;
 }
@@ -54,7 +54,7 @@ export function useConfirm() {
               }
             }}
           >
-            {req?.confirmLabel ?? "确定"}
+            {req?.confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

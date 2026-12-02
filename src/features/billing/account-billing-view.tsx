@@ -187,7 +187,7 @@ export function AccountBillingView() {
                   {loading ? "载入中…" : "暂时无法载入账户"}
                 </p>
               ) : statement.items.length === 0 ? (
-                <p className="px-[22px] pb-5 text-sm text-muted-foreground">暂无流水</p>
+                <p className="px-[22px] pb-5 text-sm text-muted-foreground">还没有积分流水</p>
               ) : (
                 <>
                   <LedgerTable items={statement.items} refs={statement.refs} />
@@ -322,7 +322,7 @@ function Overview({
             }
           />
           {statement.items.length === 0 ? (
-            <p className="px-[22px] pb-5 text-sm text-muted-foreground">暂无流水</p>
+            <p className="px-[22px] pb-5 text-sm text-muted-foreground">还没有积分流水</p>
           ) : (
             <LedgerTable items={statement.items.slice(0, 5)} refs={statement.refs} compact />
           )}

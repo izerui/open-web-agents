@@ -31,7 +31,7 @@ export function OneTimeSecretDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <code className="block break-all rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-sm">
+        <code className="block break-all rounded-sm border border-border bg-muted/40 px-3 py-2 font-mono text-sm">
           {secret}
         </code>
         <DialogFooter>

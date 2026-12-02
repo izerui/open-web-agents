@@ -31,7 +31,7 @@ export function SideNav({
                 onClick={onNavigateAction}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-10 items-center gap-2.5 rounded-xl border border-transparent px-3 text-sm text-ink-secondary hover:bg-accent",
+                  "flex h-10 items-center gap-2.5 rounded-lg border border-transparent px-3 text-sm text-ink-secondary hover:bg-accent",
                   active && "border-border bg-card font-semibold text-foreground hover:bg-card",
                 )}
               >

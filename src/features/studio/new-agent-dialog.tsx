@@ -313,7 +313,7 @@ export function NewAgentDialog({
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChangeAction(v)}>
       <DialogContent
-        className="max-h-[92dvh] gap-0 overflow-y-auto p-5 sm:max-w-[720px] sm:p-7"
+        className="max-h-[92dvh] gap-0 overflow-y-auto p-5 sm:max-w-[720px] sm:px-7 sm:py-[26px]"
         onOpenAutoFocus={(e) => {
           // 默认会聚焦第一张方式卡片,看着像多选中了一张;直接把光标放进要填的输入框
           const field = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
@@ -339,7 +339,7 @@ export function NewAgentDialog({
                 checked={on}
                 onSelect={() => switchMode(m.key)}
                 className={cn(
-                  "min-h-[84px] flex-col items-stretch gap-1 rounded-[14px] p-3",
+                  "min-h-[84px] flex-col items-stretch gap-1 rounded-xl p-3",
                   m.key === "ai" && !on && "border-border bg-surface-selected",
                   m.key === "ai" && on && "bg-surface-selected",
                 )}
@@ -384,7 +384,7 @@ export function NewAgentDialog({
                       setDesc(t);
                       setError("");
                     }}
-                    className="min-h-9 rounded-[10px] border border-border bg-surface-row-hover px-3 text-left text-sm hover:border-line-hover max-md:min-h-11"
+                    className="min-h-9 rounded-md border border-border bg-surface-row-hover px-3 text-left text-sm hover:border-line-hover max-md:min-h-11"
                   >
                     {t}
                   </button>
@@ -604,7 +604,7 @@ export function NewAgentDialog({
                     </Field>
                     <div className="flex min-w-0 flex-col gap-1.5">
                       <span className="text-sm font-medium">提示词开头</span>
-                      <pre className="max-h-32 overflow-hidden rounded-[10px] border border-border bg-surface-row-hover px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-secondary">
+                      <pre className="max-h-32 overflow-hidden rounded-md border border-border bg-surface-row-hover px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-secondary">
                         {template.systemPrompt.split("\n").slice(0, 6).join("\n")}
                       </pre>
                     </div>

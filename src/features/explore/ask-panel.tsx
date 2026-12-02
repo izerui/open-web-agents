@@ -71,7 +71,7 @@ export function AskPanel() {
 
   return (
     <>
-      <div className="w-full max-w-[780px] rounded-[22px] border border-border bg-card px-5 pt-4 pb-3 shadow-[0_8px_30px_rgb(60_50_30/5%)] focus-within:border-ring">
+      <div className="w-full max-w-[780px] rounded-4xl border border-border bg-card px-5 pt-4 pb-3 shadow-[0_8px_30px_rgb(60_50_30/5%)] focus-within:border-ring">
         <textarea
           ref={inputRef}
           aria-label="想交给它什么事"
@@ -240,7 +240,7 @@ function Suggestions({
                 : "市场里暂时没有直接对应的智能体"}
           </p>
           {file && (
-            <p className="mx-3 mt-1.5 mb-1 rounded-lg bg-surface-muted px-3 py-2 text-[13px] text-ink-tag">
+            <p className="mx-3 mt-1.5 mb-1 rounded-md bg-surface-muted px-3 py-2 text-[13px] text-ink-tag">
               附件「{file.name}
               」会一起带过去：用设计器创建时交给设计器；交给现成的智能体时先传进会话的工作区，发第一条消息时一起交给它。
             </p>

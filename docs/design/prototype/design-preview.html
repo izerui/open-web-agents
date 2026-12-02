@@ -33,7 +33,7 @@ body{min-width:0}
 .rd .x i{width:72px;height:56px;background:#fff;border:1.5px solid var(--ink)}
 .sp .r{display:flex;align-items:center;gap:12px;font-size:12.5px;padding:3px 0}
 .sp .r code{font-family:var(--mono);width:170px}
-.sp .r i{height:10px;background:var(--ink);border-radius:2px;display:block;max-width:100%}
+.sp .r i{height:10px;background:var(--ink);border-radius:3px;display:block;max-width:100%}
 .sh{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;padding:12px 0 24px}
 .sh .x{height:96px;border-radius:16px;background:#fff;display:grid;place-items:center;font-size:13px;color:var(--sub);text-align:center;padding:8px}
 .demo{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
@@ -443,8 +443,10 @@ const TOKENS = {
     }
   },
   "rounded": {
+    "xxs": "3px",
     "xs": "5px",
     "sm": "8px",
+    "well": "9px",
     "md": "10px",
     "lg": "12px",
     "xl": "14px",

@@ -227,7 +227,7 @@ export function AccessStage({
                   >
                     <span
                       className={cn(
-                        "rounded-md py-0.5 text-center font-mono text-xs font-semibold",
+                        "rounded-sm py-0.5 text-center font-mono text-xs font-semibold",
                         e.method === "POST"
                           ? "bg-accent text-ink-tag"
                           : "bg-success-soft text-success-text",

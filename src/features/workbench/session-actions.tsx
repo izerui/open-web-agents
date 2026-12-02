@@ -106,7 +106,7 @@ export function SessionActions({
             type="button"
             aria-label={`会话操作：${label}`}
             className={cn(
-              "flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-border hover:text-foreground data-[state=open]:bg-border max-md:size-11 [&_svg]:size-4",
+              "flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-border hover:text-foreground data-[state=open]:bg-border max-md:size-11 [&_svg]:size-4",
               className,
             )}
           >

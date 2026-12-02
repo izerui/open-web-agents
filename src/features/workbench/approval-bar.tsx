@@ -399,7 +399,7 @@ export function ApprovalBar({
     <>
       {!grantsInCard && grantStrip}
       {pollError && (
-        <div className="mx-5 mb-2.5 flex flex-wrap items-center gap-2.5 rounded-[14px] border border-error-line bg-error-surface px-3.5 py-3 text-sm max-md:mx-3">
+        <div className="mx-5 mb-2.5 flex flex-wrap items-center gap-2.5 rounded-xl border border-error-line bg-error-surface px-3.5 py-3 text-sm max-md:mx-3">
           <AlertTriangle className="size-[18px] shrink-0 text-destructive" />
           <b className="font-semibold">审批状态读取失败</b>
           <span className="text-[13px] text-muted-foreground">
@@ -442,7 +442,7 @@ export function ApprovalBar({
               <section
                 key={p.id}
                 aria-label="待你确认"
-                className="flex items-center gap-2 rounded-[14px] border border-warning-line bg-warning-surface py-1 pr-1 pl-3 text-sm"
+                className="flex items-center gap-2 rounded-xl border border-warning-line bg-warning-surface py-1 pr-1 pl-3 text-sm"
               >
                 <ShieldAlert className="size-4 shrink-0 text-warning" />
                 <b className="min-w-0 flex-1 truncate font-semibold">等你确认：{p.toolName}</b>
@@ -482,7 +482,7 @@ export function ApprovalBar({
             <section
               key={p.id}
               aria-label="待你确认"
-              className="rounded-[14px] border border-warning-line bg-warning-surface px-3.5 py-3"
+              className="rounded-xl border border-warning-line bg-warning-surface px-3.5 py-3"
             >
               {/* 标题行:图标 + 原因 + 倒计时 */}
               <div className="flex flex-wrap items-center gap-2.5 text-sm">
@@ -510,7 +510,7 @@ export function ApprovalBar({
               </div>
 
               {/* 工具调用摘要 */}
-              <div className="my-2 whitespace-pre-wrap break-all rounded-[10px] bg-surface-muted px-3 py-2.5 font-mono text-[13px] leading-[1.6]">
+              <div className="my-2 whitespace-pre-wrap break-all rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px] leading-[1.6]">
                 <b className="font-semibold">{p.toolName}</b> {p.summary}
               </div>
 
@@ -568,7 +568,7 @@ export function ApprovalBar({
                     onChange={(e) => setDenying({ id: p.id, text: e.target.value })}
                     placeholder="告诉智能体为什么不行、该怎么改（会作为拒绝原因交给它）"
                     aria-label="拒绝说明"
-                    className="min-w-0 flex-1 resize-none rounded-[10px] border border-border bg-card px-3 py-2 text-sm outline-none focus:border-ring focus:ring-[3px] focus:ring-focus-halo"
+                    className="min-w-0 flex-1 resize-none rounded-md border border-border bg-card px-3 py-2 text-sm outline-none focus:border-ring focus:ring-[3px] focus:ring-focus-halo"
                   />
                   <Button
                     size="sm"

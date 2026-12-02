@@ -9,7 +9,8 @@
  *   1. 原型（docs/design/prototype 下的 html/css/js）里出现的每个颜色，都在 DESIGN.md 的 colors 里；
  *   2. 原型里出现的每个字号，都在 DESIGN.md 的 typography 里（移动端展示板等原型工具除外，见 PROTOTYPE_ONLY_SIZES）；
  *   3. src/app/globals.css 里与规范对应的颜色变量，取值和 DESIGN.md 一致（对照表见 CODE_TOKEN_MAP，同名变量自动对照）；
- *   5. 产品代码（src）类名里不写死色值，其余地方出现的颜色、text-[Npx] 字号都在 DESIGN.md 里；
+ *   5. 产品代码（src）类名里不写死色值，其余地方出现的颜色、text-[Npx] 字号、圆角都在 DESIGN.md 里；
+ *   6. 原型与代码的圆角在规范档位里（胶囊用全圆角），文案不出现「暂无」「确定」按钮「机器人」；
  *   4. 预览页 design-preview.html 的参数块与 DESIGN.md 同步。
  *
  * DESIGN.md 开头的 YAML 只用到「键: 值」和缩进嵌套，这里用一个小解析器读，不引入依赖。
@@ -106,6 +107,21 @@ const tokens = parseFrontMatter(readFileSync(join(ROOT, "DESIGN.md"), "utf8"));
 const colors = flatten(tokens.colors);
 const colorSet = new Set(Object.values(colors).map((v) => v.toUpperCase()));
 const sizeSet = new Set(Object.values(tokens.typography ?? {}).map((t) => t.fontSize));
+const radiusNames = new Set(Object.keys(tokens.rounded ?? {}));
+const radiusPx = new Set(Object.values(tokens.rounded ?? {}).map((v) => Number.parseFloat(v)));
+/** 圆角的例外：用户气泡的小尾巴（DESIGN.md「形状」） */
+const RADIUS_SHAPES = new Set(["14px 14px 4px 14px", "18px 18px 6px 18px"]);
+/** 原型里展示用的手机外框（不属于产品） */
+const PROTOTYPE_ONLY_RADIUS_LINE = /^\.(phone|scr)\{/;
+/** 文案规范（DESIGN.md「文案」）：不写「暂无」、按钮不写「确定」、不说「机器人」（外部产品名如「飞书机器人」除外） */
+function copyProblems(line) {
+  const out = [];
+  if (line.includes("暂无")) out.push("文案「暂无…」改成「还没有…」");
+  if (/>\s*确定\s*</.test(line) || /["'`]确定["'`]/.test(line))
+    out.push("按钮不写「确定」，写说明结果的动词短语");
+  if (/(?<!飞书|钉钉|企业微信)机器人/.test(line)) out.push("用「智能体」，不说「机器人」");
+  return out;
+}
 
 if (WRITE) {
   const data = {
@@ -141,6 +157,19 @@ for (const file of walk(PROTO)) {
           problems.push(`${rel}:${i + 1} 字号 ${size} 不在 DESIGN.md 的字号层级里`);
         }
       }
+      if (!PROTOTYPE_ONLY_RADIUS_LINE.test(line.trim())) {
+        for (const [, raw] of line.matchAll(/border-radius:\s*([^;}"`]+)/g)) {
+          const v = raw.trim();
+          if (v === "999px" || v === "50%" || RADIUS_SHAPES.has(v)) continue;
+          const bad = (v.match(/[\d.]+px/g) ?? []).filter(
+            (x) => !radiusPx.has(Number.parseFloat(x)),
+          );
+          if (bad.length)
+            problems.push(`${rel}:${i + 1} 圆角 ${v} 不在 DESIGN.md 的圆角档位里（胶囊用 999px）`);
+        }
+      }
+      if (!rel.endsWith("design-preview.html"))
+        for (const c of copyProblems(line)) problems.push(`${rel}:${i + 1} ${c}`);
     });
 }
 
@@ -181,6 +210,26 @@ for (const file of walk(join(ROOT, "src"), /\.(tsx?|css)$/).filter(
         if (!colorSet.has(c.toUpperCase()))
           problems.push(`${rel}:${i + 1} 颜色 ${c} 不在 DESIGN.md 里`);
       }
+      // 圆角类名只查组件代码（.ts/.tsx），样式文件里的注释会出现单词 rounded
+      const radiusClasses = /\.tsx?$/.test(file)
+        ? line.matchAll(
+            /(?<![\w[-])rounded(?:-(?:t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee))?(?:-([a-z0-9]+)|-\[([^\]]+)\])?(?![\w[-])/g,
+          )
+        : [];
+      for (const m of radiusClasses) {
+        const [whole, name, arb] = m;
+        if (
+          arb !== undefined
+            ? !["14px_14px_4px_14px", "inherit"].includes(arb)
+            : name === undefined || !(radiusNames.has(name) || name === "none")
+        ) {
+          problems.push(
+            `${rel}:${i + 1} 圆角 ${whole} 不在规范档位里，用 rounded-{${[...radiusNames].join("|")}}`,
+          );
+        }
+      }
+      if (!/^\s*(\/\/|\*|\/\*)/.test(line))
+        for (const c of copyProblems(line)) problems.push(`${rel}:${i + 1} ${c}`);
       for (const [, size] of line.matchAll(/text-\[([\d.]+px)\]/g)) {
         if (!sizeSet.has(size))
           problems.push(`${rel}:${i + 1} 字号 ${size} 不在 DESIGN.md 的字号层级里`);

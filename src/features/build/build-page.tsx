@@ -502,7 +502,7 @@ export function BuildPage({
           </div>
         )}
         {!currentId && (
-          <div className="flex items-center gap-2.5 rounded-[14px] border border-border bg-card px-2.5 py-[9px] shadow-[0_1px_3px_rgba(0,0,0,.04)]">
+          <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-[9px] shadow-[0_1px_3px_rgba(0,0,0,.04)]">
             <AgentAvatar id={avatarId} icon={icon} size={34} />
             <div className="min-w-0">
               <div className="truncate text-sm font-medium">{d.name.trim() || "新智能体"}</div>
@@ -524,7 +524,7 @@ export function BuildPage({
               aria-current={on ? "page" : undefined}
               onClick={() => void openAgent(a.id)}
               className={cn(
-                "flex w-full items-center gap-2.5 rounded-[14px] border border-transparent px-2.5 py-[9px] text-left hover:bg-accent",
+                "flex w-full items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-[9px] text-left hover:bg-accent",
                 on && "border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,.04)] hover:bg-card",
               )}
             >
@@ -572,7 +572,7 @@ export function BuildPage({
   const stageNav = (
     <nav
       aria-label="构建阶段"
-      className={`flex shrink-0 items-center gap-0.5 rounded-3xl bg-secondary p-1 max-md:w-max max-sm:grid max-sm:w-full max-sm:rounded-[18px] ${readOnly ? "max-sm:grid-cols-2" : "max-sm:grid-cols-5"}`}
+      className={`flex shrink-0 items-center gap-0.5 rounded-3xl bg-secondary p-1 max-md:w-max max-sm:grid max-sm:w-full max-sm:rounded-3xl ${readOnly ? "max-sm:grid-cols-2" : "max-sm:grid-cols-5"}`}
     >
       {(readOnly ? READONLY_STAGES : STAGES).map((s) => {
         const b = readOnly && s.key === "access" ? READONLY_ACCESS_BADGE : badges[s.key];
@@ -585,14 +585,14 @@ export function BuildPage({
             title={`${s.label}：${b.text}`}
             onClick={() => setStage(s.key)}
             className={cn(
-              "flex h-10 items-center gap-2 rounded-[20px] px-3.5 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground max-2xl:px-2.5 max-sm:h-auto max-sm:min-h-12 max-sm:min-w-0 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:rounded-[14px] max-sm:px-1 max-sm:py-1",
+              "flex h-10 items-center gap-2 rounded-full px-3.5 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground max-2xl:px-2.5 max-sm:h-auto max-sm:min-h-12 max-sm:min-w-0 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:rounded-xl max-sm:px-1 max-sm:py-1",
               on && "bg-card text-foreground shadow-[0_1px_3px_rgba(0,0,0,.07)]",
             )}
           >
             <span className="font-semibold">{s.label}</span>
             <span
               className={cn(
-                "rounded-[10px] bg-disabled px-2 py-px text-xs text-ink-tag max-sm:max-w-full max-sm:truncate max-sm:px-1.5",
+                "rounded-md bg-disabled px-2 py-px text-xs text-ink-tag max-sm:max-w-full max-sm:truncate max-sm:px-1.5",
                 b.tone === "ok" && "bg-success-soft text-success-text",
                 b.tone === "warn" && "bg-warning-soft text-warning-text",
                 b.tone === "bad" && "bg-destructive-soft text-destructive",
@@ -1059,14 +1059,14 @@ export function BuildPage({
         </div>
         <section
           className={cn(
-            "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-border bg-card max-lg:rounded-none max-lg:border-0",
+            "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card max-lg:rounded-none max-lg:border-0",
             isWide && "w-[340px] flex-none",
           )}
         >
           <button
             type="button"
             onClick={() => setMobileDesigner(true)}
-            className="m-3 mb-0 flex items-center gap-3 rounded-[18px] border-[1.5px] border-foreground bg-card px-4 py-3 text-left lg:hidden"
+            className="m-3 mb-0 flex items-center gap-3 rounded-3xl border-[1.5px] border-foreground bg-card px-4 py-3 text-left lg:hidden"
           >
             <AgentAvatar id="agent-architect" size={40} />
             <span className="min-w-0 flex-1">

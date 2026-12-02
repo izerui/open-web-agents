@@ -157,10 +157,10 @@ export function AgentCard({
   onDeleteAction: (agent: StudioAgent) => void;
 }) {
   return (
-    <article className="group relative flex flex-col gap-2.5 rounded-[18px] border border-border bg-card px-5 pt-5 pb-4 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgba(60,50,30,0.08)] focus-within:shadow-[0_10px_30px_rgba(60,50,30,0.08)]">
+    <article className="group relative flex flex-col gap-2.5 rounded-3xl border border-border bg-card px-5 pt-5 pb-4 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgba(60,50,30,0.08)] focus-within:shadow-[0_10px_30px_rgba(60,50,30,0.08)]">
       <button
         type="button"
-        className="absolute inset-0 rounded-[18px] outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
+        className="absolute inset-0 rounded-3xl outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
         aria-label={`打开 ${agent.name}`}
         onClick={() => onOpenAction(agent)}
       />
@@ -236,7 +236,7 @@ export function AgentTable({
               <td className="px-4 py-3">
                 <button
                   type="button"
-                  className="flex w-full min-w-0 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
+                  className="flex w-full min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
                   onClick={() => onOpenAction(a)}
                 >
                   <AgentAvatar id={a.id} icon={a.icon} size={32} />

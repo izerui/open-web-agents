@@ -160,7 +160,7 @@ function ProviderIcon() {
   return (
     <span
       aria-hidden
-      className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-band text-ink-tag"
+      className="grid size-[34px] shrink-0 place-items-center rounded-md bg-band text-ink-tag"
     >
       <Cpu className="size-[18px]" />
     </span>

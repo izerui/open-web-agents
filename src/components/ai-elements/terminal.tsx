@@ -248,7 +248,7 @@ export const Terminal = ({
     <TerminalContext.Provider value={contextValue}>
       <div
         className={cn(
-          "flex flex-col overflow-hidden rounded-lg border bg-background text-foreground",
+          "flex flex-col overflow-hidden rounded-md border bg-background text-foreground",
           className
         )}
         {...props}

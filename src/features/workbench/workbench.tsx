@@ -1310,7 +1310,7 @@ export function Workbench() {
         />
       )}
       {purgedAt && (
-        <output className="mx-5 mt-2.5 flex items-start gap-2 rounded-[10px] bg-surface-panel px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
+        <output className="mx-5 mt-2.5 flex items-start gap-2 rounded-md bg-surface-panel px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
           <Info className="mt-0.5 size-[15px] shrink-0" />
           <span>
             这个会话长期未活动，工作目录已于 {formatTime(purgedAt)}{" "}
@@ -1319,7 +1319,7 @@ export function Workbench() {
         </output>
       )}
       {isArchived && sessionId && (
-        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-[10px] bg-surface-selected px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
+        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-md bg-surface-selected px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
           <Archive className="size-[15px] shrink-0" />
           <span className="min-w-0 flex-1">这个会话已归档，恢复后才能继续对话</span>
           <button
@@ -1395,7 +1395,7 @@ export function Workbench() {
         {requestedAgentId ? (
           <>
             链接里的智能体 ID 是{" "}
-            <code className="rounded bg-surface-selected px-1.5 py-0.5 font-mono text-[13px] text-foreground">
+            <code className="rounded-xs bg-surface-selected px-1.5 py-0.5 font-mono text-[13px] text-foreground">
               {requestedAgentId}
             </code>
             。可能拼错了、已被删除，或作者没有分享给你。
@@ -1460,7 +1460,7 @@ export function Workbench() {
                   key={text}
                   type="button"
                   onClick={() => void send(text).catch(() => {})}
-                  className="flex min-h-11 items-center gap-2 rounded-[14px] border border-border bg-surface-subtle px-3.5 py-3 text-left text-sm text-foreground hover:border-line-hover hover:bg-card"
+                  className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-subtle px-3.5 py-3 text-left text-sm text-foreground hover:border-line-hover hover:bg-card"
                 >
                   <MessageSquare className="size-[15px] shrink-0 text-muted-foreground" />
                   {text}
@@ -1506,7 +1506,7 @@ export function Workbench() {
   const chatCard = onlyEmpty ? (
     <div
       data-conversation-shell=""
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-border bg-card max-md:rounded-none max-md:border-0"
+      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card max-md:rounded-none max-md:border-0"
     >
       {mobileLayout && (
         <div className="flex shrink-0 items-center border-b border-line-soft px-1.5 py-1">
@@ -1525,7 +1525,7 @@ export function Workbench() {
   ) : (
     <div
       data-conversation-shell=""
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-border bg-card max-md:rounded-none max-md:border-0"
+      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card max-md:rounded-none max-md:border-0"
     >
       <ChatHeader
         title={activeSession ? sessionLabel(activeSession) : "新会话"}
@@ -1735,7 +1735,7 @@ export function Workbench() {
                 </ResizablePanel>
                 {rightTab && !onlyEmpty && (
                   <>
-                    <ResizableHandle className="w-4 bg-transparent before:absolute before:top-[40%] before:left-[7px] before:h-[20%] before:w-[3px] before:rounded-sm before:bg-line-strong before:transition-colors hover:before:bg-faint focus-visible:before:bg-faint data-[separator=active]:before:bg-faint" />
+                    <ResizableHandle className="w-4 bg-transparent before:absolute before:top-[40%] before:left-[7px] before:h-[20%] before:w-[3px] before:rounded-full before:bg-line-strong before:transition-colors hover:before:bg-faint focus-visible:before:bg-faint data-[separator=active]:before:bg-faint" />
                     <ResizablePanel
                       id="side"
                       defaultSize="34%"
@@ -1745,7 +1745,7 @@ export function Workbench() {
                     >
                       <section
                         aria-label={rightTab === "runs" ? "执行详情" : "工作区文件"}
-                        className="flex h-full min-h-0 flex-col overflow-hidden rounded-[18px] border border-border bg-card"
+                        className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-border bg-card"
                       >
                         {panelTabs}
                         <div className="min-h-0 flex-1">{panelBody}</div>

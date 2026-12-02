@@ -221,7 +221,7 @@ export function ProfileCard(p: ProfileProps) {
             >
               <span
                 className={cn(
-                  "grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-surface-well text-ink-tag [&_svg]:size-4",
+                  "grid size-[30px] shrink-0 place-items-center rounded-well bg-surface-well text-ink-tag [&_svg]:size-4",
                   empty && "border border-dashed border-line-dashed bg-card",
                 )}
               >

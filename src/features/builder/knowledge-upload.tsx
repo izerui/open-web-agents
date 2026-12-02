@@ -77,7 +77,7 @@ export function KnowledgeUpload({
     <div className="space-y-2">
       <div
         className={cn(
-          "rounded-[14px] border-[1.5px] border-dashed border-line-dashed bg-surface-subtle px-4 py-4 text-center transition-colors",
+          "rounded-xl border-[1.5px] border-dashed border-line-dashed bg-surface-subtle px-4 py-4 text-center transition-colors",
           dragging && "border-foreground bg-surface-hover-strong",
           busy && "opacity-60",
         )}

@@ -587,7 +587,7 @@ export function BillingView({
                     ? "选择账号查看运行消耗"
                     : error
                       ? "暂时无法载入账户"
-                      : "暂无账户数据"}
+                      : "还没有账户数据"}
               </p>
             )}
           </TabsContent>
@@ -608,7 +608,7 @@ export function BillingView({
                   </Button>
                 </div>
                 {statement.items.length === 0 ? (
-                  <p className="py-5 text-sm text-muted-foreground">暂无流水</p>
+                  <p className="py-5 text-sm text-muted-foreground">还没有积分流水</p>
                 ) : (
                   <LedgerTable items={statement.items} refs={statement.refs} />
                 )}
@@ -632,7 +632,7 @@ export function BillingView({
                     ? "选择账号查看账户流水"
                     : error
                       ? "暂时无法载入账户"
-                      : "暂无账户数据"}
+                      : "还没有账户数据"}
               </p>
             )}
           </TabsContent>

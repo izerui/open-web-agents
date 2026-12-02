@@ -128,7 +128,7 @@ export function ReadonlyView({ agent }: { agent: BuildAgent }) {
           </div>
         </div>
       </div>
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-border bg-card max-lg:min-h-[480px]">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card max-lg:min-h-[480px]">
         <div className="flex flex-wrap items-center gap-3 border-b border-line-soft px-[18px] py-3">
           <span className="text-sm font-medium">使用信息</span>
           <span className="text-[13px] text-muted-foreground">

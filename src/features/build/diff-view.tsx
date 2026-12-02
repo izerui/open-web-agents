@@ -35,7 +35,7 @@ export function KindTag({ kind }: { kind: SnapshotChange["kind"] }) {
   return (
     <span
       className={cn(
-        "inline-flex h-5 shrink-0 items-center rounded-[10px] px-[7px] text-xs font-semibold",
+        "inline-flex h-5 shrink-0 items-center rounded-md px-[7px] text-xs font-semibold",
         KIND[kind].cls,
       )}
     >
@@ -91,7 +91,7 @@ export function DiffList({
 }) {
   if (changes.length === 0) return <p className="m-0 text-sm text-muted-foreground">{empty}</p>;
   return (
-    <div className={cn("overflow-hidden rounded-[14px] border border-border bg-card", className)}>
+    <div className={cn("overflow-hidden rounded-xl border border-border bg-card", className)}>
       {changes.map((c) => (
         <ChangeBlock key={`${c.kind}:${c.path}`} c={c} />
       ))}

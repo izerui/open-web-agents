@@ -270,7 +270,7 @@ function Legend({ items }: { items: [string, string][] }) {
     <div className="ml-auto flex gap-3.5 text-xs text-muted-foreground">
       {items.map(([label, color]) => (
         <span key={label} className="inline-flex items-center gap-1.5">
-          <i className="inline-block size-2.5 rounded-[3px]" style={{ background: color }} />
+          <i className="inline-block size-2.5 rounded-xxs" style={{ background: color }} />
           {label}
         </span>
       ))}
@@ -315,7 +315,7 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
                   </span>
                 </span>
                 <span
-                  className="flex h-3.5 overflow-hidden rounded bg-surface-well max-sm:order-last max-sm:col-span-2"
+                  className="flex h-3.5 overflow-hidden rounded-xs bg-surface-well max-sm:order-last max-sm:col-span-2"
                   title={`${b.label}：${b.runs} 次，失败 ${b.failed} 次`}
                 >
                   <span className="flex h-full" style={{ width: `${w.total}%` }}>
@@ -368,7 +368,7 @@ function ByDay({ buckets, days }: { buckets: UsageBucket[]; days: number }) {
           <figure
             className={cn(
               "mt-3.5 flex h-[170px] items-end border-b border-border pb-0.5",
-              series.length > 40 ? "gap-px" : "gap-[3px]",
+              series.length > 40 ? "gap-px" : "gap-1",
             )}
             aria-label={`最近 ${days} 天每天运行次数`}
           >
@@ -383,18 +383,18 @@ function ByDay({ buckets, days }: { buckets: UsageBucket[]; days: number }) {
                 {/* 悬停或聚焦立即出现的提示(原生 title 要停一会儿才出) */}
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-surface-dark px-2.5 py-1.5 text-xs text-on-dark-strong shadow-md group-hover:block group-focus-visible:block"
+                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-surface-dark px-2.5 py-1.5 text-xs text-on-dark-strong shadow-md group-hover:block group-focus-visible:block"
                 >
                   {d.key.slice(5)}：{d.runs} 次{d.failed > 0 ? `，失败 ${d.failed}` : ""}
                 </span>
                 <i
-                  className="block rounded-t-[3px] group-hover:opacity-80"
+                  className="block rounded-t-xxs group-hover:opacity-80"
                   style={{ height: `${(d.failed / max) * 100}%`, background: BAD_COLOR }}
                 />
                 <i
                   className={cn(
                     "block min-h-0.5 group-hover:opacity-80",
-                    d.failed === 0 && "rounded-t-[3px]",
+                    d.failed === 0 && "rounded-t-xxs",
                   )}
                   style={{ height: `${((d.runs - d.failed) / max) * 100}%`, background: OK_COLOR }}
                 />

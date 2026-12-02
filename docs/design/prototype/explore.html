@@ -5,7 +5,7 @@
 <title>探索 · Open Web Agents</title>
 <link rel="stylesheet" href="assets/owa.css">
 <style>
-.ex-attach{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:15px;background:#F2F0EA;font-size:13px;color:#3C3A35}
+.ex-attach{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:#F2F0EA;font-size:13px;color:#3C3A35}
 .ex-attach button{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--sub)}
 .ex-attach button:hover{background:#E3E0D8}
 .suggest .hd{font-size:13px;color:var(--sub);padding:6px 12px 2px}
@@ -15,7 +15,7 @@
 .ex-tools{display:flex;align-items:center;gap:10px;margin:20px 0 22px;flex-wrap:wrap}
 .ex-search{position:relative;width:260px;margin-left:auto}
 .ex-search span{position:absolute;left:12px;top:10px;color:var(--sub)}
-.ex-search .inp{padding-left:38px;border-radius:19px}
+.ex-search .inp{padding-left:38px;border-radius:999px}
 .ex-ref{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:#3C3A35}
 .ex-ref:hover{background:#F2F0EA}
 .ex-count{font-size:14px;color:var(--sub)}
@@ -100,7 +100,7 @@ OWA.mount({
     </div>
   </div>
   <div class="ex-proto" title="原型演示用，不属于产品界面"><button data-a="ex-proto-t">原型开关：市场状态</button>
-    <div class="seg" id="ex-proto" hidden>${[["ok", "正常"], ["loading", "加载中"], ["error", "加载失败"], ["none", "暂无上架"]].map(([v, n]) => `<button data-a="ex-proto" data-v="${v}" class="${v === "ok" ? "on" : ""}">${n}</button>`).join("")}</div>
+    <div class="seg" id="ex-proto" hidden>${[["ok", "正常"], ["loading", "加载中"], ["error", "加载失败"], ["none", "还没有上架"]].map(([v, n]) => `<button data-a="ex-proto" data-v="${v}" class="${v === "ok" ? "on" : ""}">${n}</button>`).join("")}</div>
   </div>`,
 });
 
@@ -155,7 +155,7 @@ function renderMarket() {
     return;
   }
   if (S.load === "none") {
-    box.innerHTML = `<div class="ex-state"><div class="serif">暂无上架智能体</div><p>管理员还没有把智能体上架到市场。你可以先自己做一个。</p><div class="row"><a class="btn" style="text-decoration:none" href="studio.html">前往我的智能体</a><a class="btn ghost" style="text-decoration:none" href="studio.html#new">${ic("plus", 16)}新建智能体</a></div></div>`;
+    box.innerHTML = `<div class="ex-state"><div class="serif">还没有上架的智能体</div><p>管理员还没有把智能体上架到市场。你可以先自己做一个。</p><div class="row"><a class="btn" style="text-decoration:none" href="studio.html">前往我的智能体</a><a class="btn ghost" style="text-decoration:none" href="studio.html#new">${ic("plus", 16)}新建智能体</a></div></div>`;
     return;
   }
   const q = S.q.trim();

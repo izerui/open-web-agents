@@ -12,7 +12,7 @@ function trimZero(text: string): string {
 
 /** 近 90 天的使用次数:一万以上按「万」显示,保留一位小数。 */
 export function formatUseCount(n: number): string {
-  if (!Number.isFinite(n) || n <= 0) return "暂无使用";
+  if (!Number.isFinite(n) || n <= 0) return "还没有人用过";
   if (n < 10_000) return `${grouped(n)} 次使用`;
   return `${trimZero((n / 10_000).toFixed(1))} 万次使用`;
 }

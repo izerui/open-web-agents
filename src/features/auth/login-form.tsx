@@ -104,7 +104,7 @@ export function LoginForm({
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-8 max-md:items-start max-md:p-4">
-      <div className="grid min-h-[580px] w-full max-w-[980px] grid-cols-[minmax(0,1fr)_440px] overflow-hidden rounded-3xl border border-border bg-card shadow-[0_20px_60px_rgb(60_50_30/7%)] max-md:min-h-0 max-md:grid-cols-1">
+      <div className="grid min-h-[580px] w-full max-w-[980px] grid-cols-[minmax(0,1fr)_440px] overflow-hidden rounded-4xl border border-border bg-card shadow-[0_20px_60px_rgb(60_50_30/7%)] max-md:min-h-0 max-md:grid-cols-1">
         {/* 手机上头图只留一行品牌,不把表单挤到首屏下半部分 */}
         <section className="flex flex-col bg-band px-11 py-10 max-md:px-6 max-md:py-4">
           <div className="flex items-center gap-2.5 text-[15px] font-semibold">

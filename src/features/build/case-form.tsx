@@ -69,7 +69,7 @@ export function CaseForm({
   }
 
   return (
-    <div className={cn("rounded-[14px] border border-border bg-surface-subtle p-3.5", className)}>
+    <div className={cn("rounded-xl border border-border bg-surface-subtle p-3.5", className)}>
       <div className="mb-2 flex flex-wrap items-baseline gap-2">
         <b>{title}</b>
         {note && <span className="text-[13px] text-muted-foreground">{note}</span>}

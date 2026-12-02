@@ -103,7 +103,7 @@ export function KnowledgeSearch({ agentId }: { agentId: string }) {
             {showContext ? "收起实际注入的文本" : "查看实际注入给模型的文本"}
           </Button>
           {showContext && (
-            <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 text-xs">
+            <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-sm bg-muted p-2 text-xs">
               {result.context}
             </pre>
           )}

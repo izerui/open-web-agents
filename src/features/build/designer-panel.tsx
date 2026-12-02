@@ -160,7 +160,7 @@ export function DesignerPanel({
         "relative flex min-h-0 flex-col overflow-hidden bg-surface-panel",
         mode === "sheet"
           ? "h-full"
-          : "rounded-[18px] border border-line-strong shadow-[0_6px_24px_rgba(40,35,25,.06)]",
+          : "rounded-3xl border border-line-strong shadow-[0_6px_24px_rgba(40,35,25,.06)]",
         mode === "normal" && "w-[428px] shrink-0 2xl:w-[460px]",
         wide && "min-w-0 flex-1",
       )}
@@ -187,7 +187,7 @@ export function DesignerPanel({
           <Layers className="size-[15px]" />
           差异与保存
           {pendingCount > 0 && (
-            <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-warning px-1 text-xs text-white">
+            <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-well bg-warning px-1 text-xs text-white">
               {pendingCount}
             </b>
           )}
@@ -427,7 +427,7 @@ export function DesignerPanel({
         <ModelSetupNotice className="mx-3 mt-2" />
         <form
           className={cn(
-            "m-3 mt-1 rounded-[18px] border border-border bg-card px-3 pt-2.5 pb-2 shadow-[0_1px_2px_rgba(0,0,0,.03)]",
+            "m-3 mt-1 rounded-3xl border border-border bg-card px-3 pt-2.5 pb-2 shadow-[0_1px_2px_rgba(0,0,0,.03)]",
             v?.legacy && "opacity-60",
           )}
           onSubmit={(e) => {
@@ -717,7 +717,7 @@ function NextStepBar({
     <div
       aria-live="polite"
       className={cn(
-        "rise-in mx-3 mb-1 flex shrink-0 items-start gap-2.5 rounded-[14px] border border-border bg-card px-3 py-2.5 shadow-[0_8px_24px_rgba(40,35,25,.08)]",
+        "rise-in mx-3 mb-1 flex shrink-0 items-start gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 shadow-[0_8px_24px_rgba(40,35,25,.08)]",
         wide && "mx-auto w-[min(760px,calc(100%-24px))]",
       )}
     >
@@ -767,7 +767,7 @@ function PendingChanges({
   return (
     <div
       className={cn(
-        "shrink-0 overflow-hidden rounded-[14px] border border-border bg-card",
+        "shrink-0 overflow-hidden rounded-xl border border-border bg-card",
         !inline && "mx-3 mb-1 shadow-[0_8px_24px_rgba(40,35,25,.08)]",
         wide && !inline && "mx-auto w-[min(760px,calc(100%-24px))]",
       )}
@@ -857,7 +857,7 @@ function TrialFeedback({
   }, [g.loadTrialRuns]);
   const label = (s: string) => (s === "success" ? "成功" : s === "failed" ? "失败" : "已取消");
   return (
-    <div className="max-h-72 overflow-auto rounded-[14px] border border-border bg-card px-3 py-2.5 shadow-[0_12px_32px_rgba(40,35,25,.16)]">
+    <div className="max-h-72 overflow-auto rounded-xl border border-border bg-card px-3 py-2.5 shadow-[0_12px_32px_rgba(40,35,25,.16)]">
       <div className="mb-1 flex items-center gap-2">
         <b className="text-[13px]">从试运行结果反馈</b>
         <span className="text-xs text-muted-foreground">选一条交给设计器</span>
@@ -874,7 +874,7 @@ function TrialFeedback({
         <p className="m-0 text-[13px] text-muted-foreground">载入中…</p>
       ) : runs.length === 0 ? (
         <p className="m-0 text-[13px] text-muted-foreground">
-          暂无试运行记录（试聊、评测、接口调用跑过一次后会出现在这里）
+          还没有试运行记录（试聊、评测、接口调用跑过一次后会出现在这里）
         </p>
       ) : (
         runs.map((r) => (
@@ -907,7 +907,7 @@ export function DesignerRail({ onOpen, pending }: { onOpen: () => void; pending:
       onClick={onOpen}
       aria-label="打开智能体设计器"
       title="打开智能体设计器"
-      className="flex w-14 shrink-0 flex-col items-center gap-2.5 rounded-[18px] border border-border bg-surface-panel pt-3 hover:bg-secondary"
+      className="flex w-14 shrink-0 flex-col items-center gap-2.5 rounded-3xl border border-border bg-surface-panel pt-3 hover:bg-secondary"
     >
       <ChevronRight className="size-[18px] text-muted-foreground" />
       <AgentAvatar id="agent-architect" size={30} />
@@ -915,7 +915,7 @@ export function DesignerRail({ onOpen, pending }: { onOpen: () => void; pending:
         智能体设计器
       </span>
       {pending > 0 && (
-        <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-warning px-1 text-xs text-white">
+        <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-well bg-warning px-1 text-xs text-white">
           {pending}
         </b>
       )}

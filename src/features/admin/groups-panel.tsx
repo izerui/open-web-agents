@@ -49,7 +49,7 @@ function GroupIcon({ big = false }: { big?: boolean }) {
       aria-hidden
       className={cn(
         "grid shrink-0 place-items-center bg-face text-ink-secondary",
-        big ? "size-11 rounded-[14px]" : "size-7 rounded-[9px]",
+        big ? "size-11 rounded-xl" : "size-7 rounded-well",
       )}
     >
       <Users className={big ? "size-5" : "size-[15px]"} />
@@ -335,7 +335,7 @@ function GroupDrawer({
         {addError && <p className="mt-1.5 text-xs text-destructive">{addError}</p>}
       </DrawerSection>
 
-      <section className="rounded-[14px] border border-border px-2 py-3">
+      <section className="rounded-xl border border-border px-2 py-3">
         <h3 className="px-2 pb-1 text-sm font-semibold">成员（{members?.length ?? "…"}）</h3>
         {error ? (
           <LoadError

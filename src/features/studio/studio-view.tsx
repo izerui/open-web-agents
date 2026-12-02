@@ -42,16 +42,16 @@ const VIEW_KEY = "owa:studio-view";
 
 function StateBox({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-[18px] border border-border bg-card px-6 py-14 text-center">
+    <div className="flex flex-col items-center rounded-3xl border border-border bg-card px-6 py-14 text-center">
       {children}
     </div>
   );
 }
 
 function SkeletonCard() {
-  const bar = "block rounded-lg bg-accent motion-safe:animate-pulse";
+  const bar = "block rounded-md bg-accent motion-safe:animate-pulse";
   return (
-    <div className="flex flex-col gap-2.5 rounded-[18px] border border-border bg-card px-5 pt-5 pb-4">
+    <div className="flex flex-col gap-2.5 rounded-3xl border border-border bg-card px-5 pt-5 pb-4">
       <div className="flex items-center gap-3">
         <i className={cn(bar, "size-12 rounded-full")} />
         <div className="flex-1">

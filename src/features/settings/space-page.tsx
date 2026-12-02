@@ -66,7 +66,7 @@ export function Banner({
   return (
     <div
       className={cn(
-        "mb-4 flex items-start gap-3 rounded-[14px] px-4 py-3 text-sm leading-relaxed max-md:text-base",
+        "mb-4 flex items-start gap-3 rounded-xl px-4 py-3 text-sm leading-relaxed max-md:text-base",
         tone === "info" && "bg-surface-panel text-ink-secondary",
         tone === "warn" && "bg-warning-soft text-warning-text",
         tone === "ok" && "bg-success-soft text-success-text",

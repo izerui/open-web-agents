@@ -230,7 +230,7 @@ export function SessionList({
             onChange={(e) => onQueryChangeAction(e.target.value)}
             placeholder={view === "archived" ? "搜索已归档" : "搜索会话"}
             aria-label={view === "archived" ? "搜索已归档" : "搜索会话"}
-            className="h-9 w-full rounded-[10px] border border-border bg-card pr-3 pl-8 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-focus-halo max-md:h-11 max-md:text-base"
+            className="h-9 w-full rounded-md border border-border bg-card pr-3 pl-8 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-focus-halo max-md:h-11 max-md:text-base"
           />
         </div>
         <Button size="sm" onClick={onNewAction} className="max-md:h-11">

@@ -14,7 +14,7 @@ export function OrderNo({ id, className }: { id: string; className?: string }) {
       </span>
       <button
         type="button"
-        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground max-sm:size-11"
+        className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground max-sm:size-11"
         aria-label={`复制完整订单号 ${id}`}
         title="复制完整订单号"
         onClick={(e) => {

@@ -135,7 +135,7 @@ export function WebhookSecretCard() {
           </Banner>
         )}
         {revealedSecret && (
-          <div className="mt-3 rounded-[14px] border border-success-line bg-success-surface px-4 py-3.5">
+          <div className="mt-3 rounded-xl border border-success-line bg-success-surface px-4 py-3.5">
             <p className="flex items-center gap-2 font-semibold text-success-text">
               <Check className="size-[18px]" />
               新密钥只显示这一次

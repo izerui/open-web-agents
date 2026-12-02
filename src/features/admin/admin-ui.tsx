@@ -263,7 +263,7 @@ export function DrawerSection({
   tone?: "danger";
 }) {
   return (
-    <section className="rounded-[14px] border border-border px-4 py-3.5">
+    <section className="rounded-xl border border-border px-4 py-3.5">
       <h3 className={cn("text-sm font-semibold", tone === "danger" && "text-destructive")}>
         {title}
       </h3>

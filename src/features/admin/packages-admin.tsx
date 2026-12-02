@@ -491,7 +491,7 @@ export function PackagesAdmin() {
               ) : (
                 <EmptyState
                   title={
-                    orderFilter === "all" ? "暂无订单" : `没有「${STATUS[orderFilter]}」的订单`
+                    orderFilter === "all" ? "还没有订单" : `没有「${STATUS[orderFilter]}」的订单`
                   }
                 >
                   用户在「积分与套餐」里下单后会出现在这里。

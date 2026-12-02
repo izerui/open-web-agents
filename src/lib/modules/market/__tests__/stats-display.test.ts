@@ -30,7 +30,7 @@ describe("avgCreditsOf", () => {
 
 describe("formatUseCount", () => {
   it("不足一万按千分位", () => {
-    expect(formatUseCount(0)).toBe("暂无使用");
+    expect(formatUseCount(0)).toBe("还没有人用过");
     expect(formatUseCount(7)).toBe("7 次使用");
     expect(formatUseCount(1234)).toBe("1,234 次使用");
   });

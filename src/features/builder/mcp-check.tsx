@@ -88,7 +88,7 @@ export function McpCheck({
         </p>
       )}
       {result?.ok && (
-        <div className="rounded-md border p-2 text-xs" data-testid="mcp-check-ok">
+        <div className="rounded-sm border p-2 text-xs" data-testid="mcp-check-ok">
           <p className="flex flex-wrap items-center gap-1.5">
             <CheckCircle2 className="size-3.5 text-success" />
             <span>

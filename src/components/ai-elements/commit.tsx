@@ -24,7 +24,7 @@ export type CommitProps = ComponentProps<typeof Collapsible>;
 
 export const Commit = ({ className, children, ...props }: CommitProps) => (
   <Collapsible
-    className={cn("rounded-lg border bg-background", className)}
+    className={cn("rounded-md border bg-background", className)}
     {...props}
   >
     {children}
@@ -301,7 +301,7 @@ export const CommitFile = ({
 }: CommitFileProps) => (
   <div
     className={cn(
-      "flex items-center justify-between gap-2 rounded px-2 py-1 text-sm hover:bg-muted/50",
+      "flex items-center justify-between gap-2 rounded-sm px-2 py-1 text-sm hover:bg-muted/50",
       className
     )}
     {...props}

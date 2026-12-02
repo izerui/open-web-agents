@@ -112,7 +112,7 @@ function StateCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 rounded-[18px] border border-border bg-card px-6 py-14 text-center">
+    <div className="mt-6 rounded-3xl border border-border bg-card px-6 py-14 text-center">
       <p className="mb-1.5 font-display text-[22px] font-bold">{title}</p>
       <p className="mb-[18px] text-[15px] text-muted-foreground">{text}</p>
       <div className="flex flex-wrap justify-center gap-2">{children}</div>
@@ -121,7 +121,7 @@ function StateCard({
 }
 
 function Skeleton() {
-  const bar = "animate-pulse rounded-lg bg-muted";
+  const bar = "animate-pulse rounded-md bg-muted";
   return (
     <div aria-busy="true">
       <div className="flex items-center gap-[26px] border-b border-border pt-[22px] pb-[30px]">
@@ -137,8 +137,8 @@ function Skeleton() {
         <div>
           <div className={cn(bar, "h-[18px] w-[90%]")} />
           <div className={cn(bar, "mt-2.5 h-[18px] w-[80%]")} />
-          <div className={cn(bar, "mt-[30px] h-[52px] rounded-[14px]")} />
-          <div className={cn(bar, "mt-2 h-[52px] rounded-[14px]")} />
+          <div className={cn(bar, "mt-[30px] h-[52px] rounded-xl")} />
+          <div className={cn(bar, "mt-2 h-[52px] rounded-xl")} />
         </div>
         <div className={cn(bar, "h-[220px] rounded-2xl")} />
       </div>
@@ -226,7 +226,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void start(agent.id, { question: text })}
-                      className="flex min-h-[52px] w-full items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3 text-left text-[15px] hover:border-line-hover hover:shadow-[0_4px_14px_rgb(60_50_30/6%)] disabled:opacity-60"
+                      className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left text-[15px] hover:border-line-hover hover:shadow-[0_4px_14px_rgb(60_50_30/6%)] disabled:opacity-60"
                     >
                       <MessageSquare className="size-[18px] shrink-0" aria-hidden="true" />
                       <span className="min-w-0 flex-1 break-words">{text}</span>
