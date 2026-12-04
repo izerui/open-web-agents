@@ -159,7 +159,8 @@ export function buildSnippets({
   // 示例过不了入参校验时,在代码里也写明 —— 代码常被单独复制走,只靠界面提示不够
   const todo = sample.valid ? "" : "需要按实际填写:示例入参未通过该智能体的 inputSchema 校验";
 
-  const keyHint = "将 OWA_REQUEST_ID 设为这笔业务请求的唯一编号。同一笔重试沿用原编号，新任务换新编号。";
+  const keyHint =
+    "将 OWA_REQUEST_ID 设为这笔业务请求的唯一编号。同一笔重试沿用原编号，新任务换新编号。";
   const curl = `${todo ? `# ${todo}\n` : ""}# ${keyHint}
 # 需要 curl 和 jq
 (

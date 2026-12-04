@@ -23,3 +23,9 @@ dump.rdb
 /test-results/
 /playwright-report/
 /test-results-html/
+
+# Vitest 把配置文件复制成带时间戳的临时 .mjs 再加载,进程被强杀时会漏下这些副本。
+# 它们躺在仓库根、是完整的配置文件副本,于是 biome check . 会把它们当源码 lint 并报错 ——
+# 一次异常的测试运行就能让本地的 lint 永久红灯,而 CI 上从不会复现(干净检出)。
+# 归入忽略,让 lint / git status / git add 三处都不再看见它
+*.timestamp-*.mjs

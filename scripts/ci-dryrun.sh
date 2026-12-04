@@ -30,17 +30,17 @@ ok()   { echo "  ✓ $*"; }
 bad()  { echo "  ✗ $*"; fail=1; }
 
 step "job:check — 建库(用 mysql2 而非 mysql CLI)"
-OWA_DATABASE_URL="$DB_URL" node scripts/ensure-databases.mjs owa owa_test >/dev/null 2>&1 \
+# 只建 owa_test:check job 的单测全读 OWA_TEST_DATABASE_URL,owa 没有消费者。
+# 库名必须和 ci.yml 一模一样,否则本地绿、CI 红这种偏差会一直藏着
+OWA_DATABASE_URL="$DB_URL" node scripts/ensure-databases.mjs owa_test >/dev/null 2>&1 \
   && ok "ensure-databases" || bad "ensure-databases"
 
-step "job:check — 迁移(两个库都迁)"
-for db in owa owa_test; do
-  OWA_DATABASE_URL="$BASE_DB/$db" \
-  OWA_REDIS_URL="$REDIS_URL" \
-  OWA_SESSION_SECRET=ci-session-secret \
-  OWA_SECRET_KEY=ci-secret-key \
-    pnpm db:migrate >/dev/null 2>&1 && ok "migrate $db" || bad "migrate $db"
-done
+step "job:check — 迁移"
+OWA_DATABASE_URL="$BASE_DB/owa_test" \
+OWA_REDIS_URL="$REDIS_URL" \
+OWA_SESSION_SECRET=ci-session-secret \
+OWA_SECRET_KEY=ci-secret-key \
+  pnpm db:migrate >/dev/null 2>&1 && ok "migrate owa_test" || bad "migrate owa_test"
 
 export OWA_TEST_DATABASE_URL="$BASE_DB/owa_test"
 export OWA_TEST_REDIS_URL="$REDIS_URL"
@@ -75,7 +75,10 @@ else
 fi
 
 step "job:e2e — build"
-export OWA_DATABASE_URL="$BASE_DB/owa"
+# 库名跟 ci.yml 的 e2e job 对齐用 owa_test,不是 owa。
+# e2e 里有几个用例(billing / market / receipt-live)会直连数据库改自己刚建的账号,
+# 它们头部硬校验库名含 test —— 指到 owa 会当场抛错。这条漂移曾经真踩过
+export OWA_DATABASE_URL="$BASE_DB/owa_test"
 export OWA_REDIS_URL="$REDIS_URL"
 export OWA_SESSION_SECRET=ci-session-secret-not-for-production
 export OWA_SECRET_KEY=ci-secret-key-not-for-production
