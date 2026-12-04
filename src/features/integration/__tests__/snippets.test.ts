@@ -216,10 +216,7 @@ function runFile(cmd: string, file: string): Promise<RunOutcome> {
     execFile(
       cmd,
       [file],
-      {
-        env: { ...process.env, OWA_API_KEY: "k", OWA_REQUEST_ID: "receipt-6000" },
-        timeout: 15_000,
-      },
+      { env: { ...process.env, OWA_API_KEY: "k", OWA_REQUEST_ID: "receipt-6000" }, timeout: 15_000 },
       (err, stdout, stderr) => {
         const code = err ? (typeof err.code === "number" ? err.code : null) : 0;
         ok({ code, stdout, stderr, ms: Date.now() - t0 });

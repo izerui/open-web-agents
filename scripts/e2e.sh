@@ -53,16 +53,9 @@ else
   # MCP 测试连接的 e2e 把模拟 MCP 服务放在本机内网地址上:内网须显式放行(回环与云元数据始终禁止)。
   # 测试据 OWA_E2E_ALLOW_PRIVATE 得知放行了
   export OWA_E2E_ALLOW_PRIVATE="${OWA_WEBHOOK_ALLOW_PRIVATE:-1}"
-  # 【不用 pnpm start(next start)】next.config.ts 是 output:"standalone",这两者官方明说
-  # 不兼容(next start 自己会警告改用 server.js)。实测代价不只是警告:同机同产物下
-  # next start 每条请求约 1 秒、standalone 约 2 毫秒,而 beforeAll 串行要打十几条请求、
-  # 运行类用例还要等服务把一轮跑完 —— 这点固定开销专门坑在最慢的那条路径上。
-  # 走 standalone 还顺带验了 Dockerfile 的真实启动方式
   OWA_WEBHOOK_ALLOW_PRIVATE="$OWA_E2E_ALLOW_PRIVATE" \
   OWA_INVOKE_RATE_LIMIT_PER_AGENT="$OWA_E2E_INVOKE_AGENT_LIMIT" \
-  OWA_AUTH_IP_RATE_LIMIT="${OWA_AUTH_IP_RATE_LIMIT:-0}" \
-  PORT="$PORT" HOSTNAME=0.0.0.0 \
-    node scripts/start-standalone.mjs >"$LOG" 2>&1 &
+  OWA_AUTH_IP_RATE_LIMIT="${OWA_AUTH_IP_RATE_LIMIT:-0}" PORT="$PORT" pnpm start >"$LOG" 2>&1 &
   SERVER_PID=$!
 
   ready=""

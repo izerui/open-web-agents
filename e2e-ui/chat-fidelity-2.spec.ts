@@ -6,7 +6,8 @@ import { type Page, type Route, expect, test } from "@playwright/test";
 import { docShotDir } from "./doc-shots";
 
 const OUT =
-  process.env.OWA_SHOT_DIR ?? docShotDir("docs/design/implementation/fidelity/chat/after2");
+  process.env.OWA_SHOT_DIR ??
+  docShotDir("docs/design/implementation/fidelity/chat/after2");
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: path.join(OUT, `${name}.png`), animations: "disabled" });
 

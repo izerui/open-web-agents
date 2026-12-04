@@ -75,12 +75,11 @@ jobs:
           set -euo pipefail
           # 用 mysql2(本来就是依赖)而不是 mysql 命令行:
           # GitHub 的 ubuntu 运行器默认不带 mysql 客户端,靠它会直接 command not found
-          # 只迁 owa_test:这个 job 的单测全部读 OWA_TEST_DATABASE_URL。
-          # owa 库由服务容器的 MYSQL_DATABASE 自动建出来,但 e2e 在【下一个 job】里
-          # 用自己的 owa_test,这里迁它没有任何消费者 —— 少跑一次迁移就少一处
-          # "本地和 CI 各迁各的库"的偏差(scripts/ci-dryrun.sh 曾因此指向 owa)
-          node scripts/ensure-databases.mjs owa_test
-          OWA_DATABASE_URL="mysql://root:ci-password@127.0.0.1:3306/owa_test" pnpm db:migrate
+          node scripts/ensure-databases.mjs owa owa_test
+          # 两个库都要迁:owa 给 e2e 用,owa_test 给契约测试用
+          for db in owa owa_test; do
+            OWA_DATABASE_URL="mysql://root:ci-password@127.0.0.1:3306/$db" pnpm db:migrate
+          done
 
       - run: pnpm typecheck
       - run: pnpm lint
@@ -133,10 +132,7 @@ jobs:
           --health-retries=20
 
     env:
-      # 库名必须是 owa_test:e2e 里有一部分用例(billing、market、receipt-live)会
-      # 直连数据库改自己刚建的账号,它们的头部硬校验库名含 test —— 指到 owa 会当场
-      # 抛错。用 owa_test 也顺带保证这套测试永远打不到生产库。
-      OWA_DATABASE_URL: mysql://root:ci-password@127.0.0.1:3306/owa_test
+      OWA_DATABASE_URL: mysql://root:ci-password@127.0.0.1:3306/owa
       OWA_REDIS_URL: redis://127.0.0.1:6379
       # 生产模式下缺这两个会【拒绝启动】(见 env.ts)—— 顺带也验证了那条路径
       OWA_SESSION_SECRET: ci-session-secret-not-for-production
@@ -157,12 +153,7 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      # 服务容器只会自动建 MYSQL_DATABASE 那一个库(owa),owa_test 得自己建。
-      # 单独跑一次 db:migrate 前必须先有库,所以建库和迁移分两步。
-      - name: 建测试库并迁移
-        run: |
-          node scripts/ensure-databases.mjs owa_test
-          pnpm db:migrate
+      - run: pnpm db:migrate
       - run: pnpm build
 
       - name: 端到端(自动起停服务)
