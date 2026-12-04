@@ -305,12 +305,9 @@ function build(): Container {
   // 私有执行器保留历史实体;新运行始终使用代码中的受限配置。
   void seedBuiltin(
     {
-      inRowLock: (fn) =>
-        db.transaction(async (tx) => {
-          const txDb = tx as unknown as Db;
-          await new MysqlGrantRepo(txDb).revokeAllForResource("agent", ARCHITECT_AGENT_ID);
-          return fn({ agents: new MysqlAgentRepo(txDb) });
-        }),
+      inRowLock: mysqlSeedInRowLock(db, async (tx) => {
+        await new MysqlGrantRepo(tx).revokeAllForResource("agent", ARCHITECT_AGENT_ID);
+      }),
     },
     {
       id: ARCHITECT_AGENT_ID,

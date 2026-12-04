@@ -37,7 +37,7 @@ jobs:
         image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: ci-password
-          MYSQL_DATABASE: owa
+          MYSQL_DATABASE: owa_test
         ports: ["3306:3306"]
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-password"
@@ -64,22 +64,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: 建测试库并迁移
+      - name: 迁移测试库
         shell: bash
         env:
-          OWA_DATABASE_URL: mysql://root:ci-password@127.0.0.1:3306/owa
+          OWA_DATABASE_URL: mysql://root:ci-password@127.0.0.1:3306/owa_test
           OWA_REDIS_URL: redis://127.0.0.1:6379
           OWA_SESSION_SECRET: ci-session-secret
           OWA_SECRET_KEY: ci-secret-key
-        run: |
-          set -euo pipefail
-          # 用 mysql2(本来就是依赖)而不是 mysql 命令行:
-          # GitHub 的 ubuntu 运行器默认不带 mysql 客户端,靠它会直接 command not found
-          node scripts/ensure-databases.mjs owa owa_test
-          # 两个库都要迁:owa 给 e2e 用,owa_test 给契约测试用
-          for db in owa owa_test; do
-            OWA_DATABASE_URL="mysql://root:ci-password@127.0.0.1:3306/$db" pnpm db:migrate
-          done
+        # 每个 job 的 MySQL 服务会独立创建 MYSQL_DATABASE。
+        run: pnpm db:migrate
 
       - run: pnpm typecheck
       - run: pnpm lint
@@ -115,7 +108,7 @@ jobs:
         image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: ci-password
-          MYSQL_DATABASE: owa
+          MYSQL_DATABASE: owa_test
         ports: ["3306:3306"]
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-password"
@@ -132,7 +125,7 @@ jobs:
           --health-retries=20
 
     env:
-      OWA_DATABASE_URL: mysql://root:ci-password@127.0.0.1:3306/owa
+      OWA_DATABASE_URL: mysql://root:ci-password@127.0.0.1:3306/owa_test
       OWA_REDIS_URL: redis://127.0.0.1:6379
       # 生产模式下缺这两个会【拒绝启动】(见 env.ts)—— 顺带也验证了那条路径
       OWA_SESSION_SECRET: ci-session-secret-not-for-production

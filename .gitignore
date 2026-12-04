@@ -23,3 +23,6 @@ dump.rdb
 /test-results/
 /playwright-report/
 /test-results-html/
+
+# Vite/Vitest generated config bundles.
+/vitest*.config.*.timestamp-*.mjs

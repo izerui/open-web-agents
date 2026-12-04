@@ -30,17 +30,15 @@ ok()   { echo "  ✓ $*"; }
 bad()  { echo "  ✗ $*"; fail=1; }
 
 step "job:check — 建库(用 mysql2 而非 mysql CLI)"
-OWA_DATABASE_URL="$DB_URL" node scripts/ensure-databases.mjs owa owa_test >/dev/null 2>&1 \
+OWA_DATABASE_URL="$DB_URL" node scripts/ensure-databases.mjs owa_test >/dev/null 2>&1 \
   && ok "ensure-databases" || bad "ensure-databases"
 
-step "job:check — 迁移(两个库都迁)"
-for db in owa owa_test; do
-  OWA_DATABASE_URL="$BASE_DB/$db" \
-  OWA_REDIS_URL="$REDIS_URL" \
-  OWA_SESSION_SECRET=ci-session-secret \
-  OWA_SECRET_KEY=ci-secret-key \
-    pnpm db:migrate >/dev/null 2>&1 && ok "migrate $db" || bad "migrate $db"
-done
+step "job:check — 迁移测试库"
+OWA_DATABASE_URL="$BASE_DB/owa_test" \
+OWA_REDIS_URL="$REDIS_URL" \
+OWA_SESSION_SECRET=ci-session-secret \
+OWA_SECRET_KEY=ci-secret-key \
+  pnpm db:migrate >/dev/null 2>&1 && ok "migrate owa_test" || bad "migrate owa_test"
 
 export OWA_TEST_DATABASE_URL="$BASE_DB/owa_test"
 export OWA_TEST_REDIS_URL="$REDIS_URL"
@@ -75,7 +73,7 @@ else
 fi
 
 step "job:e2e — build"
-export OWA_DATABASE_URL="$BASE_DB/owa"
+export OWA_DATABASE_URL="$BASE_DB/owa_test"
 export OWA_REDIS_URL="$REDIS_URL"
 export OWA_SESSION_SECRET=ci-session-secret-not-for-production
 export OWA_SECRET_KEY=ci-secret-key-not-for-production

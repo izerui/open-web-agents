@@ -39,6 +39,71 @@ if (!TEST_DB_URL) {
   });
 
   describe("内置智能体种子(真实 MySQL)", () => {
+    it.each([
+      ["ER_LOCK_DEADLOCK", 4],
+      ["ER_DUP_ENTRY", 1],
+    ] as const)("%s:失败后回滚,重试有界且不吞掉错误", async (code, expectedAttempts) => {
+      const id = `seed-error-${randomUUID().slice(0, 8)}`;
+      ids.push(id);
+      const failure = Object.assign(new Error("transaction failed"), { code });
+      let attempts = 0;
+      await expect(
+        mysqlSeedInRowLock(db)(async ({ agents }) => {
+          attempts++;
+          await agents.upsert({
+            id,
+            ownerId: "system",
+            name: "回滚验证",
+            config: { systemPrompt: "不可提交", model: "sonnet" },
+          });
+          throw failure;
+        }),
+      ).rejects.toBe(failure);
+      expect(attempts).toBe(expectedAttempts);
+      expect(await repo.get(id)).toBeNull();
+    });
+
+    it("两个新智能体同时初始化:空行间隙锁发生死锁后仍完整写入两份定义", async () => {
+      const prefix = `seed-${randomUUID().slice(0, 8)}`;
+      const definitions: Agent[] = ["a", "b"].map((suffix) => ({
+        id: `${prefix}-${suffix}`,
+        ownerId: "system",
+        name: suffix,
+        config: { systemPrompt: suffix, model: "sonnet" },
+      }));
+      ids.push(...definitions.map((a) => a.id));
+      let arrivals = 0;
+      let release!: () => void;
+      const bothLocked = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const results = await Promise.allSettled(
+        definitions.map((definition) =>
+          seedBuiltin(
+            {
+              ...depsFor(definition.id),
+              pauseAt: async (point) => {
+                if (point !== "decided") return;
+                // 两个事务都锁住同一间隙后再 INSERT,稳定触发 MySQL 死锁。
+                if (++arrivals >= 2) release();
+                await bothLocked;
+              },
+            },
+            definition,
+          ),
+        ),
+      );
+      expect(results).toEqual([
+        { status: "fulfilled", value: "insert" },
+        { status: "fulfilled", value: "insert" },
+      ]);
+      for (const definition of definitions) {
+        const saved = await repo.get(definition.id);
+        expect(saved?.config.systemPrompt).toBe(definition.config.systemPrompt);
+        expect(saved?.seedHash).toBeTruthy();
+      }
+    });
+
     it("没人改过:代码里的定义更新后能升级;管理员改过:保留", async () => {
       const id = `builtin-${randomUUID().slice(0, 8)}`;
       ids.push(id);

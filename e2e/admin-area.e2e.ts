@@ -9,8 +9,8 @@
 // 【静默降级成只看自己】而不是放行,也不是报错。这条规则一旦写反
 // (比如 `wantAll || isAdmin`),全平台数据就对所有人敞开了。
 
-import { beforeAll, describe, expect, it } from "vitest";
-import { BASE, type Client, newUser, serverUp } from "./client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { BASE, type Client, newAdmin, newUser, serverUp } from "./client";
 
 type GroupsRes = { groups?: { id: string; name: string }[]; scope?: string; canViewAll?: boolean };
 type UsageRes = { scope?: string; canViewAll?: boolean };
@@ -30,49 +30,39 @@ async function landing(client: Client, path: string) {
 
 describe("管理员区边界", () => {
   let member: Client;
-  /**
-   * 管理员对照组。
-   *
-   * 【为什么可能拿不到】role 只在注册时定:库里【第一个】用户才是 admin,
-   * 且没有任何接口能改 role。所以只有对着全新库跑,这里才拿得到管理员;
-   * 重复跑同一个库时第一个用户早就存在了,拿不到它的密码。
-   *
-   * 拿不到就明确 skip 掉正向用例,而不是让它悄悄不跑 ——
-   * 一套"拒绝一切"的测试也能全绿,那种绿是没有意义的。
-   */
-  let admin: Client | null = null;
+  let admin: Client;
+  let restoreAdmin = async () => {};
 
   beforeAll(async () => {
     if (!(await serverUp())) {
       throw new Error("e2e 需要一个跑着的服务。用 `pnpm test:e2e`(自动起停)。");
     }
 
-    const first = await newUser("admin");
-    const firstMe = await first.get<{ user?: { role?: string } }>("/api/auth");
-    if (firstMe.body.user?.role === "admin") admin = first;
+    ({ admin, restore: restoreAdmin } = await newAdmin("admin-area"));
 
-    // 上面那个占掉了"第一个用户"的位置,这个必定是普通用户
+    // 管理员已显式准备,后续注册应保持普通用户身份。
     member = await newUser("member");
     const me = await member.get<{ user?: { role?: string } }>("/api/auth");
     expect(me.body.user?.role).toBe("user");
   });
 
-  it("管理员能进 /admin/ops(对照组 —— 防止全靠拒绝拿满分)", async (ctx) => {
-    if (!admin) ctx.skip();
-    const r = await landing(admin as Client, "/admin/ops");
+  afterAll(async () => {
+    await restoreAdmin();
+  });
+
+  it("管理员能进 /admin/ops(对照组 —— 防止全靠拒绝拿满分)", async () => {
+    const r = await landing(admin, "/admin/ops");
     expect(r.status).toBe(200);
   });
 
-  it("管理员的 scope=all 是真的放行,不是也被降级了", async (ctx) => {
-    if (!admin) ctx.skip();
-    const r = await (admin as Client).get<UsageRes>("/api/usage?scope=all");
+  it("管理员的 scope=all 是真的放行,不是也被降级了", async () => {
+    const r = await admin.get<UsageRes>("/api/usage?scope=all");
     expect(r.body.scope).toBe("all");
     expect(r.body.canViewAll).toBe(true);
   });
 
-  it("管理员不带 scope 时仍然只看自己 —— 身份不隐式放大范围", async (ctx) => {
-    if (!admin) ctx.skip();
-    const r = await (admin as Client).get<GroupsRes>("/api/groups");
+  it("管理员不带 scope 时仍然只看自己 —— 身份不隐式放大范围", async () => {
+    const r = await admin.get<GroupsRes>("/api/groups");
     expect(r.body.scope).toBe("self");
   });
 

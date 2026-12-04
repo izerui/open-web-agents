@@ -5,9 +5,7 @@ import path from "node:path";
 import { type Page, type Route, expect, test } from "@playwright/test";
 import { docShotDir } from "./doc-shots";
 
-const OUT = docShotDir(
-  "docs/design/implementation/fidelity/chat/after",
-);
+const OUT = docShotDir("docs/design/implementation/fidelity/chat/after");
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: path.join(OUT, `${name}.png`), animations: "disabled" });
 
