@@ -6,7 +6,6 @@
 
 产品目标是面向 B 端与 C 端的智能体平台:市场直接使用、AI 创建与维护、Web 对话与第三方 API,
 模型能力由平台统一提供。智能体可定义 `outputSchema`,让系统调用获得经校验的结构化结果。
-市场、多模态能力、积分与套餐的实施进度见 [统一路线图](docs/reports/2026-10-14-platform-roadmap.md)。
 
 ```
 企业后端 ──invoke──▶ 智能体 ──▶ { "verdict": "pass", "issues": [...], "score": 88 }
@@ -754,11 +753,9 @@ pnpm db:migrate
 
 ## 设计文档
 
-- `docs/superpowers/specs/2026-07-26-open-web-agents-design.md` — 需求与产品蓝图
-- `docs/superpowers/specs/2026-07-26-open-web-agents-architecture.md` — 分层、模块、端口、设计模式
-- `docs/superpowers/specs/2026-07-28-open-web-agents-current-design.md` — **按当前代码收敛后的详细设计基线**
-- `docs/architecture-deviations.md` — **代码与文稿不一致的地方,以及每一处的理由**
+- `agents.md` — **按当前代码整理的设计文档**:定位、领域模型、模块、运行链路
+- `docs/vision.md` — 平台愿景与示例场景
+- `docs/architecture-deviations.md` — **代码偏离最初设计稿的地方,以及每一处的理由**
 - `docs/billing.md` — **积分计费设计**:一次运行(多轮)从受理冻结到结算多退少补,积分怎么算
 
-两份 specs 是动工前写的,**原样保留、不回填修改** —— 它记录的是当时的判断,
-改掉它就抹掉了「我们后来知道了什么」。偏离都记在第三份文件里。
+最初的动工前设计稿已从仓库移除(需要时到 git 历史里查),偏离及理由仍记在 `docs/architecture-deviations.md`。
