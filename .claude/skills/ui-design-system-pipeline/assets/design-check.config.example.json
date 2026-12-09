@@ -1,0 +1,27 @@
+{
+  "designFile": "DESIGN.md",
+  "prototypeDir": "docs/design/prototype",
+  "previewFile": "docs/design/prototype/design-preview.html",
+  "codeDirs": ["src"],
+  "codeExts": [".ts", ".tsx", ".js", ".jsx", ".vue", ".svelte", ".css", ".scss"],
+  "ignoreDirs": ["node_modules", ".next", "dist", "build", "shots", "__tests__"],
+  "ignoreFilePatterns": ["\\.test\\.", "\\.spec\\."],
+  "tokenCssFile": "src/app/globals.css",
+  "tokenCssSelector": ":root",
+  "tokenCssMap": {
+    "--background": "canvas",
+    "--foreground": "ink",
+    "--primary": "primary",
+    "--border": "line"
+  },
+  "tokenCssAutoMatchSameName": true,
+  "tailwind": true,
+  "extraFontSizes": [],
+  "extraRadiusValues": ["999px", "9999px", "50%"],
+  "extraRoundedArbitrary": ["inherit"],
+  "prototypeIgnoreLinePatterns": [],
+  "copyRules": [
+    { "pattern": "暂无", "message": "文案「暂无…」改成「还没有…」" },
+    { "pattern": ">\\s*确定\\s*<", "message": "按钮不写「确定」，写说明结果的动词短语" }
+  ]
+}
