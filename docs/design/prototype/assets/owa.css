@@ -423,14 +423,14 @@ table.tb tr[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:
 .seg.has-thumb button.on,.stages.has-thumb .stg.on{background:transparent;box-shadow:none}
 .owa-ink.still,.owa-thumb.still{transition:none}
 
-/* ---- ① 第一次打开页面：按真实版式显示加载占位 ---- */
+/* ---- ① 第一次打开页面：按真实版式显示加载占位（带 .owa-keep 的区域已经有内容，不画占位，如构建页换智能体时的左侧列表） ---- */
 @keyframes owa-pulse{from{opacity:1}to{opacity:.55}}
-.owa-boot :is(table.tb tbody td,.stat,.mcard,.st-card,.sit,.witem,.bl-it,.ch-row,.b-item,.lst .li,.case,.lc,.ver,.hit,.mfilter .chip){color:transparent!important;animation:owa-pulse .6s ease-in-out infinite alternate}
-.owa-boot :is(table.tb tbody td,.stat,.mcard,.st-card,.sit,.witem,.bl-it,.ch-row,.b-item,.lst .li,.case,.lc,.ver,.hit,.mfilter .chip) *{visibility:hidden}
-.owa-boot table.tb tbody td{background:linear-gradient(var(--band),var(--band)) no-repeat 12px 50%/60% 10px}
-.owa-boot :is(.sit,.witem,.bl-it,.ch-row,.b-item,.lst .li,.ver,.mfilter .chip){background:linear-gradient(var(--band),var(--band)) no-repeat 12px 50%/62% 10px}
-.owa-boot :is(.stat,.mcard,.st-card,.case,.lc,.hit){background:linear-gradient(var(--band),var(--band)) no-repeat 18px 18px/42% 12px,linear-gradient(var(--line2),var(--line2)) no-repeat 18px 42px/68% 10px,var(--c-surface)}
-.owa-boot :is(.sit,.witem,.bl-it,.ch-row,.b-item).on{background:linear-gradient(var(--band),var(--band)) no-repeat 12px 50%/62% 10px,var(--c-surface)}
+.owa-boot :is(table.tb tbody td,.stat,.mcard,.st-card,.sit,.witem,.bl-it,.ch-row,.b-item,.lst .li,.case,.lc,.ver,.hit,.mfilter .chip):not(.owa-keep *){color:transparent!important;animation:owa-pulse .6s ease-in-out infinite alternate}
+.owa-boot :is(table.tb tbody td,.stat,.mcard,.st-card,.sit,.witem,.bl-it,.ch-row,.b-item,.lst .li,.case,.lc,.ver,.hit,.mfilter .chip):not(.owa-keep *) *{visibility:hidden}
+.owa-boot table.tb tbody td:not(.owa-keep *){background:linear-gradient(var(--band),var(--band)) no-repeat 12px 50%/60% 10px}
+.owa-boot :is(.sit,.witem,.bl-it,.ch-row,.b-item,.lst .li,.ver,.mfilter .chip):not(.owa-keep *){background:linear-gradient(var(--band),var(--band)) no-repeat 12px 50%/62% 10px}
+.owa-boot :is(.stat,.mcard,.st-card,.case,.lc,.hit):not(.owa-keep *){background:linear-gradient(var(--band),var(--band)) no-repeat 18px 18px/42% 12px,linear-gradient(var(--line2),var(--line2)) no-repeat 18px 42px/68% 10px,var(--c-surface)}
+.owa-boot :is(.sit,.witem,.bl-it,.ch-row,.b-item).on:not(.owa-keep *){background:linear-gradient(var(--band),var(--band)) no-repeat 12px 50%/62% 10px,var(--c-surface)}
 
 /* 列表重新加载（筛选、刷新）用的占位：OWA.skel.table() / OWA.skel.lines() */
 .owa-skel-bar{display:block;height:10px;border-radius:5px;background:var(--band);animation:owa-pulse .6s ease-in-out infinite alternate}
@@ -835,7 +835,7 @@ body.show-gaps #gap-fab{background:var(--c-primary);color:var(--c-on-primary)}
 .owa-sprog{background:linear-gradient(90deg,var(--c-brand),var(--c-primary))}
 .owa-skel-bar{background:linear-gradient(90deg,var(--c-surface-muted) 0%,var(--c-surface-subtle) 50%,var(--c-surface-muted) 100%) 0 0/200% 100%;animation:owa-shim 1.2s linear infinite;border-radius:5px}
 @keyframes owa-shim{from{background-position:100% 0}to{background-position:-100% 0}}
-.owa-boot table.tb tbody td{background-image:linear-gradient(var(--c-surface-muted),var(--c-surface-muted))}
+.owa-boot table.tb tbody td:not(.owa-keep *){background-image:linear-gradient(var(--c-surface-muted),var(--c-surface-muted))}
 :is(.wcard:has(.steps .spin),.ccard:has(.ch-live),.bchat:has(#b-msgs .spin),.case:has(.spin))::after{background:conic-gradient(from var(--owa-ang),transparent 0 70%,var(--c-brand) 82%,var(--c-accent-line) 88%,transparent 94%),conic-gradient(from calc(var(--owa-ang) + 180deg),transparent 0 78%,color-mix(in srgb,var(--c-brand) 60%,transparent) 90%,transparent 96%)}
 :is(.approval .btn:not(.ghost):not(.danger),.askc:not(.done) .ft .btn:not(.ghost))::before{animation-name:owa-pulse-brand}
 @keyframes owa-pulse-brand{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c-brand) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}

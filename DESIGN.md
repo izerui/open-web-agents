@@ -432,6 +432,10 @@ motion:
     duration: 200ms
     delay: 0ms
     timingFunction: ease
+  load-progress:
+    duration: 1400ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.1, 0.6, 0.2, 1)
   menu-enter:
     duration: 180ms
     delay: 0ms
@@ -1136,8 +1140,13 @@ components:
 | `check-pop` | 350ms ease-out | 勾选完成：缩放 0.4 → 1.15 → 1 |
 | `fresh-flash` | 1200ms ease-out | 「刚更新」从亮黄渐回暖黄 |
 | `spinner` | 800ms linear 循环 | 加载圈 |
+| `load-progress` | 1400ms 减速曲线走到 75%，补满 180ms，淡出 250ms | 顶部 2px 加载进度条：页面上有加载占位时出现 |
 | `run-sweep` | 1800ms 循环 | 智能体运行中，主区顶部 1px 近黑扫描线 |
 
+- **加载 = 占位 + 顶部进度条，数据到了直接出现**。工作页（控制台、工作室、对话、开发者、账户、管理）第一次打开不做内容块错峰、表格逐行、标题逐字这类浮现；只保留统计数字滚动和图表长出。展示页（探索首页、智能体详情、登录）的大标题逐字浮现、首页展示区块整块浮现一次。
+- **页内刷新、重试不加动效**：占位保持原表头、原行数和行高，整块区域原地变灰、工具栏留着，页面不缩不弹；结果直接替换，不闪行、不滚数字、不重播标题，只弹「已刷新」。
+- 同一页里换一个对象（如构建页左侧换智能体）时，已经显示的列表不重新加载、不画成占位，滚动位置不变，只有右侧内容加载。
+- 时机和参数的完整表见 `docs/design/spec/motion.md`。
 - 只动 `transform` 和 `opacity`，不动会引起重排的属性。
 - 遵守 `prefers-reduced-motion`：关闭循环动画和进场位移，扫描线改成静止的半透明细线。
 
@@ -1220,7 +1229,7 @@ components:
 
 ### 浮层 → `@docs/design/prototype/design-preview.html#modal`
 
-弹窗默认 520px，按内容在 440–720px 之间取（表单窄、表格和对比宽），18px 圆角，内边距 `26px 28px`，底部按钮右对齐、间距 10px；菜单 14px 圆角、项高 38px；抽屉从右侧滑入，默认 440px，详情多的加宽到 460–560px；⌘K 面板 640px、距顶 120px、输入 56px 高 16px 字、条目 40px 高。
+弹窗默认 520px，按内容在 440–720px 之间取（表单窄、表格和对比宽），18px 圆角，内边距 `26px 28px`，底部按钮右对齐、间距 10px；菜单 14px 圆角、项高 38px；抽屉从右侧滑入，默认 440px，详情多的加宽到 460–560px；⌘K 面板（同 PawMaaS）640px、最高 72% 屏高、距顶 120px、实底，遮罩只压暗不模糊；输入行 52px 高 15px 字，左边放大镜、右边 `Esc` 键帽；条目最少 40px 高，带图标，右侧灰字写所属空间，选中项浅橙底、图标变主色、右侧出现回车符，鼠标移到哪选中就跟到哪；输入时命中的字标主色；底部一行键盘提示「↑ ↓ 选择 · ↵ 打开」。
 
 ### 对话与构建专用 → `@docs/design/prototype/design-preview.html#user-bubble`
 

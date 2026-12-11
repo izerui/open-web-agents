@@ -339,6 +339,9 @@ const RUNS_MORE = [
 
 /* ================= 状态 ================= */
 const ST = OWA.st.all();
+/* 从左侧列表换智能体（原型里是整页跳转）：列表已经在了，不再画成占位，也保住滚动位置；只有右边显示加载占位 */
+const KEEP_LIST = (() => { try { const v = sessionStorage.getItem("owa.keep"); sessionStorage.removeItem("owa.keep"); return v === null ? null : Number(v) || 0; } catch { return null; } })();
+if (KEEP_LIST !== null) setTimeout(() => { const b = $(".blist"); if (b) b.scrollTop = KEEP_LIST; }, 0);
 const meta = MY_AGENTS.find((a) => a.id === AID) || {};
 const S = {
   agent: AID, owner: !(meta.own === "shared-write" || meta.own === "shared-read"), ownerName: meta.by || "",
@@ -553,7 +556,7 @@ function list() {
   });
   if (S.agent === "new") items.unshift(`<button class="bl-it on">${avatar(34)}<div><div class="t">${esc(S.data.name || "新智能体")}</div><div class="s">${S.created ? "草稿，已自动保存" : "草稿，未保存"}</div></div></button>`);
   if (S.agent === "contract-diff-copy") items.unshift(`<button class="bl-it on">${avatar(34)}<div><div class="t">${esc(S.data.name)}</div><div class="s">草稿</div></div></button>`);
-  return `<aside class="blist"><div class="hd"><span>我的智能体（${MY_AGENTS.length}）</span><button class="ibtn" data-a="new">${ic("plus", 15)}新建</button></div>
+  return `<aside class="blist${KEEP_LIST !== null ? " owa-keep" : ""}"><div class="hd"><span>我的智能体（${MY_AGENTS.length}）</span><button class="ibtn" data-a="new">${ic("plus", 15)}新建</button></div>
     ${items.join("")}
     <div class="b-blfoot muted">本月已用 ${OWA.me().month} 积分</div></aside>`;
 }
@@ -1328,6 +1331,7 @@ const A = {
   "open-agent": (t) => {
     const id = t.dataset.id, own = t.dataset.own;
     if (id === S.agent) return;
+    try { sessionStorage.setItem("owa.keep", String($(".blist")?.scrollTop || 0)); } catch {}
     if (id === "expense-reviewer") location.href = "build.html#orch";
     else if (own === "shared-read") location.href = "build.html?ro=1&id=" + id;
     else if (id === "fx-helper") location.href = "build.html?id=fx-helper#orch";

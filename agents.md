@@ -208,7 +208,7 @@ Open Web Agents 是一个基于 `@anthropic-ai/claude-agent-sdk` 的多智能体
 优先级:原型 > `DESIGN.md` > 现有代码。所有界面改动必须遵守以下流程:
 
 1. 功能新增或修改,先在 `docs/design/prototype/` 里改原型(样式取值参照 `DESIGN.md`)
-2. 确认原型效果后,改动若涉及颜色、字号、组件样式等规范,同步更新 `DESIGN.md` 和 `src/app/globals.css`
+2. 确认原型效果后,改动若涉及颜色、字号、组件样式等规范,同步更新 `DESIGN.md` 和 `src/app/globals.css`;涉及动效时机(加载占位、刷新、进场、浮层)的,同步更新 `docs/design/spec/motion.md` 的时机表和 `DESIGN.md` 的 Motion 章节
 3. 再改 `src/` 里的代码,按 `DESIGN.md` 实现;颜色、字号等用 `globals.css` 的 token,不写裸色值
 4. `DESIGN.md` 与原型对不上时以原型为准并修正 `DESIGN.md`;代码与 `DESIGN.md` 对不上时改代码
 5. 改过原型或 `DESIGN.md` 后跑 `pnpm design:check`(原型里每个颜色、字号都要在 `DESIGN.md` 里,代码颜色变量与规范一致,`--write` 同步预览页)和 `pnpm design:lint`(Google 官方格式与对比度检查;边框色未被组件引用、`motion` 未识别这 11 条提示是预期内的)
