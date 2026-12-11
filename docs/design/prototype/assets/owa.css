@@ -36,13 +36,22 @@ body{background:var(--bg);min-width:1280px}
 .menu hr{border:0;border-top:1px solid var(--line2);margin:4px 0}
 #palette{position:fixed;inset:0;z-index:95;background:rgba(27,27,26,.28);display:none;align-items:flex-start;justify-content:center;padding-top:120px}
 #palette.on{display:flex}
-#palette .pbox{width:640px;background:var(--c-surface);border-radius:18px;box-shadow:0 20px 60px rgba(40,35,25,.2);overflow:hidden;animation:rise .2s}
-#palette input{width:100%;height:56px;border:0;border-bottom:1px solid var(--line2);padding:0 20px;font-size:16px;outline:none}
-#palette .pl{max-height:420px;overflow:auto;padding:6px}
-#palette .pg{font-size:12px;color:var(--sub);padding:8px 12px 4px}
-#palette .pi{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:14px}
-#palette .pi.sel,#palette .pi:hover{background:var(--c-surface-hover-strong)}
-#palette .pi .k{margin-left:auto;font-size:12px;color:var(--sub)}
+#palette .pbox{width:640px;max-width:100%;max-height:72vh;display:flex;flex-direction:column;background:var(--c-surface);border-radius:18px;box-shadow:0 20px 60px rgba(40,35,25,.2);overflow:hidden;animation:rise .2s}
+/* ⌘K 面板（PawMaaS 同款）：放大镜＋输入框＋Esc，列表带图标，选中项右侧回车符，底部键盘提示 */
+#palette .pin{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-bottom:1px solid var(--c-line-soft);flex:none;color:var(--sub)}
+#palette input{flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-size:15px;color:var(--ink)}
+#palette .pl{overflow-y:auto;overscroll-behavior:contain;padding:6px}
+#palette .pg{font-size:12px;font-weight:500;color:var(--sub);padding:10px 10px 4px}
+#palette .pi{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:14px}
+#palette .pi > svg{color:var(--sub);flex:none}
+#palette .pi .pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#palette .pi mark{background:transparent;color:var(--c-primary);font-weight:600}
+#palette .pi .k{font-size:13px;color:var(--sub);white-space:nowrap}
+#palette .pi .ent{visibility:hidden;color:var(--sub);display:flex}
+#palette .pi.sel .ent{visibility:visible}
+#palette .pi.sel > svg{color:var(--c-primary)}
+#palette .pfoot{display:flex;gap:14px;align-items:center;padding:8px 14px;border-top:1px solid var(--c-line-soft);font-size:12px;color:var(--sub);flex:none}
+#palette .pfoot > span{display:flex;align-items:center;gap:4px}
 a.navlink{color:inherit;text-decoration:none}
 .kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--sub);background:var(--c-surface)}
 .empty-state{padding:56px 24px;text-align:center}
@@ -428,6 +437,14 @@ table.tb tr[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:
 .owa-skel-tb td{padding:15px 12px}
 .owa-skel-lines{display:flex;flex-direction:column;gap:12px;padding:20px}
 
+/* 顶部细进度条：有加载占位时出现（PawMaaS 同款，owa.js 按占位自动加）；只动 transform / opacity */
+.owa-prog{position:fixed;left:0;right:0;top:0;height:2px;z-index:300;pointer-events:none;opacity:0}
+.owa-prog i{display:block;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--c-primary),var(--c-primary-hover));border-radius:0 2px 2px 0;box-shadow:0 0 8px color-mix(in srgb,var(--c-primary) 50%,transparent)}
+.owa-prog.run{opacity:1}
+.owa-prog.run i{transform:scaleX(.75);transition:transform 1.4s cubic-bezier(.1,.6,.2,1)}
+.owa-prog.run.done{opacity:0;transition:opacity .25s var(--ease) .18s}
+.owa-prog.run.done i{transform:none;transition:transform .18s var(--ease)}
+
 /* ---- ② 数据到了：工作类页面（列表、表格、卡片、侧栏、对话）占位消失后内容直接出现，不浮现、不逐行；
    只有探索首页的展示区块（大标题区、正在工作、分区）整块错峰浮现一次 ---- */
 @keyframes owa-in{from{opacity:0;transform:translateY(6px)}}
@@ -572,9 +589,9 @@ table.tb tr.owa-fresh td{animation:flash 1.2s ease-out}
 /* 乱码解码（#scramble）：Key 明文出现时 */
 .owa-scr{font-variant-numeric:tabular-nums}
 
-/* 毛玻璃（#glass）：弹窗遮罩、⌘K、菜单、原型浮标 */
-#modal,#palette{-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2)}
-#palette .pbox,.menu{background:color-mix(in srgb,var(--c-surface) 86%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+/* 毛玻璃（#glass）：弹窗遮罩、菜单、原型浮标；⌘K 跟 PawMaaS 一样用实底、遮罩不模糊 */
+#modal{-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2)}
+.menu{background:color-mix(in srgb,var(--c-surface) 86%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
 #proto-fab,#gap-fab,#theme-fab{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 
 /* 高度自动过渡（#autoh）：折叠面板展开收起 */

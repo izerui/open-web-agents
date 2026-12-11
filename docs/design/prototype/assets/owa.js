@@ -46,6 +46,7 @@ const P = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   chev: '<path d="M9 6l6 6-6 6"/>',
+  enter: '<path d="M9 10l-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>',
@@ -266,13 +267,16 @@ function palette(open = true) {
   if (!p) {
     p = document.createElement("div");
     p.id = "palette";
-    p.innerHTML = `<div class="pbox"><input id="pal-q" placeholder="搜索页面、智能体、会话…" autocomplete="off"><div class="pl" id="pal-l"></div></div>`;
+    p.innerHTML = `<div class="pbox" role="dialog" aria-label="搜索"><div class="pin">${ic("search", 18)}<input id="pal-q" placeholder="搜索页面、智能体、会话…" autocomplete="off" aria-label="搜索"><span class="kbd">Esc</span></div><div class="pl" id="pal-l" role="listbox"></div>
+      <div class="pfoot"><span><span class="kbd">↑</span><span class="kbd">↓</span>选择</span><span><span class="kbd">↵</span>打开</span><span>输入名称或关键词直接筛选</span></div></div>`;
     document.body.appendChild(p);
     p.addEventListener("click", (e) => { if (e.target === p) palette(false); });
     $("#pal-q").addEventListener("input", renderPal);
+    /* 鼠标移到哪一项，选中就跟到哪一项（只有一处高亮） */
+    $("#pal-l").addEventListener("mousemove", (e) => { const it = e.target.closest(".pi"); if (it && !it.classList.contains("sel")) { $$("#pal-l .pi.sel").forEach((x) => x.classList.remove("sel")); it.classList.add("sel"); } });
     $("#pal-q").addEventListener("keydown", (e) => {
       const its = $$("#pal-l .pi"); let i = its.findIndex((x) => x.classList.contains("sel"));
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); its[i]?.classList.remove("sel"); i = (i + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length; its[i]?.classList.add("sel"); }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); its[i]?.classList.remove("sel"); i = (i + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length; its[i]?.classList.add("sel"); its[i]?.scrollIntoView({ block: "nearest" }); }
       if (e.key === "Enter" && its[i]) location.href = its[i].getAttribute("href");
       if (e.key === "Escape") palette(false);
     });
@@ -285,11 +289,17 @@ function renderPal() {
   const hit = (s) => !q || s.toLowerCase().includes(q.toLowerCase());
   const groups = {};
   const add = (g, html) => (groups[g] = groups[g] || []).push(html);
-  add("操作", `<a class="pi" href="studio.html#new">${ic("plus", 16)}新建智能体<span class="k">工作室</span></a>`);
-  add("操作", `<a class="pi" href="chat.html#new">${ic("chat", 16)}新会话<span class="k">对话</span></a>`);
-  PAGES.filter((p) => (!p[4] || OWA.admin) && hit(p[1] + p[3] + p[0])).forEach((p) => add("页面", `<a class="pi" href="${p[2]}">${ic("chev", 14)}${p[1]}<span class="k">${p[0]}</span></a>`));
-  MY_AGENTS.filter((a) => hit(a.n + a.id)).forEach((a) => add("智能体", `<a class="pi" href="build.html?agent=${a.id}">${av(a.k, 22)}${a.n}<span class="k">${a.st}</span></a>`));
-  SESSIONS.filter((s) => !s.archived && hit(s.t)).forEach((s) => add("会话", `<a class="pi" href="chat.html?session=${s.id}">${av(s.k, 22)}${s.t}<span class="k">${s.turns} 轮</span></a>`));
+  /* 一项 = 图标 + 名称（命中的字标主色）+ 右侧说明 + 选中时的回车符 */
+  const hl = (t) => { const k = q && t.toLowerCase().indexOf(q.toLowerCase()); return q && k >= 0 ? esc(t.slice(0, k)) + "<mark>" + esc(t.slice(k, k + q.length)) + "</mark>" + esc(t.slice(k + q.length)) : esc(t); };
+  const item = (href, icon, title, meta) => `<a class="pi" role="option" href="${href}">${icon}<span class="pt">${hl(title)}</span><span class="k">${meta}</span><span class="ent">${ic("enter", 14)}</span></a>`;
+  const side = Object.values(SIDES).flatMap((g) => g.flatMap(([, its]) => its));
+  const PIC = { "explore.html": "home", "market-detail.html": "store", "chat.html": "chat", "studio.html": "grid", "build.html#orch": "layers", "build.html#eval": "check", "build.html#pub": "upload", "build.html#acc": "link", "build.html#run": "pulse" };
+  const pic = (h) => PIC[h] || side.find(([sh]) => sh === h)?.[2] || "file";
+  add("操作", item("studio.html#new", ic("plus", 16), "新建智能体", "工作室"));
+  add("操作", item("chat.html#new", ic("chat", 16), "新会话", "对话"));
+  PAGES.filter((p) => (!p[4] || OWA.admin) && hit(p[1] + p[3] + p[0])).forEach((p) => add("页面", item(p[2], ic(pic(p[2]), 16), p[1], p[0])));
+  MY_AGENTS.filter((a) => hit(a.n + a.id)).forEach((a) => add("智能体", item(`build.html?agent=${a.id}`, av(a.k, 20), a.n, a.st)));
+  SESSIONS.filter((s) => !s.archived && hit(s.t)).forEach((s) => add("会话", item(`chat.html?session=${s.id}`, av(s.k, 20), s.t, `${s.turns} 轮`)));
   const order = q ? ["页面", "智能体", "会话", "操作"] : ["操作", "页面", "智能体", "会话"];
   const html = order.filter((g) => groups[g]).map((g) => `<div class="pg">${g}</div>${groups[g].slice(0, q ? 20 : 6).join("")}`).join("");
   $("#pal-l").innerHTML = html || `<div class="empty-state muted">没有匹配「${esc(q)}」的页面、智能体或会话</div>`;
@@ -605,6 +615,25 @@ OWA.skel = {
     return `<div class="owa-skel-lines" aria-busy="true" aria-label="正在加载">${Array.from({ length: n }, (_, i) => `<span class="owa-skel-bar" style="width:${w[i % w.length]}%"></span>`).join("")}</div>`;
   },
 };
+
+/* 顶部细进度条（PawMaaS 同款）：页面上有加载占位（第一次打开、页内刷新、重试）时往前走、到 75% 等着，
+   占位消失就补满再淡出——告诉用户「在取数据」，不是卡住了。页面不用改，按占位自动出现 */
+(() => {
+  const bar = document.createElement("div");
+  bar.className = "owa-prog"; bar.setAttribute("aria-hidden", "true"); bar.innerHTML = "<i></i>";
+  let on = false, t = 0, pend = 0;
+  const set = (v) => {
+    if (v === on) return;
+    on = v;
+    if (!bar.isConnected) document.body.append(bar);
+    clearTimeout(t);
+    if (v) { bar.className = "owa-prog"; void bar.offsetWidth; bar.className = "owa-prog run"; }
+    else { bar.className = "owa-prog run done"; t = setTimeout(() => { if (!on) bar.className = "owa-prog"; }, 600); }
+  };
+  const check = () => { pend = 0; if (document.body) set(!!document.querySelector('.owa-boot, [aria-busy="true"]')); };
+  new MutationObserver((list) => { if (!pend && list.some((m) => m.target !== bar && m.target.parentNode !== bar)) pend = requestAnimationFrame(check); })
+    .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "aria-busy"] });
+})();
 
 /* =====================================================================
    效果库：按已有的类名自动挂效果，页面不用改。参考 docs/design/frontend-effects
