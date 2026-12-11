@@ -14,7 +14,7 @@ import { TopNav } from "./top-nav";
 import { PendingBadge, useAdminPending } from "./use-admin-pending";
 
 /**
- * 全站外壳(coze-v3「对话搭建」):60px 顶栏 + 可选的 220px 左侧栏 + 主区。
+ * 全站外壳(coze-v3「对话搭建」):56px 顶栏 + 可选的 220px 左侧栏 + 主区。
  *
  * - side:开发者 / 账户 / 平台管理三个空间有自己的页面清单,放在左侧栏
  * - fullBleed:对话页、构建页自己管分栏和滚动,主区不加内边距也不滚动
@@ -56,7 +56,7 @@ export function AppShell({
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
       <a
         href="#main-content"
-        className="sr-only z-50 focus:not-sr-only focus:absolute focus:rounded-full focus:bg-card focus:p-3"
+        className="sr-only z-50 focus:not-sr-only focus:absolute focus:rounded-sm focus:bg-card focus:p-3"
       >
         跳到主要内容
       </a>
@@ -67,7 +67,7 @@ export function AppShell({
       {!onSearchAction && <CommandPalette open={paletteOpen} onOpenChangeAction={setPaletteOpen} />}
       <div className="flex min-h-0 flex-1">
         {side && (
-          <aside className="w-[220px] shrink-0 overflow-y-auto border-r border-border px-3 py-[18px] max-md:hidden">
+          <aside className="w-[220px] shrink-0 overflow-y-auto border-r border-border bg-background px-3 py-[18px] max-md:hidden">
             <SideNav kind={side} />
           </aside>
         )}
@@ -98,8 +98,8 @@ export function AppShell({
                 onClick={() => setMenuOpen(false)}
                 aria-current={current === s.key ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center rounded-xl border border-transparent px-3 text-[15px] text-ink-secondary hover:bg-accent",
-                  current === s.key && "border-border bg-background font-semibold text-foreground",
+                  "flex h-11 items-center rounded-sm px-3 text-[15px] font-medium text-ink-secondary hover:bg-surface-hover",
+                  current === s.key && "bg-card font-semibold text-foreground shadow-xs",
                 )}
               >
                 {s.label}

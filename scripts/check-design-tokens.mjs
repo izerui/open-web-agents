@@ -9,6 +9,7 @@
  *   1. 原型（docs/design/prototype 下的 html/css/js）里出现的每个颜色，都在 DESIGN.md 的 colors 里；
  *   2. 原型里出现的每个字号，都在 DESIGN.md 的 typography 里（移动端展示板等原型工具除外，见 PROTOTYPE_ONLY_SIZES）；
  *   3. src/app/globals.css 里与规范对应的颜色变量，取值和 DESIGN.md 一致（对照表见 CODE_TOKEN_MAP，同名变量自动对照）；
+ *      深色主题 :root[data-theme="dark"] 与 DESIGN.md colors.dark 同样逐个对照；
  *   5. 产品代码（src）类名里不写死色值，其余地方出现的颜色、text-[Npx] 字号、圆角都在 DESIGN.md 里；
  *   6. 原型与代码的圆角在规范档位里（胶囊用全圆角），文案不出现「暂无」「确定」按钮「机器人」；
  *   4. 预览页 design-preview.html 的参数块与 DESIGN.md 同步。
@@ -35,7 +36,7 @@ const CODE_TOKEN_MAP = {
   "--popover": "surface",
   "--primary": "primary",
   "--primary-foreground": "on-primary",
-  "--brand": "primary",
+  "--brand": "brand",
   "--secondary": "control-groove",
   "--muted": "surface-hover",
   "--muted-foreground": "muted",
@@ -53,7 +54,7 @@ const CODE_TOKEN_MAP = {
   "--band": "band",
   "--fresh": "fresh",
   "--user-bubble": "user-bubble",
-  "--input": "line",
+  "--input": "control-border",
   "--ring": "ring",
   "--sidebar": "canvas",
   "--sidebar-active": "surface",
@@ -173,27 +174,34 @@ for (const file of walk(PROTO)) {
     });
 }
 
-// 3：代码颜色变量
+// 3：代码颜色变量（浅色 :root 对 colors 顶层；深色 :root[data-theme="dark"] 对 colors.dark）
 const css = readFileSync(join(ROOT, "src/app/globals.css"), "utf8");
-const rootBlock = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-const sameName = Object.fromEntries(
-  Object.keys(colors)
-    .filter(
-      (k) =>
-        !k.includes(".") &&
-        new RegExp(`\\s--${k}:`).test(rootBlock) &&
-        !Object.values(CODE_TOKEN_MAP).includes(k),
-    )
-    .map((k) => [`--${k}`, k]),
-);
-for (const [cssVar, key] of Object.entries({ ...CODE_TOKEN_MAP, ...sameName })) {
-  const m = rootBlock.match(new RegExp(`\\s${cssVar}:\\s*(#[0-9a-fA-F]{6})`));
-  const want = colors[key]?.toUpperCase();
-  if (!m) problems.push(`globals.css 缺少 ${cssVar}（对应 DESIGN.md colors.${key}）`);
-  else if (m[1].toUpperCase() !== want) {
-    problems.push(`globals.css ${cssVar} = ${m[1]}，DESIGN.md colors.${key} = ${want}`);
+const lightKeys = Object.keys(colors).filter((k) => !k.includes("."));
+function checkBlock(label, block, pick) {
+  const sameName = Object.fromEntries(
+    lightKeys
+      .filter(
+        (k) =>
+          new RegExp(`\\s--${k}:`).test(block) &&
+          !(`--${k}` in CODE_TOKEN_MAP) &&
+          !Object.values(CODE_TOKEN_MAP).includes(k),
+      )
+      .map((k) => [`--${k}`, k]),
+  );
+  for (const [cssVar, key] of Object.entries({ ...CODE_TOKEN_MAP, ...sameName })) {
+    const m = block.match(new RegExp(`\\s${cssVar}:\\s*(#[0-9a-fA-F]{6})`));
+    const want = pick(key)?.toUpperCase();
+    if (!m) problems.push(`globals.css ${label} 缺少 ${cssVar}（对应 DESIGN.md colors.${key}）`);
+    else if (m[1].toUpperCase() !== want) {
+      problems.push(`globals.css ${label} ${cssVar} = ${m[1]}，DESIGN.md 对应值 = ${want}`);
+    }
   }
 }
+checkBlock("浅色", css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? "", (k) => colors[k]);
+const darkBlock = css.match(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/)?.[1];
+if (darkBlock) checkBlock("深色", darkBlock, (k) => colors[`dark.${k}`]);
+else
+  problems.push('globals.css 缺少深色主题 :root[data-theme="dark"]（对应 DESIGN.md colors.dark）');
 
 // 5：产品代码——类名里不写色值；其余地方（SVG、头像数据、独立出错页）出现的颜色必须在规范里
 for (const file of walk(join(ROOT, "src"), /\.(tsx?|css)$/).filter(

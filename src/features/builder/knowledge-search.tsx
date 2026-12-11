@@ -85,7 +85,7 @@ export function KnowledgeSearch({ agentId }: { agentId: string }) {
             {result.hits.map((h) => (
               <li
                 key={`${h.docId}-${h.index}`}
-                className="rounded-xl border border-border p-2.5 text-[13px]"
+                className="rounded-md border border-border p-2.5 text-[13px]"
                 data-testid="knowledge-hit"
               >
                 <p className="mb-1 flex items-center gap-2">

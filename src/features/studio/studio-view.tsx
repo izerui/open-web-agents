@@ -1,6 +1,7 @@
 "use client";
 
 import { AgentAvatar } from "@/components/agent-avatar";
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { AppShell } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,7 +43,7 @@ const VIEW_KEY = "owa:studio-view";
 
 function StateBox({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border border-border bg-card px-6 py-14 text-center">
+    <div className="flex flex-col items-center rounded-lg border border-line-soft bg-card shadow-card px-6 py-14 text-center">
       {children}
     </div>
   );
@@ -51,7 +52,7 @@ function StateBox({ children }: { children: React.ReactNode }) {
 function SkeletonCard() {
   const bar = "block rounded-md bg-accent motion-safe:animate-pulse";
   return (
-    <div className="flex flex-col gap-2.5 rounded-3xl border border-border bg-card px-5 pt-5 pb-4">
+    <div className="flex flex-col gap-2.5 rounded-lg border border-line-soft bg-card shadow-card px-5 pt-5 pb-4">
       <div className="flex items-center gap-3">
         <i className={cn(bar, "size-12 rounded-full")} />
         <div className="flex-1">
@@ -165,7 +166,7 @@ export function StudioView({
   if (error && !agents) {
     body = (
       <StateBox>
-        <p className="mb-1.5 font-display text-[22px] font-bold">智能体列表加载失败</p>
+        <p className="mb-1.5 font-display text-[22px] font-semibold">智能体列表加载失败</p>
         <p className="mb-5 text-[15px] text-muted-foreground">{error}</p>
         <Button variant="outline" onClick={reload}>
           重试
@@ -194,7 +195,7 @@ export function StudioView({
     body = (
       <StateBox>
         <AgentAvatar id="agent-architect" size={64} className="mb-4" />
-        <p className="mb-1.5 font-display text-[22px] font-bold">还没有智能体</p>
+        <p className="mb-1.5 font-display text-[22px] font-semibold">还没有智能体</p>
         <p className="mb-5 max-w-[520px] text-[15px] text-muted-foreground">
           说清规则，智能体设计器帮你配好模型、工具、知识和评测；也可以先去探索里克隆一个现成的。
         </p>
@@ -210,7 +211,7 @@ export function StudioView({
     const searching = q.trim() !== "";
     body = (
       <StateBox>
-        <p className="mb-1.5 font-display text-[22px] font-bold">
+        <p className="mb-1.5 font-display text-[22px] font-semibold">
           {searching
             ? "没有匹配的智能体"
             : tab === "shared"
@@ -251,7 +252,7 @@ export function StudioView({
       <div className="mx-auto w-full max-w-[1440px] px-4 pt-6 pb-16 md:px-14 md:pt-[34px]">
         <header className="mb-[22px] flex flex-wrap items-end gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-[28px] leading-tight font-bold md:text-[36px]">
+            <h1 className="font-display text-[28px] leading-tight font-[650] tracking-[-0.018em] md:text-[36px]">
               我的智能体
             </h1>
             <p className="mt-1.5 text-[15px] text-muted-foreground max-md:text-base">
@@ -289,10 +290,10 @@ export function StudioView({
               onChange={(e) => setQ(e.target.value)}
               placeholder="搜索名称、ID 或描述"
               aria-label="搜索智能体"
-              className="rounded-full pl-10 max-md:h-11 [&::-webkit-search-cancel-button]:hidden"
+              className="pl-10 max-md:h-11 [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
-          <fieldset className="inline-flex rounded-full bg-secondary p-[3px] max-md:ml-auto">
+          <fieldset className="owa-seg max-md:ml-auto">
             <legend className="sr-only">显示方式</legend>
             {(
               [
@@ -307,14 +308,12 @@ export function StudioView({
                 aria-label={label}
                 title={label}
                 onClick={() => changeView(key)}
-                className={cn(
-                  "grid h-[30px] w-11 place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong max-md:h-10",
-                  view === key && "bg-card text-foreground shadow-xs",
-                )}
+                className="w-11 px-0! max-md:h-10"
               >
                 <Icon className="size-4" aria-hidden="true" />
               </button>
             ))}
+            <SlideIndicator kind="thumb" memoKey="studio-view" />
           </fieldset>
         </div>
 

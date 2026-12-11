@@ -1,5 +1,6 @@
 "use client";
 
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { SpaceShell } from "@/components/space-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -279,10 +280,7 @@ export function BillingView({
   return (
     <SpaceShell area={admin ? "admin" : "personal"} title={admin ? "计费" : "用量与费用"}>
       {admin && (
-        <nav
-          aria-label="计费管理分区"
-          className="mb-5 flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border"
-        >
+        <nav aria-label="计费管理分区" className="owa-tabs mb-5">
           {(
             [
               ["overview", "概览"],
@@ -296,14 +294,11 @@ export function BillingView({
               aria-current={adminView === view ? "page" : undefined}
               aria-controls={`billing-${view}`}
               onClick={() => openAdminView(view)}
-              className={cn(
-                "-mb-px flex h-11 shrink-0 items-center border-b-2 border-transparent px-3.5 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-accent",
-                adminView === view && "border-foreground font-semibold text-foreground",
-              )}
             >
               {label}
             </button>
           ))}
+          <SlideIndicator kind="ink" memoKey="billing-admin" />
         </nav>
       )}
       {error && !confirm && (
@@ -373,7 +368,7 @@ export function BillingView({
           <BatchCreditDialog open={batchOpen} onOpenChange={setBatchOpen} onDone={() => load()} />
         )}
         {admin && selected?.disabled && (
-          <p className="mb-4 flex items-start gap-2 rounded-xl border border-warning-line bg-warning-surface px-3.5 py-2.5 text-sm text-warning-text">
+          <p className="mb-4 flex items-start gap-2 rounded-md border border-warning-line bg-warning-surface px-3.5 py-2.5 text-sm text-warning-text">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             这个账号已停用。发放的积分会留在账户里，恢复账号后才能使用。
           </p>
@@ -382,7 +377,7 @@ export function BillingView({
           <div className="mb-4 grid gap-4 lg:grid-cols-2">
             <section
               aria-label="账号信息"
-              className="min-w-0 rounded-2xl border border-border bg-card px-[22px] py-5"
+              className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5"
             >
               <h2 className="break-all text-base font-semibold">{selected?.email ?? accountId}</h2>
               <p className="mt-1 mb-3 text-xs text-muted-foreground">
@@ -447,7 +442,7 @@ export function BillingView({
             </section>
             <section
               aria-label="人工发放积分"
-              className="min-w-0 rounded-2xl border border-border bg-card px-[22px] py-5"
+              className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5"
             >
               <h2 className="text-base font-semibold">人工发放积分</h2>
               <p className="mt-1 mb-3 text-xs text-muted-foreground">
@@ -553,7 +548,7 @@ export function BillingView({
               </div>
             ) : null}
             {statement?.month?.limitPending && (
-              <p className="mb-4 flex items-start gap-2 rounded-xl border border-warning-line bg-warning-surface px-3.5 py-2.5 text-sm text-warning-text">
+              <p className="mb-4 flex items-start gap-2 rounded-md border border-warning-line bg-warning-surface px-3.5 py-2.5 text-sm text-warning-text">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                 旧上限还没按积分重设，设置前这个账号不能发起运行。
               </p>
@@ -694,7 +689,7 @@ function StatBox({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-border bg-card px-[18px] py-4">
+    <div className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[18px] py-4">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-1 break-all font-display text-2xl font-semibold" title={title}>
         {children}

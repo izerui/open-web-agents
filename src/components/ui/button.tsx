@@ -4,38 +4,49 @@ import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
+/*
+ * 按钮(原型 .btn / .ibtn,与 maas-api 原型逐项对齐):8px 圆角、500 字重、细阴影;按下轻缩到 0.98。
+ *   default     橙色主按钮(.btn),禁用是褪色橙 + 白字
+ *   outline     白底描边次按钮(.btn.ghost),悬停加深底色和边框,禁用整体半透明
+ *   destructive 白底红字红边(.btn.danger),悬停浅红底
+ *   success     绿色实底(.btn.ok)
+ *   ghost       无底小按钮(.ibtn):工具栏、行内操作
+ *   link        主色文字链接(.link)
+ */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong disabled:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-sm border border-transparent text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out-soft outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:active:scale-[0.98] disabled:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        /* 近黑胶囊:每屏最多一个的主操作 */
         default:
-          "bg-primary text-primary-foreground hover:bg-black disabled:bg-disabled disabled:text-disabled-text",
-        /* 白底红字:危险操作不用整块红,避免和主操作抢 */
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover disabled:bg-primary-disabled disabled:text-primary-foreground",
         destructive:
-          "border border-error-button-line bg-card text-destructive hover:bg-destructive-soft disabled:text-muted-foreground disabled:opacity-60",
+          "border-error-line bg-card text-destructive shadow-xs hover:bg-destructive-soft disabled:opacity-50",
         outline:
-          "border border-border bg-card text-foreground hover:bg-surface-hover-strong disabled:text-muted-foreground disabled:opacity-60",
+          "border-border bg-card text-foreground shadow-xs hover:border-line-hover hover:bg-surface-muted disabled:opacity-50",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-disabled disabled:text-muted-foreground disabled:opacity-60",
+          "bg-surface-muted text-foreground hover:bg-surface-hover-strong disabled:opacity-50",
         success:
-          "bg-success text-white hover:bg-success-text disabled:bg-disabled disabled:text-disabled-text",
+          "bg-success text-primary-foreground shadow-xs hover:bg-success-text disabled:bg-primary-disabled",
         ghost:
-          "text-ink-tag hover:bg-accent hover:text-accent-foreground disabled:opacity-50",
-        link: "rounded-none text-foreground underline decoration-line-dashed underline-offset-[3px] hover:decoration-foreground",
+          "text-ink-secondary hover:bg-surface-hover hover:text-foreground disabled:opacity-50",
+        link: "h-auto rounded-none border-0 px-0 text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current active:scale-100",
       },
       size: {
-        default: "h-10 px-[18px] has-[>svg]:px-4",
-        xs: "h-7 gap-1 px-2.5 text-xs has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3.5",
-        sm: "h-8 gap-1.5 px-3.5 text-[13px] has-[>svg]:px-3",
-        lg: "h-11 px-6 has-[>svg]:px-5",
-        icon: "size-10",
+        default: "h-10 px-4",
+        xs: "h-7 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-9 gap-1.5 px-3",
+        lg: "h-11 px-5",
+        icon: "size-9",
         "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3.5",
         "icon-sm": "size-8",
-        "icon-lg": "size-11",
+        "icon-lg": "size-10",
       },
     },
+    compoundVariants: [
+      /* 无底小按钮(.ibtn):32px 高、左右 10px */
+      { variant: "ghost", size: "sm", className: "h-8 px-2.5" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

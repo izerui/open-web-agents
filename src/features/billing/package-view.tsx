@@ -660,7 +660,7 @@ export function PackageView({
               <p className="py-5 text-sm text-muted-foreground">还没有订单</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="owa-tb w-full text-left text-xs">
                   <caption className="sr-only">积分套餐订单</caption>
                   <thead>
                     <tr className="border-b text-muted-foreground">
@@ -807,7 +807,7 @@ function UserPackages({
       </Banner>
       <PaymentInstructionsBox value={instructions} />
       {catalogError ? (
-        <div className="mb-4 rounded-2xl border border-border bg-card">
+        <div className="mb-4 rounded-lg border border-line-soft bg-card shadow-card">
           <EmptyState
             title="积分包没有载入"
             action={
@@ -823,11 +823,11 @@ function UserPackages({
       ) : packages === null ? (
         <div className="mb-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4" aria-busy>
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-48 rounded-2xl" />
+            <Skeleton key={i} className="h-48 rounded-lg" />
           ))}
         </div>
       ) : packages.length === 0 ? (
-        <div className="mb-4 rounded-2xl border border-border bg-card">
+        <div className="mb-4 rounded-lg border border-line-soft bg-card shadow-card">
           <EmptyState title="还没有上架的积分包">管理员上架积分包后会显示在这里。</EmptyState>
         </div>
       ) : (
@@ -835,10 +835,12 @@ function UserPackages({
           {packages.map((pack) => (
             <li
               key={pack.id}
-              className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-5"
+              className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-line-soft bg-card shadow-card p-5"
             >
               <div className="flex items-center gap-2">
-                <h3 className="min-w-0 break-words font-display text-lg font-bold">{pack.name}</h3>
+                <h3 className="min-w-0 break-words font-display text-lg font-semibold">
+                  {pack.name}
+                </h3>
                 {pack.recommended && <Badge variant="dark">推荐</Badge>}
                 <Badge variant="outline" className="ml-auto">
                   v{pack.version}
@@ -871,7 +873,7 @@ function UserPackages({
       <section
         ref={ordersRef}
         aria-label="我的订单"
-        className="scroll-mt-4 rounded-2xl border border-border bg-card"
+        className="scroll-mt-4 rounded-lg border border-line-soft bg-card shadow-card"
       >
         <CardHead
           title="我的订单"
@@ -911,7 +913,7 @@ function UserPackages({
           </EmptyState>
         ) : (
           <div className={tb.wrap}>
-            <table className={cn(tb.table, "min-w-[820px]")}>
+            <table className={cn("owa-tb", tb.table, "min-w-[820px]")}>
               <caption className="sr-only">我的积分包订单</caption>
               <thead>
                 <tr>

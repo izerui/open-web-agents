@@ -170,7 +170,7 @@ export function ProfileCard(p: ProfileProps) {
       <div className="mb-1.5 flex items-center gap-4 border-b border-line-soft pb-[18px]">
         <AgentAvatar id={d.id || "new-agent"} icon={d.icon || null} size={64} />
         <div className="min-w-0 flex-1">
-          <div className="truncate font-display text-2xl leading-tight font-bold">
+          <div className="truncate font-display text-2xl leading-tight font-semibold">
             {d.name.trim() || "还没起名字"}
           </div>
           <div className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
@@ -209,7 +209,7 @@ export function ProfileCard(p: ProfileProps) {
             key={s.key}
             data-sec={s.key}
             className={cn(
-              "scroll-mt-3 rounded-xl border-b border-line-soft transition-colors",
+              "scroll-mt-3 rounded-md border-b border-line-soft transition-colors",
               isFresh && "bg-fresh",
             )}
           >
@@ -234,7 +234,7 @@ export function ProfileCard(p: ProfileProps) {
                 {sectionSummary(s.key, d, ctx)}
               </span>
               {isFresh && (
-                <span className="inline-flex h-[22px] shrink-0 items-center rounded-full bg-fresh-tag px-2 text-xs text-fresh-text">
+                <span className="inline-flex h-[22px] shrink-0 items-center rounded-chip bg-fresh-tag px-2 text-xs text-fresh-text">
                   刚更新
                 </span>
               )}
@@ -317,7 +317,7 @@ function IdentityBody({ draft: d, set, agentId, takenIds, onIdEditing }: Profile
                 background: c,
                 boxShadow:
                   style.color === c
-                    ? "0 0 0 2px #fff, 0 0 0 4px #1C1C1C"
+                    ? "0 0 0 2px var(--card), 0 0 0 4px var(--primary)"
                     : "inset 0 0 0 1px rgba(0,0,0,.08)",
               }}
             />
@@ -436,7 +436,7 @@ function PromptBody({ draft: d, set, agentId }: ProfileProps) {
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => insert(v.name)}
-                className="inline-flex h-7 items-center rounded-full bg-surface-well px-2.5 font-mono text-xs text-ink-tag hover:bg-border"
+                className="inline-flex h-7 items-center rounded-chip bg-surface-well px-2.5 font-mono text-xs text-ink-tag hover:bg-border"
               >
                 {`{{${v.name}}}`}
               </button>
@@ -653,7 +653,7 @@ function AbilityBody(p: ProfileProps & { ask: Ask }) {
           }
         };
         return (
-          <div key={m.uid} className="mb-2 rounded-xl border border-border bg-card">
+          <div key={m.uid} className="mb-2 rounded-md border border-border bg-card">
             <div className="flex min-h-12 flex-wrap items-center gap-2.5 px-3 py-2.5">
               <Layers className="size-4 shrink-0 text-muted-foreground" />
               <b className={cn("font-semibold", inputMono)}>{m.name || "未命名"}</b>
@@ -684,7 +684,7 @@ function AbilityBody(p: ProfileProps & { ask: Ask }) {
               </TextButton>
             </div>
             {secrets.length > 0 && (
-              <div className="mx-3 mb-2.5 flex flex-wrap items-start gap-2 rounded-xl bg-warning-soft px-3 py-2.5 text-[13px] text-warning-text">
+              <div className="mx-3 mb-2.5 flex flex-wrap items-start gap-2 rounded-md bg-warning-soft px-3 py-2.5 text-[13px] text-warning-text">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <p className="m-0 min-w-0 flex-1">
                   这些看起来是密钥，直接写在了配置里：{secrets.map(secretSpotText).join("、")}
@@ -827,7 +827,7 @@ function AbilityBody(p: ProfileProps & { ask: Ask }) {
             subagents: x.subagents.map((r) => (r.uid === s.uid ? { ...r, ...next } : r)),
           }));
         return (
-          <div key={s.uid} className="mb-2 rounded-xl border border-border bg-card">
+          <div key={s.uid} className="mb-2 rounded-md border border-border bg-card">
             <div className="flex min-h-12 items-center gap-2.5 px-3 py-2.5">
               <AgentAvatar id={s.name || `sub-${i}`} size={22} />
               <b className={cn("shrink-0 font-semibold", inputMono)}>{s.name || "未命名"}</b>
@@ -927,7 +927,7 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
         在提示词、MCP 配置里用 {"{{变量名}}"}{" "}
         引用。「每人自己填」的值按使用者存放，密钥加密、谁都看不到，克隆的人也要填自己的；「固定值」由你填好、随智能体共享，别人直接用、也看得到，只适合服务地址、区域这类普通配置。
       </p>
-      <div className="mb-2.5 overflow-hidden rounded-xl border border-border">
+      <div className="mb-2.5 overflow-hidden rounded-md border border-border">
         {d.variables.length === 0 ? (
           <div className="px-3 py-2.5 text-sm text-muted-foreground">
             未定义变量。需要每个使用者提供的值（如令牌、部门）时添加。
@@ -1029,7 +1029,7 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
         <button
           type="button"
           onClick={() => update((x) => ({ ...x, variables: [...x.variables, newVariable(uid())] }))}
-          className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-card px-3.5 text-[13px] hover:bg-surface-hover-strong max-md:h-11"
+          className="inline-flex h-8 items-center gap-1 rounded-sm border border-border bg-card px-3.5 text-[13px] hover:bg-surface-muted hover:border-line-hover max-md:h-11"
         >
           <Plus className="size-3.5" />
           添加变量

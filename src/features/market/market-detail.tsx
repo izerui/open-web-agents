@@ -112,8 +112,8 @@ function StateCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 rounded-3xl border border-border bg-card px-6 py-14 text-center">
-      <p className="mb-1.5 font-display text-[22px] font-bold">{title}</p>
+    <div className="mt-6 rounded-lg border border-line-soft bg-card shadow-card px-6 py-14 text-center">
+      <p className="mb-1.5 font-display text-[22px] font-semibold">{title}</p>
       <p className="mb-[18px] text-[15px] text-muted-foreground">{text}</p>
       <div className="flex flex-wrap justify-center gap-2">{children}</div>
     </div>
@@ -137,10 +137,10 @@ function Skeleton() {
         <div>
           <div className={cn(bar, "h-[18px] w-[90%]")} />
           <div className={cn(bar, "mt-2.5 h-[18px] w-[80%]")} />
-          <div className={cn(bar, "mt-[30px] h-[52px] rounded-xl")} />
-          <div className={cn(bar, "mt-2 h-[52px] rounded-xl")} />
+          <div className={cn(bar, "mt-[30px] h-[52px] rounded-md")} />
+          <div className={cn(bar, "mt-2 h-[52px] rounded-md")} />
         </div>
-        <div className={cn(bar, "h-[220px] rounded-2xl")} />
+        <div className={cn(bar, "h-[220px] rounded-lg")} />
       </div>
       <p className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
         <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-foreground" />
@@ -164,7 +164,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
       <div className="flex items-center gap-[26px] border-b border-border pt-[22px] pb-[30px] max-md:flex-col max-md:items-start max-md:gap-4">
         <AgentAvatar id={agent.id} icon={agent.icon} size={112} className="max-md:size-[72px]" />
         <div className="min-w-0 flex-1">
-          <h1 className="mb-1.5 font-display text-[40px] leading-tight font-bold break-words max-md:text-[28px]">
+          <h1 className="mb-1.5 font-display text-[40px] leading-tight font-semibold break-words max-md:text-[28px]">
             {agent.name}
           </h1>
           <p className="text-[15px] text-muted-foreground">
@@ -201,7 +201,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
       <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-10 pt-[30px] max-lg:grid-cols-1">
         <div className="min-w-0">
           <section className="mb-[34px]">
-            <h2 className="mb-3 font-display text-[22px] font-bold">它能做什么</h2>
+            <h2 className="mb-3 font-display text-[22px] font-semibold">它能做什么</h2>
             {paragraphs.length ? (
               paragraphs.map((p) => (
                 <p
@@ -218,7 +218,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
 
           {starters.length > 0 && (
             <section className="mb-[34px]">
-              <h2 className="mb-3 font-display text-[22px] font-bold">试试这样问</h2>
+              <h2 className="mb-3 font-display text-[22px] font-semibold">试试这样问</h2>
               <ul className="space-y-2">
                 {starters.map((text, index) => (
                   <li key={`${index}-${text}`}>
@@ -226,7 +226,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void start(agent.id, { question: text })}
-                      className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left text-[15px] hover:border-line-hover hover:shadow-[0_4px_14px_rgb(60_50_30/6%)] disabled:opacity-60"
+                      className="flex min-h-[52px] w-full items-center gap-3 rounded-md border border-border bg-card px-4 py-3 text-left text-[15px] hover:border-line-hover hover:shadow-card disabled:opacity-60"
                     >
                       <MessageSquare className="size-[18px] shrink-0" aria-hidden="true" />
                       <span className="min-w-0 flex-1 break-words">{text}</span>
@@ -242,7 +242,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
           )}
 
           <section className="mb-[34px]">
-            <h2 className="mb-3 font-display text-[22px] font-bold">输入与输出</h2>
+            <h2 className="mb-3 font-display text-[22px] font-semibold">输入与输出</h2>
             <p className="-mt-1 mb-3.5 text-sm text-muted-foreground">
               用 API 调用时按输入契约传参，返回结果符合输出契约，可以直接被你的系统解析。
             </p>
@@ -263,14 +263,14 @@ function Detail({ agent }: { agent: MarketAgent }) {
 
         <aside className="space-y-4">
           <PriceCard agent={agent} price={price} />
-          <div className="rounded-2xl border border-border bg-card px-[22px] py-5">
+          <div className="rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5">
             <h3 className="mb-3 text-[15px] font-semibold">版本说明</h3>
             <VersionNotes agent={agent} published={published} />
             <p className="mt-2.5 text-xs text-muted-foreground">
               从这里开始的新对话使用审核通过的市场版。市场用户的 API 调用也跟随市场版本。
             </p>
           </div>
-          <div className="rounded-2xl border border-border bg-card px-[22px] py-5">
+          <div className="rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5">
             <h3 className="mb-3 text-[15px] font-semibold">基本信息</h3>
             <Kv label="ID">
               <span className="font-mono text-[13px] break-all">{agent.id}</span>
@@ -304,7 +304,7 @@ function VersionNotes({ agent, published }: { agent: MarketAgent; published: str
       {list.map((v) => (
         <li key={v.version} className="border-b border-line-soft pb-3 last:border-b-0 last:pb-0">
           <div className="flex items-center gap-2 text-sm">
-            <b className="font-display text-base">v{v.version}</b>
+            <b className="font-display font-semibold text-base">v{v.version}</b>
             {v.date && <span className="text-muted-foreground">{v.date}</span>}
             {v.version === agent.publishedVersion && (
               <Badge variant="success" className="ml-auto">
@@ -354,11 +354,11 @@ function Contract({ label, schema, empty }: { label: string; schema: unknown; em
         )}
       </div>
       {text ? (
-        <pre className="max-h-96 min-h-[210px] overflow-auto rounded-xl bg-surface-dark px-4 py-3.5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-on-dark">
+        <pre className="max-h-96 min-h-[210px] overflow-auto rounded-md bg-surface-dark px-4 py-3.5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-on-dark">
           {text}
         </pre>
       ) : (
-        <div className="min-h-[210px] rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
+        <div className="min-h-[210px] rounded-lg border border-line-soft bg-card shadow-card p-5 text-sm text-muted-foreground">
           {empty}
         </div>
       )}
@@ -384,9 +384,9 @@ function PriceCard({ agent, price }: { agent: MarketAgent; price: string | null 
   }, []);
 
   return (
-    <div className="rounded-2xl border border-border bg-card px-[22px] py-5">
+    <div className="rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5">
       <h3 className="mb-3 text-[15px] font-semibold">价格</h3>
-      <p className="font-display text-[28px] font-bold">
+      <p className="font-display text-[28px] font-semibold">
         {price ? price.replace(/\/次$/, "") : "按用量计费"}
         {price && (
           <span className="ml-1 font-sans text-[15px] font-normal text-muted-foreground">每次</span>

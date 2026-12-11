@@ -158,19 +158,17 @@ export function DesignerPanel({
       onDrop={canAttach ? (drop.onDrop as React.DragEventHandler) : undefined}
       className={cn(
         "relative flex min-h-0 flex-col overflow-hidden bg-surface-panel",
-        mode === "sheet"
-          ? "h-full"
-          : "rounded-3xl border border-line-strong shadow-[0_6px_24px_rgba(40,35,25,.06)]",
+        mode === "sheet" ? "h-full" : "rounded-md border border-line-strong shadow-card",
         mode === "normal" && "w-[428px] shrink-0 2xl:w-[460px]",
         wide && "min-w-0 flex-1",
       )}
     >
-      <div className="flex shrink-0 items-center gap-2 bg-surface-dark py-3 pr-2 pl-3 text-white">
+      <div className="flex shrink-0 items-center gap-2 bg-surface-dark py-3 pr-2 pl-3 text-on-dark-strong">
         <span className="rounded-full shadow-[0_0_0_2px_var(--line-dark)]">
           <AgentAvatar id="agent-architect" size={34} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="font-display text-[17px] leading-tight font-bold">智能体设计器</div>
+          <div className="font-display text-[17px] leading-tight font-semibold">智能体设计器</div>
           <div className="truncate text-xs text-line-dashed">由 agent-architect 驱动</div>
         </div>
         <button
@@ -179,15 +177,15 @@ export function DesignerPanel({
           disabled={!v || g.busy || v.legacy}
           title="查看全部待确认改动、冲突与校验问题"
           className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-2xl border border-line-dark px-2.5 text-[13px] whitespace-nowrap text-on-dark-strong hover:bg-surface-dark-hover disabled:opacity-50 max-md:h-11",
+            "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line-dark px-2.5 text-[13px] whitespace-nowrap text-on-dark-strong hover:bg-surface-dark-hover disabled:opacity-50 max-md:h-11",
             pendingCount > 0 &&
-              "border-on-dark-strong bg-on-dark-strong text-surface-dark hover:bg-white",
+              "border-on-dark-strong bg-on-dark-strong text-surface-dark hover:bg-on-dark",
           )}
         >
           <Layers className="size-[15px]" />
           差异与保存
           {pendingCount > 0 && (
-            <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-well bg-warning px-1 text-xs text-white">
+            <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-well bg-warning px-1 text-xs text-primary-foreground">
               {pendingCount}
             </b>
           )}
@@ -198,7 +196,7 @@ export function DesignerPanel({
             onClick={onToggleWide}
             aria-label={wide ? "收起设计器" : "展开设计器"}
             title={wide ? "收起设计器，回到档案编辑" : "展开设计器，放大对话"}
-            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark hover:bg-surface-dark-hover hover:text-white max-md:size-11"
+            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
           >
             {wide ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </button>
@@ -209,7 +207,7 @@ export function DesignerPanel({
             onClick={onCollapse}
             aria-label="收起到侧边"
             title="收起到侧边"
-            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark hover:bg-surface-dark-hover hover:text-white max-md:size-11"
+            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -246,7 +244,7 @@ export function DesignerPanel({
           type="button"
           disabled={lock}
           onClick={() => void g.create()}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-ink-tag hover:bg-accent disabled:opacity-50 max-md:h-11"
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-sm px-2 text-[13px] text-ink-secondary hover:bg-surface-hover disabled:opacity-50 max-md:h-11"
         >
           <Plus className="size-3.5" />
           新建设计
@@ -258,7 +256,7 @@ export function DesignerPanel({
           onClick={() => setFeedOpen(!feedOpen)}
           title="把试运行结果反馈给设计器"
           className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-ink-tag hover:bg-accent disabled:opacity-50 max-md:h-11",
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-sm px-2 text-[13px] text-ink-secondary hover:bg-surface-hover disabled:opacity-50 max-md:h-11",
             feedOpen && "bg-accent font-medium",
           )}
         >
@@ -333,7 +331,7 @@ export function DesignerPanel({
         {!g.sessionId ? (
           <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8 text-center">
             <AgentAvatar id="agent-architect" size={56} />
-            <div className="mt-3 mb-1 font-display text-xl">用对话设计一个智能体</div>
+            <div className="mt-3 mb-1 font-display font-semibold text-xl">用对话设计一个智能体</div>
             <p className="mt-0 mb-3.5 max-w-sm text-sm text-muted-foreground">
               说清楚要它做什么、按什么规则、要接哪些系统。设计器边问边改，每处改动先给你看差异，确认后才写进草稿。
             </p>
@@ -427,7 +425,7 @@ export function DesignerPanel({
         <ModelSetupNotice className="mx-3 mt-2" />
         <form
           className={cn(
-            "m-3 mt-1 rounded-3xl border border-border bg-card px-3 pt-2.5 pb-2 shadow-[0_1px_2px_rgba(0,0,0,.03)]",
+            "m-3 mt-1 rounded-lg border border-line-soft bg-card px-3 pt-2.5 pb-2 shadow-xs",
             v?.legacy && "opacity-60",
           )}
           onSubmit={(e) => {
@@ -441,7 +439,7 @@ export function DesignerPanel({
                 <li
                   key={`carried:${name}`}
                   title="已上传到这次设计的工作目录，发送时一起交给设计器"
-                  className="inline-flex h-7 max-w-full items-center gap-1 rounded-full border border-border pr-0.5 pl-2 text-xs text-muted-foreground"
+                  className="inline-flex h-7 max-w-full items-center gap-1 rounded-chip border border-border pr-0.5 pl-2 text-xs text-muted-foreground"
                 >
                   <FileIcon className="size-3 shrink-0" />
                   <span className="max-w-48 truncate">{name}</span>
@@ -459,7 +457,7 @@ export function DesignerPanel({
               {g.files.map((f) => (
                 <li
                   key={f.name}
-                  className="inline-flex h-7 max-w-full items-center gap-1 rounded-full border border-border pr-0.5 pl-2 text-xs text-muted-foreground"
+                  className="inline-flex h-7 max-w-full items-center gap-1 rounded-chip border border-border pr-0.5 pl-2 text-xs text-muted-foreground"
                 >
                   {f.type.startsWith("image/") ? (
                     <ImageIcon className="size-3 shrink-0" />
@@ -512,7 +510,7 @@ export function DesignerPanel({
               disabled={!canAttach || g.blocked}
               onClick={() => fileRef.current?.click()}
               title="添加业务文档，单个不超过 10MB，也可以直接拖进来"
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-ink-tag hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 max-md:size-11 max-md:justify-center max-md:px-0"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-sm px-2 text-[13px] text-ink-secondary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 max-md:size-11 max-md:justify-center max-md:px-0"
             >
               <Paperclip className="size-[15px]" />
               <span className="max-md:sr-only">添加附件</span>
@@ -553,9 +551,9 @@ export function DesignerPanel({
 
       {dragActive && (
         <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-[rgb(247_246_242/88%)]">
-          <div className="mx-4 rounded-3xl border-2 border-dashed border-ring bg-card px-8 py-8 text-center">
+          <div className="mx-4 rounded-lg border-2 border-dashed border-ring bg-card px-8 py-8 text-center">
             <Upload className="mx-auto size-8" />
-            <p className="mt-3 mb-1 font-display text-[22px]">松手交给设计器</p>
+            <p className="mt-3 mb-1 font-display font-semibold text-[22px]">松手交给设计器</p>
             <p className="text-sm text-muted-foreground">
               单个文件不超过 10MB，发送时上传到这次设计的工作目录
             </p>
@@ -594,7 +592,7 @@ export function DesignerPanel({
               {(v?.issues?.length ?? 0) > 0 && (
                 <div>
                   <div className="mb-1.5 text-sm font-semibold">校验问题，{v?.issues?.length}</div>
-                  <div className="overflow-hidden rounded-xl border border-border">
+                  <div className="overflow-hidden rounded-md border border-border">
                     {v?.issues?.map((i, n) => (
                       <div
                         key={`${i.field}-${n}`}
@@ -657,7 +655,7 @@ function StateBox({
     <div
       role={tone === "bad" ? "alert" : undefined}
       className={cn(
-        "mx-3 mt-2.5 flex shrink-0 items-start gap-2.5 rounded-xl px-3 py-2.5 text-[13px]",
+        "mx-3 mt-2.5 flex shrink-0 items-start gap-2.5 rounded-md px-3 py-2.5 text-[13px]",
         tone === "warn"
           ? "bg-warning-soft text-warning-text"
           : "bg-destructive-soft text-destructive",
@@ -681,7 +679,7 @@ function OutcomeList({ items }: { items: Outcome[] }) {
       {items.map((o) => (
         <div
           key={o.section}
-          className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[13px]"
+          className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-[13px]"
         >
           <Tag line>{sectionTitle(o.section)}</Tag>
           <span className="text-muted-foreground">{o.count} 处改动</span>
@@ -717,7 +715,7 @@ function NextStepBar({
     <div
       aria-live="polite"
       className={cn(
-        "rise-in mx-3 mb-1 flex shrink-0 items-start gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 shadow-[0_8px_24px_rgba(40,35,25,.08)]",
+        "rise-in mx-3 mb-1 flex shrink-0 items-start gap-2.5 rounded-md border border-border bg-card px-3 py-2.5 shadow-pop",
         wide && "mx-auto w-[min(760px,calc(100%-24px))]",
       )}
     >
@@ -767,8 +765,8 @@ function PendingChanges({
   return (
     <div
       className={cn(
-        "shrink-0 overflow-hidden rounded-xl border border-border bg-card",
-        !inline && "mx-3 mb-1 shadow-[0_8px_24px_rgba(40,35,25,.08)]",
+        "shrink-0 overflow-hidden rounded-md border border-border bg-card",
+        !inline && "mx-3 mb-1 shadow-pop",
         wide && !inline && "mx-auto w-[min(760px,calc(100%-24px))]",
       )}
     >
@@ -800,7 +798,7 @@ function PendingChanges({
                   <Tag tone="warn">{sectionTitle(section)}</Tag>
                   <span className="text-xs text-muted-foreground">{changes.length} 处改动</span>
                 </div>
-                <div className="mx-3 overflow-hidden rounded-xl border border-border">
+                <div className="mx-3 overflow-hidden rounded-md border border-border">
                   {changes.map((c) => (
                     <ChangeBlock key={`${c.kind}:${c.path}`} c={c} />
                   ))}
@@ -857,7 +855,7 @@ function TrialFeedback({
   }, [g.loadTrialRuns]);
   const label = (s: string) => (s === "success" ? "成功" : s === "failed" ? "失败" : "已取消");
   return (
-    <div className="max-h-72 overflow-auto rounded-xl border border-border bg-card px-3 py-2.5 shadow-[0_12px_32px_rgba(40,35,25,.16)]">
+    <div className="max-h-72 overflow-auto rounded-md border border-border bg-card px-3 py-2.5 shadow-pop">
       <div className="mb-1 flex items-center gap-2">
         <b className="text-[13px]">从试运行结果反馈</b>
         <span className="text-xs text-muted-foreground">选一条交给设计器</span>
@@ -907,7 +905,7 @@ export function DesignerRail({ onOpen, pending }: { onOpen: () => void; pending:
       onClick={onOpen}
       aria-label="打开智能体设计器"
       title="打开智能体设计器"
-      className="flex w-14 shrink-0 flex-col items-center gap-2.5 rounded-3xl border border-border bg-surface-panel pt-3 hover:bg-secondary"
+      className="flex w-14 shrink-0 flex-col items-center gap-2.5 rounded-lg border border-border bg-surface-panel pt-3 hover:bg-secondary"
     >
       <ChevronRight className="size-[18px] text-muted-foreground" />
       <AgentAvatar id="agent-architect" size={30} />
@@ -915,7 +913,7 @@ export function DesignerRail({ onOpen, pending }: { onOpen: () => void; pending:
         智能体设计器
       </span>
       {pending > 0 && (
-        <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-well bg-warning px-1 text-xs text-white">
+        <b className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-well bg-warning px-1 text-xs text-primary-foreground">
           {pending}
         </b>
       )}

@@ -314,7 +314,7 @@ export function TrialPanel({
           ) : (
             !failed && (
               <TextButton
-                className="bg-primary text-primary-foreground hover:bg-black"
+                className="bg-primary text-primary-foreground hover:bg-primary-hover"
                 onClick={() => setFormFor(formFor === k ? null : k)}
               >
                 <Plus />
@@ -383,7 +383,7 @@ export function TrialPanel({
         {turns.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-8 text-center">
             <AgentAvatar id={agentId ?? "new-agent"} icon={agentIcon} size={64} />
-            <div className="mt-2.5 font-display text-[22px]">和「{name}」试聊</div>
+            <div className="mt-2.5 font-display font-semibold text-[22px]">和「{name}」试聊</div>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
               用的是当前草稿，不影响发布版；不开新标签。觉得回答对，就把它存成评测用例。
             </p>

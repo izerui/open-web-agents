@@ -1,6 +1,7 @@
 "use client";
 
 import { AgentAvatar } from "@/components/agent-avatar";
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { AppShell } from "@/components/shell/app-shell";
 import { ModelSetupNotice } from "@/features/builder/model-setup-notice";
 import { followRun } from "@/features/chat/follow-run";
@@ -173,7 +174,7 @@ function EmptyBlock({
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-10 py-6 text-center max-md:px-5">
       {icon}
-      <h2 className="mt-[18px] mb-1.5 font-display text-[28px] leading-[1.3] max-md:text-[22px]">
+      <h2 className="mt-[18px] mb-1.5 font-display font-semibold text-[28px] leading-[1.3] max-md:text-[22px]">
         {title}
       </h2>
       {children && <div className="max-w-[460px] text-muted-foreground">{children}</div>}
@@ -1460,7 +1461,7 @@ export function Workbench() {
                   key={text}
                   type="button"
                   onClick={() => void send(text).catch(() => {})}
-                  className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-subtle px-3.5 py-3 text-left text-sm text-foreground hover:border-line-hover hover:bg-card"
+                  className="flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface-subtle px-3.5 py-3 text-left text-sm text-foreground hover:border-line-hover hover:bg-card"
                 >
                   <MessageSquare className="size-[15px] shrink-0 text-muted-foreground" />
                   {text}
@@ -1506,7 +1507,7 @@ export function Workbench() {
   const chatCard = onlyEmpty ? (
     <div
       data-conversation-shell=""
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card max-md:rounded-none max-md:border-0"
+      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-soft bg-card shadow-card max-md:rounded-none max-md:border-0"
     >
       {mobileLayout && (
         <div className="flex shrink-0 items-center border-b border-line-soft px-1.5 py-1">
@@ -1525,7 +1526,7 @@ export function Workbench() {
   ) : (
     <div
       data-conversation-shell=""
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card max-md:rounded-none max-md:border-0"
+      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-soft bg-card shadow-card max-md:rounded-none max-md:border-0"
     >
       <ChatHeader
         title={activeSession ? sessionLabel(activeSession) : "新会话"}
@@ -1581,7 +1582,7 @@ export function Workbench() {
 
   const panelTabs = (
     <div className="flex shrink-0 items-center gap-2 border-b border-line-soft py-2.5 pr-3 pl-3.5">
-      <div className="inline-flex rounded-full bg-secondary p-[3px]">
+      <div className="owa-seg">
         {(
           [
             ["files", "工作区文件"],
@@ -1593,15 +1594,12 @@ export function Workbench() {
             type="button"
             aria-pressed={rightTab === key}
             onClick={() => setRightTab(key)}
-            className={cn(
-              "h-[30px] rounded-full px-3.5 text-[13px] text-muted-foreground max-md:h-10",
-              rightTab === key &&
-                "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgb(0_0_0/6%)]",
-            )}
+            className="max-md:h-10"
           >
             {label}
           </button>
         ))}
+        <SlideIndicator kind="thumb" memoKey="chat-panel-tab" />
       </div>
       <button
         type="button"
@@ -1745,7 +1743,7 @@ export function Workbench() {
                     >
                       <section
                         aria-label={rightTab === "runs" ? "执行详情" : "工作区文件"}
-                        className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-border bg-card"
+                        className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-line-soft bg-card shadow-card"
                       >
                         {panelTabs}
                         <div className="min-h-0 flex-1">{panelBody}</div>
@@ -1787,9 +1785,9 @@ export function Workbench() {
         {/* 拖拽覆盖层 */}
         {dragActive && (
           <div className="pointer-events-none fixed inset-0 z-[85] flex items-center justify-center bg-[rgb(247_246_242/86%)]">
-            <div className="rounded-3xl border-2 border-dashed border-ring bg-card px-20 py-12 text-center max-md:px-8">
+            <div className="rounded-lg border-2 border-dashed border-ring bg-card px-20 py-12 text-center max-md:px-8">
               <Upload className="mx-auto size-9" />
-              <p className="mt-3 mb-1 font-display text-[26px]">松手添加文件</p>
+              <p className="mt-3 mb-1 font-display font-semibold text-[26px]">松手添加文件</p>
               <p className="text-muted-foreground">
                 单个文件不超过 10MB，会先上传到这个会话的工作目录
               </p>

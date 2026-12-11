@@ -91,7 +91,7 @@ export function DiffList({
 }) {
   if (changes.length === 0) return <p className="m-0 text-sm text-muted-foreground">{empty}</p>;
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-border bg-card", className)}>
+    <div className={cn("overflow-hidden rounded-md border border-border bg-card", className)}>
       {changes.map((c) => (
         <ChangeBlock key={`${c.kind}:${c.path}`} c={c} />
       ))}

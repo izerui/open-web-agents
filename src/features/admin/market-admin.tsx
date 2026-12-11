@@ -361,7 +361,7 @@ function AgentsTab({
             换个关键词，或把状态和类别切回「全部」。
           </EmptyState>
         ) : (
-          <table className="w-full min-w-[900px] border-collapse text-sm">
+          <table className="owa-tb w-full min-w-[900px] border-collapse text-sm">
             <caption className="sr-only">已发布智能体与上架状态</caption>
             <thead>
               <tr>
@@ -558,7 +558,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
   return (
     <>
       {confirm.dialog}
-      <p className="mb-3.5 flex items-start gap-2.5 rounded-xl bg-band px-4 py-3 text-sm text-ink-secondary">
+      <p className="mb-3.5 flex items-start gap-2.5 rounded-md bg-band px-4 py-3 text-sm text-ink-secondary">
         <Info className="mt-0.5 size-4 shrink-0" />
         所有者在构建页「发布」阶段提交申请。通过后按所选类别上架到探索页；驳回时写明原因，所有者在构建页看得到，可以修改后重新申请。
       </p>
@@ -574,7 +574,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
           刷新
         </Button>
       </div>
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card">
         {error ? (
           <LoadError what="上架申请" message={error} onRetryAction={() => void load()} />
         ) : rows === null ? (
@@ -612,7 +612,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
                       </div>
                     </div>
                     {r.note ? (
-                      <p className="mt-2.5 rounded-xl bg-band px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap">
+                      <p className="mt-2.5 rounded-md bg-band px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap">
                         {r.note}
                       </p>
                     ) : (
@@ -773,7 +773,7 @@ function PreviewDialog({
             通过后，探索页和市场详情页会这样展示「{row.agentName}」（v{row.version}）。
           </DialogDescription>
         </DialogHeader>
-        <div className="rounded-2xl border border-border p-5">
+        <div className="rounded-lg border border-border p-5">
           <div className="flex items-center gap-3">
             <AgentAvatar id={row.agentId} icon={row.agentIcon} size={52} />
             <div className="min-w-0">

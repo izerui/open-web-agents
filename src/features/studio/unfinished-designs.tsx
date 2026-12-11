@@ -58,7 +58,7 @@ export function UnfinishedDesigns() {
   return (
     <section
       aria-labelledby="unfinished-designs-title"
-      className="mb-[18px] rounded-2xl border border-border bg-card"
+      className="mb-[18px] rounded-lg border border-line-soft bg-card shadow-card"
     >
       <header className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 border-b border-line-soft px-5 py-3.5">
         <h2 id="unfinished-designs-title" className="text-[15px] font-semibold">

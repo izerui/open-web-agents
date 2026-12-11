@@ -123,19 +123,13 @@ export function AccountBillingView() {
       }
     >
       <Tabs value={tab} onValueChange={(v) => openTab(v as BillingTab)}>
-        <div className="mb-4 overflow-x-auto overflow-y-hidden border-b border-border">
-          <TabsList aria-label="积分与套餐" className="h-auto bg-transparent p-0">
-            {BILLING_TABS.map((t) => (
-              <TabsTrigger
-                key={t}
-                value={t}
-                className="h-11 flex-none rounded-none border-0 border-b-2 border-transparent px-3.5 text-sm font-normal text-muted-foreground data-[state=active]:border-foreground data-[state=active]:font-semibold data-[state=active]:text-foreground"
-              >
-                {BILLING_TAB_LABEL[t]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
+        <TabsList aria-label="积分与套餐" className="mb-4">
+          {BILLING_TABS.map((t) => (
+            <TabsTrigger key={t} value={t}>
+              {BILLING_TAB_LABEL[t]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
         {error && !statement && (
           <LoadError what="积分账户" message={error} onRetryAction={() => void load()} />
@@ -161,7 +155,10 @@ export function AccountBillingView() {
         </TabsContent>
         <TabsContent value="ledger" forceMount className="data-[state=inactive]:hidden">
           {visited.includes("ledger") && (
-            <section aria-label="账户流水" className="rounded-2xl border border-border bg-card">
+            <section
+              aria-label="账户流水"
+              className="rounded-lg border border-line-soft bg-card shadow-card"
+            >
               <CardHead
                 title="账户流水"
                 meta={
@@ -312,7 +309,10 @@ function Overview({
         </StatCard>
       </dl>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section aria-label="最近流水" className="rounded-2xl border border-border bg-card pb-1.5">
+        <section
+          aria-label="最近流水"
+          className="rounded-lg border border-line-soft bg-card shadow-card pb-1.5"
+        >
           <CardHead
             title="最近流水"
             actions={
@@ -329,7 +329,7 @@ function Overview({
         </section>
         <section
           aria-label="本月花在哪"
-          className="rounded-2xl border border-border bg-card px-[22px] py-5 max-md:px-4"
+          className="rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5 max-md:px-4"
         >
           <h2 className="text-base font-semibold">本月花在哪</h2>
           <p className="mb-3 text-xs text-muted-foreground">按来源，实际扣除</p>

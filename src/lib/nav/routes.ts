@@ -4,12 +4,17 @@ import {
   BarChart3,
   Coins,
   Cpu,
+  House,
   KeyRound as Key,
+  LayoutGrid,
   Lock,
   type LucideIcon,
+  MessageSquare,
   Package,
+  Plus,
   ReceiptText,
   ScrollText,
+  ShieldCheck,
   Store,
   Users,
   Wallet,
@@ -289,7 +294,23 @@ export function meMenuItems(
   return items;
 }
 
-export type PaletteEntry = { group: string; label: string; href: string; keywords: string };
+export type PaletteEntry = {
+  group: string;
+  label: string;
+  href: string;
+  keywords: string;
+  /** ⌘K 里每项前面的图标(原型:页面各有图标,和侧栏一致) */
+  icon: LucideIcon;
+};
+
+const SPACE_ICON: Record<Space, LucideIcon> = {
+  explore: House,
+  chat: MessageSquare,
+  studio: LayoutGrid,
+  developer: Key,
+  account: Coins,
+  admin: ShieldCheck,
+};
 
 /**
  * ⌘K 里的页面:各侧栏页面、新建智能体、一级空间;按角色过滤,地址去重。
@@ -304,17 +325,42 @@ export function paletteEntries(me: Me | null): PaletteEntry[] {
     if (kind === "admin" && !admin) continue;
     for (const g of sideNavFor(kind)) {
       for (const item of g.items) {
-        entries.push({ group: g.group, label: item.label, href: item.href, keywords: g.group });
+        entries.push({
+          group: g.group,
+          label: item.label,
+          href: item.href,
+          keywords: g.group,
+          icon: item.icon,
+        });
       }
     }
   }
-  entries.push({ group: "操作", label: "新建智能体", href: "/agents/new", keywords: "工作室" });
+  entries.push({
+    group: "操作",
+    label: "新建智能体",
+    href: "/agents/new",
+    keywords: "工作室",
+    icon: Plus,
+  });
   // 对话页不带会话 = 新会话;带个 new 参数和「对话」空间入口区分开(地址去重时不合并)
-  entries.push({ group: "操作", label: "新会话", href: "/chat?new=1", keywords: "对话 新建" });
+  entries.push({
+    group: "操作",
+    label: "新会话",
+    href: "/chat?new=1",
+    keywords: "对话 新建",
+    icon: MessageSquare,
+  });
   for (const s of spaces) {
     const same = entries.find((e) => e.href === s.href);
     if (same) same.keywords = `${same.keywords} ${s.label}`;
-    else entries.push({ group: "空间", label: s.label, href: s.href, keywords: "" });
+    else
+      entries.push({
+        group: "空间",
+        label: s.label,
+        href: s.href,
+        keywords: "",
+        icon: SPACE_ICON[s.key],
+      });
   }
   // 与原型一致:没输入时先看到「操作」(新建智能体、新会话),再是去哪个区
   const order = (g: string) => (g === "操作" ? 0 : g === "空间" ? 1 : 2);

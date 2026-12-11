@@ -47,8 +47,10 @@ export function ChatHeader({
       aria-label={label}
       onClick={() => onToggleAction(tab)}
       className={cn(
-        "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[13px] whitespace-nowrap text-ink-secondary hover:bg-surface-selected max-md:size-11 max-md:justify-center max-md:px-0",
-        rightTab === tab && "border-primary bg-primary text-primary-foreground hover:bg-black",
+        /* 面板开关(原型 .ch-tog):白底描边细阴影,打开时浅橙底深橙字 */
+        "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-sm border border-border bg-card px-3 text-[13px] font-medium whitespace-nowrap text-ink-secondary shadow-xs transition-colors hover:border-line-hover hover:bg-surface-muted hover:text-foreground active:scale-[0.97] max-md:size-11 max-md:justify-center max-md:px-0",
+        rightTab === tab &&
+          "border-accent-line bg-surface-selected text-primary-hover shadow-none hover:bg-surface-selected",
       )}
     >
       <Icon className="size-[15px]" />
@@ -89,7 +91,7 @@ export function ChatHeader({
             <span
               title={badge.title}
               className={cn(
-                "inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-xs whitespace-nowrap",
+                "inline-flex h-5 shrink-0 items-center gap-1 rounded-chip px-2 text-xs whitespace-nowrap",
                 TONE[badge.tone],
               )}
             >

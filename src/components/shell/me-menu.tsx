@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +16,7 @@ import { initialsOf, isAdminView, useMe } from "@/lib/use-me";
 import { Coins, Lock, LogIn, LogOut, ScrollText, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ThemeRow } from "./theme-toggle";
 import type { Balance } from "./use-balance";
 import { useLogout } from "./use-logout";
 
@@ -33,7 +35,7 @@ export function MeMenu({ balance }: { balance: Balance }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  if (loading) return <Skeleton className="size-[34px] rounded-full" />;
+  if (loading) return <Skeleton className="size-8 rounded-full" />;
 
   const items = meMenuItems(me);
   if (items.length === 1 && items[0]?.href === "/login") {
@@ -45,7 +47,7 @@ export function MeMenu({ balance }: { balance: Balance }) {
           e.preventDefault();
           router.push(loginHref(pathname + window.location.search));
         }}
-        className="flex h-[34px] items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="flex h-[34px] items-center gap-1.5 rounded-sm px-3 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground"
       >
         <LogIn className="size-4" />
         去登录
@@ -61,26 +63,28 @@ export function MeMenu({ balance }: { balance: Balance }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="账号菜单"
-        className="flex items-center gap-2 rounded-full py-0.5 pr-0.5 pl-2.5 text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-line-strong max-md:size-11 max-md:justify-center max-md:p-0"
+        className="group/me flex items-center gap-2 rounded-sm py-0.5 pr-0.5 pl-2 text-[13px] text-muted-foreground outline-none active:scale-[0.97] max-md:size-11 max-md:justify-center max-md:p-0"
       >
         <span className="max-w-32 truncate max-md:hidden">{name}</span>
-        <span className="flex size-[34px] items-center justify-center rounded-full bg-face text-sm font-semibold text-ink-secondary">
+        {/* 头像(原型 .me .face):浅橙底、深橙字、浅橙描边;悬停外圈一道浅色 */}
+        <span className="flex size-8 items-center justify-center rounded-full border border-accent-line bg-surface-selected text-xs font-semibold text-primary-hover transition-shadow group-hover/me:shadow-[0_0_0_3px_var(--surface-hover)]">
           {me?.user ? initialsOf(email) : "?"}
         </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" className="w-[290px]">
         <DropdownMenuLabel className="font-normal">
           <div className="truncate font-semibold text-foreground">{name}</div>
           <div className="truncate text-xs text-muted-foreground">{email}</div>
-          <span className="mt-1.5 inline-flex h-[22px] items-center rounded-full bg-muted px-2 text-xs text-ink-tag">
+          <Badge variant={isAdminView(me) ? "dark" : "default"} className="mt-1.5">
             {role}
-          </span>
+          </Badge>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {items.map((item) => {
           if (item.action === "logout") {
             return (
               <div key={item.label}>
+                <ThemeRow />
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => void logout()}>
                   <LogOut />

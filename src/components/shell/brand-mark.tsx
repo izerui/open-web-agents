@@ -1,15 +1,24 @@
+import { VarFontText } from "@/components/motion/effects";
 import { cn } from "@/lib/utils";
 
 /**
- * 产品徽标:近黑圆形里两道白色竖眼,和智能体头像同一家族。
+ * 产品文字标:「Open Web **Agents**」,Agents 用主色。
+ * 去掉了原来的图形徽标,和 maas-api 原型(PawMaaS)的文字标同一做法(原型 owa.js brand())。
+ * 鼠标靠近时附近的字母变粗(原型 #varfont 可变字重)。
  * 顶栏和登录页共用这一个 —— 曾经两处各画各的,第一眼和第二眼看到的不是同一个牌子。
  */
-export function BrandMark({ className }: { className?: string }) {
+export function Wordmark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 28 28" aria-hidden="true" className={cn("size-7 shrink-0", className)}>
-      <circle cx="14" cy="14" r="13" fill="#1C1C1C" />
-      <rect x="9" y="9" width="3.4" height="9" rx="1.7" fill="#fff" />
-      <rect x="15.6" y="9" width="3.4" height="9" rx="1.7" fill="#fff" />
-    </svg>
+    <span
+      className={cn(
+        "inline-flex items-baseline text-[17px] leading-none font-bold tracking-[-0.015em] whitespace-nowrap text-foreground",
+        className,
+      )}
+    >
+      <VarFontText text="Open Web" />
+      <span className="ml-[0.26em] text-primary">
+        <VarFontText text="Agents" />
+      </span>
+    </span>
   );
 }

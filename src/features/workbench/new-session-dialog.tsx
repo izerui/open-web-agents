@@ -71,7 +71,7 @@ export function NewSessionDialog({
           ) : agentsState === "error" ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
               <TriangleAlert className="mx-auto size-6 text-destructive" />
-              <p className="mt-2.5 mb-1 font-display text-[17px] text-foreground">
+              <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
                 智能体列表没读到
               </p>
               <Button variant="outline" size="sm" className="mt-2" onClick={onRetryAction}>
@@ -81,7 +81,9 @@ export function NewSessionDialog({
             </div>
           ) : agents.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              <p className="mb-1 font-display text-[17px] text-foreground">还没有可用的智能体</p>
+              <p className="mb-1 font-display font-semibold text-[17px] text-foreground">
+                还没有可用的智能体
+              </p>
               <p>先创建一个智能体，或请管理员分享给你。</p>
             </div>
           ) : (
@@ -96,7 +98,7 @@ export function NewSessionDialog({
                       <button
                         type="button"
                         onClick={() => onPickAction(a.id)}
-                        className="flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left hover:border-border hover:bg-surface-muted"
+                        className="flex w-full items-center gap-3 rounded-md border border-transparent px-3 py-2.5 text-left hover:border-border hover:bg-surface-muted"
                       >
                         <AgentAvatar id={a.id} icon={a.icon} size={36} className="shrink-0" />
                         <span className="min-w-0 flex-1">

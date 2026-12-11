@@ -268,12 +268,12 @@ export function PublishStage({
         }
       />
       {justPublished !== null && (
-        <div className="rise-in mb-[18px] flex items-center gap-4 rounded-2xl border border-success-line bg-success-surface px-5 py-[18px] max-md:flex-wrap">
-          <span className="grid size-[46px] shrink-0 animate-in place-items-center rounded-full bg-success text-white duration-500 zoom-in-50 fade-in motion-reduce:animate-none">
+        <div className="rise-in mb-[18px] flex items-center gap-4 rounded-lg border border-success-line bg-success-surface px-5 py-[18px] max-md:flex-wrap">
+          <span className="grid size-[46px] shrink-0 animate-in place-items-center rounded-full bg-success text-primary-foreground duration-500 zoom-in-50 fade-in motion-reduce:animate-none">
             <Check className="size-6" strokeWidth={2.6} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="font-display text-[22px]">v{justPublished} 已发布</div>
+            <div className="font-display font-semibold text-[22px]">v{justPublished} 已发布</div>
             <div className="text-sm text-muted-foreground">
               调用方和其他使用者从现在起使用 v{justPublished}
               ；进行中的会话不受影响。下一步：签一个只给本智能体用的 Key。
@@ -293,7 +293,7 @@ export function PublishStage({
               <span
                 className={cn(
                   "mt-px grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-line-dashed transition-all",
-                  shown && it.ok && "border-success bg-success text-white",
+                  shown && it.ok && "border-success bg-success text-primary-foreground",
                   shown && !it.ok && "border-warning-line bg-warning-soft text-warning-text",
                 )}
               >
@@ -381,7 +381,7 @@ export function PublishStage({
             key={v.version}
             className="flex flex-wrap items-center gap-3 border-b border-line-soft px-1 py-3 text-sm"
           >
-            <span className="w-9 font-display text-base font-bold">v{v.version}</span>
+            <span className="w-9 font-display text-base font-semibold">v{v.version}</span>
             {current && <Tag tone="ok">当前发布版</Tag>}
             {pendingVersion === v.version && <Tag tone="warn">等待市场审核</Tag>}
             {listed && marketVersion === v.version ? (
@@ -701,7 +701,7 @@ function SharePanel({
 
   return (
     <>
-      <div className="mb-2.5 overflow-hidden rounded-xl border border-border">
+      <div className="mb-2.5 overflow-hidden rounded-md border border-border">
         <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5 text-sm">
           <Store className="size-4 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -870,7 +870,7 @@ function SharePanel({
         </p>
       )}
       {msg && <p className="mt-0 mb-2 text-[13px] text-destructive">{msg}</p>}
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-md border border-border">
         {grants === null ? (
           <div className="px-3 py-2.5 text-sm text-muted-foreground">载入中…</div>
         ) : targeted.length === 0 ? (
@@ -904,7 +904,7 @@ function SharePanel({
       </div>
 
       {deletable && (
-        <div className="mt-[22px] rounded-2xl border border-error-line bg-error-surface px-[18px] py-4">
+        <div className="mt-[22px] rounded-lg border border-error-line bg-error-surface px-[18px] py-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-0 flex-1">
               <b className="text-destructive">删除智能体</b>

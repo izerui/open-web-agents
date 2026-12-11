@@ -28,7 +28,7 @@ export function LedgerTable({
 }) {
   return (
     <div className={tb.wrap}>
-      <table className={cn(tb.table, "min-w-[680px]")}>
+      <table className={cn("owa-tb", tb.table, "min-w-[680px]")}>
         <caption className="sr-only">积分账户流水</caption>
         <thead>
           <tr>

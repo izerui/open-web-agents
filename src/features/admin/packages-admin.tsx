@@ -351,7 +351,7 @@ export function PackagesAdmin() {
             ) : packages.length === 0 ? (
               <EmptyState title="还没有套餐">添加一个积分包，用户才能在账户里下单。</EmptyState>
             ) : (
-              <table className="w-full min-w-[820px] border-collapse text-sm">
+              <table className="owa-tb w-full min-w-[820px] border-collapse text-sm">
                 <caption className="sr-only">积分套餐目录</caption>
                 <thead>
                   <tr>
@@ -498,7 +498,7 @@ export function PackagesAdmin() {
                 </EmptyState>
               )
             ) : (
-              <table className="w-full min-w-[880px] border-collapse text-sm">
+              <table className="owa-tb w-full min-w-[880px] border-collapse text-sm">
                 <caption className="sr-only">积分套餐订单</caption>
                 <thead>
                   <tr>
@@ -783,14 +783,14 @@ export function PackagesAdmin() {
               请先核对账号、订单和线下款项。这不是支付渠道的自动到账确认。
             </DialogDescription>
           </DialogHeader>
-          <p className="flex items-start gap-2 rounded-xl border border-warning-line bg-warning-surface px-3 py-2.5 text-sm text-warning-text">
+          <p className="flex items-start gap-2 rounded-md border border-warning-line bg-warning-surface px-3 py-2.5 text-sm text-warning-text">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             {confirming?.status === "expired"
               ? "这笔订单已过期（下单超过 7 天没确认）。确认后立即发放积分，无法撤回；请先核实确实收到了这笔款。"
               : "确认后立即给对方发放积分，无法撤回。请先核对线下已收款。"}
           </p>
           {confirming && (
-            <dl className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-xl bg-band px-4 py-3 text-sm">
+            <dl className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-md bg-band px-4 py-3 text-sm">
               <dt className="text-muted-foreground">订单</dt>
               <dd className="font-mono text-xs break-all">{confirming.id}</dd>
               <dt className="text-muted-foreground">账号</dt>

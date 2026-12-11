@@ -7,15 +7,20 @@ import { cn } from "@/lib/utils";
 import { Coins, Menu, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BrandMark } from "./brand-mark";
+import { Wordmark } from "./brand-mark";
 import { MeMenu } from "./me-menu";
+import { ThemeToggle } from "./theme-toggle";
 import { PendingBadge, useAdminPending } from "./use-admin-pending";
 import { useBalance } from "./use-balance";
 
+/** 顶栏右侧的白底小块(原型 .credit):搜索、积分 */
 const PILL =
-  "flex h-[34px] items-center gap-2 rounded-full border border-border bg-card px-3.5 text-[13px] text-foreground hover:border-line-dashed";
+  "flex h-[34px] items-center gap-2 rounded-sm border border-border bg-card px-3.5 text-[13px] text-foreground shadow-xs transition-colors hover:border-line-hover hover:bg-surface-muted";
 
-/** 全站顶栏:品牌、一级空间、搜索(⌘K)、积分、头像菜单 */
+/**
+ * 全站顶栏(原型 .topnav,与 PawMaaS 同款):56px、画布色 88% 半透明 + 毛玻璃;
+ * 文字标、一级空间(选中白底细阴影)、深浅色按钮、搜索(⌘K)、积分、头像菜单
+ */
 export function TopNav({
   onSearchAction,
   onOpenMenuAction,
@@ -30,18 +35,17 @@ export function TopNav({
   const pending = useAdminPending(isAdminView(me));
 
   return (
-    <header className="flex h-[60px] shrink-0 items-center gap-7 border-b border-border bg-background px-7 max-md:gap-2 max-md:px-3">
+    <header className="relative z-20 flex h-14 shrink-0 items-center gap-7 border-b border-border bg-background/88 px-7 backdrop-blur-[12px] max-md:gap-2 max-md:px-3">
       <button
         type="button"
         aria-label="打开导航"
         onClick={onOpenMenuAction}
-        className="flex size-11 items-center justify-center rounded-full hover:bg-accent md:hidden"
+        className="flex size-11 items-center justify-center rounded-sm hover:bg-surface-hover md:hidden"
       >
         <Menu className="size-5" />
       </button>
-      <Link href="/" className="flex shrink-0 items-center gap-2.5 text-[15px] font-semibold">
-        <BrandMark />
-        <span className="max-sm:hidden">Open Web Agents</span>
+      <Link href="/" aria-label="Open Web Agents" className="flex shrink-0 items-center">
+        <Wordmark />
       </Link>
       <nav aria-label="主导航" className="ml-6 flex gap-1 max-md:hidden">
         {navFor(me).map((s) => (
@@ -50,9 +54,8 @@ export function TopNav({
             href={s.href}
             aria-current={current === s.key ? "page" : undefined}
             className={cn(
-              "flex h-9 items-center rounded-full px-3.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-              current === s.key &&
-                "bg-nav-active font-semibold text-foreground hover:bg-nav-active",
+              "flex h-[34px] items-center rounded-sm px-3.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-foreground active:scale-[0.97]",
+              current === s.key && "bg-card font-semibold text-foreground shadow-xs hover:bg-card",
             )}
           >
             {s.label}
@@ -61,6 +64,7 @@ export function TopNav({
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-3 max-md:gap-1.5">
+        <ThemeToggle className="max-md:hidden" />
         <button
           type="button"
           onClick={onSearchAction}

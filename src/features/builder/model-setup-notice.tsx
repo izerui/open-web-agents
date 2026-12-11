@@ -19,7 +19,7 @@ export function ModelSetupNotice({ className }: { className?: string }) {
   return (
     <output
       className={cn(
-        "flex items-start gap-2 rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13px] leading-relaxed text-warning-text",
+        "flex items-start gap-2 rounded-md bg-warning-soft px-3.5 py-2.5 text-[13px] leading-relaxed text-warning-text",
         className,
       )}
     >

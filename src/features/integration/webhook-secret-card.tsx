@@ -90,7 +90,10 @@ export function WebhookSecretCard() {
   const webhookMask = me?.user?.webhookSecretMask ?? null;
 
   return (
-    <section aria-label="Webhook 签名密钥" className="rounded-2xl border border-border bg-card">
+    <section
+      aria-label="Webhook 签名密钥"
+      className="rounded-lg border border-line-soft bg-card shadow-card"
+    >
       <CardHead
         title="Webhook 签名密钥"
         meta={<Badge variant="outline">账号级，所有智能体共用</Badge>}
@@ -99,7 +102,7 @@ export function WebhookSecretCard() {
         <p className="mb-2.5 text-sm">
           你名下所有智能体的结果回调都用这把密钥签名，接收方用同一把密钥验签，确认回调来自平台且没被篡改。
         </p>
-        <pre className="overflow-x-auto rounded-xl bg-surface-dark px-4 py-3.5 font-mono text-[13px] leading-relaxed text-on-dark">
+        <pre className="overflow-x-auto rounded-md bg-surface-dark px-4 py-3.5 font-mono text-[13px] leading-relaxed text-on-dark">
           <span className="text-code-comment"># 每次回调带两个请求头</span>
           {"\nX-OWA-Timestamp: "}
           <span className="text-code-string">1762866000</span>
@@ -135,12 +138,12 @@ export function WebhookSecretCard() {
           </Banner>
         )}
         {revealedSecret && (
-          <div className="mt-3 rounded-xl border border-success-line bg-success-surface px-4 py-3.5">
+          <div className="mt-3 rounded-md border border-success-line bg-success-surface px-4 py-3.5">
             <p className="flex items-center gap-2 font-semibold text-success-text">
               <Check className="size-[18px]" />
               新密钥只显示这一次
             </p>
-            <div className="my-2.5 flex items-center gap-3 rounded-xl bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
+            <div className="my-2.5 flex items-center gap-3 rounded-md bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
               <code className="min-w-0 flex-1 break-all">{revealedSecret}</code>
               <Button size="sm" variant="outline" onClick={() => void copySecret()}>
                 <Copy className="size-[15px]" />

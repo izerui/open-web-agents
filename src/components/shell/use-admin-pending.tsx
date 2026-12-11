@@ -61,7 +61,7 @@ export function PendingBadge({ n, label }: { n: number | null; label: string }) 
     <span
       title={`${n} ${label}`}
       aria-label={`${n} ${label}`}
-      className="ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warning px-1.5 text-[11px] leading-none font-semibold text-white tabular-nums"
+      className="ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warning px-1.5 text-[11px] leading-none font-semibold text-primary-foreground tabular-nums"
     >
       {n > 99 ? "99+" : n}
     </span>

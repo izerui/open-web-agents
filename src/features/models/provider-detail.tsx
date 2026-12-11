@@ -132,7 +132,7 @@ export function ProviderDetail({ id, initialTab }: { id: string; initialTab?: st
         <span className="flex items-center gap-3">
           <span
             aria-hidden
-            className="grid size-[46px] shrink-0 place-items-center rounded-xl bg-band text-ink-tag"
+            className="grid size-[46px] shrink-0 place-items-center rounded-md bg-band text-ink-tag"
           >
             <Cpu className="size-[22px]" />
           </span>
@@ -196,12 +196,17 @@ export function ProviderDetail({ id, initialTab }: { id: string; initialTab?: st
               aria-pressed={on}
               onClick={() => setTab(k)}
               className={cn(
-                "flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm outline-none hover:bg-surface-hover-strong focus-visible:ring-2 focus-visible:ring-ring max-md:h-11",
+                "flex h-9 items-center gap-1.5 rounded-sm border border-border bg-card px-3.5 text-sm outline-none hover:bg-surface-muted hover:border-line-hover focus-visible:ring-2 focus-visible:ring-ring max-md:h-11",
                 on && "border-primary bg-primary text-primary-foreground hover:bg-primary",
               )}
             >
               {KIND_LABEL[k]}
-              <span className={cn("text-xs", on ? "text-white/75" : "text-muted-foreground")}>
+              <span
+                className={cn(
+                  "text-xs",
+                  on ? "text-primary-foreground/75" : "text-muted-foreground",
+                )}
+              >
                 {models.filter((m) => m.kind === k).length}
               </span>
             </button>
@@ -248,7 +253,12 @@ export function ProviderDetail({ id, initialTab }: { id: string; initialTab?: st
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-card px-5 py-[18px]", className)}>
+    <section
+      className={cn(
+        "rounded-lg border border-line-soft bg-card shadow-card px-5 py-[18px]",
+        className,
+      )}
+    >
       {children}
     </section>
   );
@@ -546,7 +556,7 @@ function EndpointCard({
             <p
               aria-live="polite"
               className={cn(
-                "mt-3 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px]",
+                "mt-3 flex items-center gap-2 rounded-md px-3.5 py-2.5 text-[13px]",
                 probe.ok
                   ? "bg-success-soft text-success-text"
                   : "bg-destructive-soft text-destructive",
@@ -562,7 +572,7 @@ function EndpointCard({
           )}
           {probe?.ok && probe.reportedModel && (
             <p
-              className="mt-2 rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13px] text-warning-text"
+              className="mt-2 rounded-md bg-warning-soft px-3.5 py-2.5 text-[13px] text-warning-text"
               data-testid="probe-model-mismatch"
             >
               {probe.message}
@@ -591,7 +601,7 @@ function ModelTable({
   onEdit: (m: AdminModel) => void;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card">
+    <section className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-[18px] pb-3">
         <h2 className="text-base font-semibold">{KIND_LABEL[kind]}模型</h2>
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
@@ -608,7 +618,7 @@ function ModelTable({
         </p>
       ) : (
         <TableCard className="rounded-none border-0">
-          <table className="w-full min-w-[820px] border-collapse text-sm">
+          <table className="owa-tb w-full min-w-[820px] border-collapse text-sm">
             <caption className="sr-only">{KIND_LABEL[kind]}模型与价目</caption>
             <thead>
               <tr>

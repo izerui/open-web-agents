@@ -1,6 +1,7 @@
 "use client";
 
 import { AgentAvatar } from "@/components/agent-avatar";
+import { MarkWord } from "@/components/motion/effects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { errorText, fetchJson } from "@/lib/fetch-json";
@@ -81,13 +82,14 @@ export function RecentWork() {
 
   return (
     <section
+      data-reveal
       className="bg-band px-20 py-12 max-lg:px-8 max-md:px-5 max-md:py-9"
       aria-labelledby="work-title"
     >
       <div className="flex items-end gap-4 max-md:flex-col max-md:items-start">
         <div className="min-w-0">
-          <h2 id="work-title" className="font-display text-4xl font-bold max-md:text-[28px]">
-            你的 AI 同事正在工作
+          <h2 id="work-title" className="font-display text-4xl font-semibold max-md:text-[28px]">
+            你的 AI 同事<MarkWord>正在工作</MarkWord>
           </h2>
           <p className="mt-1.5 text-base text-muted-foreground">
             {count
@@ -104,7 +106,7 @@ export function RecentWork() {
       </div>
 
       {error ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3 rounded-3xl border border-border bg-card px-6 py-5 text-[15px]">
+        <div className="mt-6 flex flex-wrap items-center gap-3 rounded-lg border border-line-soft bg-card shadow-card px-6 py-5 text-[15px]">
           <AlertTriangle className="size-4 text-destructive" aria-hidden="true" />
           <span className="min-w-0 flex-1">最近会话加载失败：{error}</span>
           <Button
@@ -118,19 +120,19 @@ export function RecentWork() {
           </Button>
         </div>
       ) : items === null ? (
-        <div className="mt-6 grid min-h-[300px] grid-cols-[330px_1fr] rounded-3xl border border-border bg-surface-panel max-md:grid-cols-1">
+        <div className="mt-6 grid min-h-[300px] grid-cols-[330px_1fr] rounded-lg border border-border bg-surface-panel max-md:grid-cols-1">
           <div className="space-y-2 p-5">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 animate-pulse rounded-xl bg-secondary" />
+              <div key={i} className="h-14 animate-pulse rounded-md bg-secondary" />
             ))}
           </div>
           <div className="p-7 max-md:hidden">
-            <div className="h-full animate-pulse rounded-3xl bg-secondary" />
+            <div className="h-full animate-pulse rounded-lg bg-secondary" />
           </div>
         </div>
       ) : items.length === 0 ? (
-        <div className="mt-6 rounded-3xl border border-border bg-card px-6 py-10 text-center">
-          <p className="font-display text-[22px] font-bold">还没有交给它们的事</p>
+        <div className="mt-6 rounded-lg border border-line-soft bg-card shadow-card px-6 py-10 text-center">
+          <p className="font-display text-[22px] font-semibold">还没有交给它们的事</p>
           <p className="mt-1.5 text-[15px] text-muted-foreground">
             在上面说一件事，或者从下面的市场里挑一个智能体开始。
           </p>
@@ -158,7 +160,7 @@ function WorkBoard({
   const s = items[picked] as RecentSession;
   const status = workStatusLabel(s.status);
   return (
-    <div className="mt-6 grid min-h-[420px] grid-cols-[330px_minmax(0,1fr)] max-md:min-h-0 rounded-3xl border border-border bg-surface-panel max-lg:grid-cols-[280px_minmax(0,1fr)] max-md:grid-cols-1">
+    <div className="mt-6 grid min-h-[420px] grid-cols-[330px_minmax(0,1fr)] max-md:min-h-0 rounded-lg border border-border bg-surface-panel max-lg:grid-cols-[280px_minmax(0,1fr)] max-md:grid-cols-1">
       <div className="border-r border-border px-5 py-[22px] max-md:border-r-0 max-md:border-b max-md:px-3 max-md:py-4">
         <p className="mb-2.5 ml-2.5 text-[13px] text-muted-foreground">
           最近 {items.length} 个会话
@@ -174,8 +176,7 @@ function WorkBoard({
                   onClick={() => onPickAction(i)}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-xl border border-transparent p-2.5 text-left hover:bg-secondary",
-                    i === picked &&
-                      "border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/5%)] hover:bg-card",
+                    i === picked && "border-transparent bg-card shadow-xs hover:bg-card",
                   )}
                 >
                   <AgentAvatar id={x.agent.id} icon={x.agent.icon} size={36} />
@@ -197,7 +198,7 @@ function WorkBoard({
       </div>
 
       <div className="p-7 max-md:p-3">
-        <article className="flex h-full flex-col rounded-3xl border border-border bg-card">
+        <article className="flex h-full flex-col rounded-lg border border-line-soft bg-card shadow-card">
           <header className="flex items-center gap-2.5 border-b border-line-soft px-5 py-3.5 max-md:flex-wrap max-md:px-4">
             <AgentAvatar id={s.agent.id} icon={s.agent.icon} size={26} />
             <span className="min-w-0 flex-1 truncate font-medium">{titleOf(s)}</span>
@@ -211,7 +212,7 @@ function WorkBoard({
           <div className="flex-1 px-[60px] py-5 max-lg:px-6 max-md:px-4">
             {s.lastRun ? (
               <>
-                <p className="ml-auto w-fit max-w-[440px] rounded-xl bg-user-bubble px-4 py-2.5 text-[15px] break-words whitespace-pre-wrap">
+                <p className="ml-auto w-fit max-w-[440px] rounded-md bg-user-bubble px-4 py-2.5 text-[15px] break-words whitespace-pre-wrap">
                   {s.lastRun.prompt}
                 </p>
                 <div className="mt-4 flex items-start gap-2.5">
@@ -263,7 +264,7 @@ function Steps({ steps }: { steps: WorkStep[] }) {
   return (
     <ol
       aria-label="最近的步骤"
-      className="mt-2 flex flex-col gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2.5"
+      className="mt-2 flex flex-col gap-1.5 rounded-md border border-border bg-card px-3.5 py-2.5"
     >
       {steps.map((step, i) => (
         <li
@@ -327,12 +328,12 @@ function Reply({ s }: { s: RecentSession }) {
     return (
       <>
         {text}
-        <div className="mt-2.5 rounded-xl border border-success-line bg-success-surface px-4 py-3.5">
+        <div className="mt-2.5 rounded-md border border-success-line bg-success-surface px-4 py-3.5">
           <p className="flex items-center gap-1.5 font-medium text-success-text">
             <Check className="size-4" strokeWidth={2} aria-hidden="true" />
             成果已交付
           </p>
-          <div className="mt-2.5 flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3 max-sm:flex-wrap">
+          <div className="mt-2.5 flex items-center gap-3 rounded-md border border-border bg-card px-3.5 py-3 max-sm:flex-wrap">
             <FileText className="size-5 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{s.file.name}</p>

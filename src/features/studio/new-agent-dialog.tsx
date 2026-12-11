@@ -108,7 +108,8 @@ function RadioCard({
     <label
       className={cn(
         "flex cursor-pointer items-center border border-border bg-card text-left hover:border-line-hover has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-line-strong",
-        checked && "border-foreground shadow-[inset_0_0_0_1px_var(--color-foreground)]",
+        checked &&
+          "border-accent-line bg-surface-selected text-primary-hover shadow-[inset_0_0_0_1px_var(--accent-line)]",
         className,
       )}
     >
@@ -339,7 +340,7 @@ export function NewAgentDialog({
                 checked={on}
                 onSelect={() => switchMode(m.key)}
                 className={cn(
-                  "min-h-[84px] flex-col items-stretch gap-1 rounded-xl p-3",
+                  "min-h-[84px] flex-col items-stretch gap-1 rounded-md p-3",
                   m.key === "ai" && !on && "border-border bg-surface-selected",
                   m.key === "ai" && on && "bg-surface-selected",
                 )}
@@ -470,10 +471,10 @@ export function NewAgentDialog({
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="搜索市场智能体"
                   aria-label="搜索市场智能体"
-                  className="rounded-full pl-10"
+                  className="pl-10"
                 />
               </div>
-              <fieldset className="max-h-[290px] overflow-y-auto rounded-xl border border-border">
+              <fieldset className="max-h-[290px] overflow-y-auto rounded-md border border-border">
                 <legend className="sr-only">选择要克隆的智能体</legend>
                 {marketError ? (
                   <div className="flex flex-col items-center gap-3 p-8 text-sm text-muted-foreground">
@@ -546,7 +547,7 @@ export function NewAgentDialog({
 
           {mode === "tpl" &&
             (templatesError ? (
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-border p-8 text-sm text-muted-foreground">
+              <div className="flex flex-col items-center gap-3 rounded-md border border-border p-8 text-sm text-muted-foreground">
                 模板加载失败：{templatesError}
                 <Button size="sm" variant="outline" onClick={() => setTemplates(null)}>
                   重试
@@ -573,7 +574,7 @@ export function NewAgentDialog({
                           if (!tplName.trim() || tplName === template?.name) setTplName(t.name);
                           setTpl(t.id);
                         }}
-                        className="gap-2.5 rounded-xl px-3 py-2.5"
+                        className="gap-2.5 rounded-md px-3 py-2.5"
                       >
                         <AgentAvatar id={t.id} icon={t.icon} size={32} />
                         <span className="min-w-0">

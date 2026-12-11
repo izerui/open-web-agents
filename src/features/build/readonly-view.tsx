@@ -69,11 +69,11 @@ export function ReadonlyView({ agent }: { agent: BuildAgent }) {
   return (
     <div className="flex min-h-0 flex-1 gap-4 p-4 max-lg:flex-col max-lg:overflow-y-auto max-md:p-3">
       <div className="flex w-[380px] shrink-0 flex-col gap-3 max-lg:w-full">
-        <div className="rounded-2xl border border-border bg-card px-5 py-[18px]">
+        <div className="rounded-lg border border-line-soft bg-card shadow-card px-5 py-[18px]">
           <div className="flex items-center gap-3">
             <AgentAvatar id={agent.id} icon={agent.icon} size={48} />
             <div className="min-w-0">
-              <div className="truncate font-display text-xl font-bold">{agent.name}</div>
+              <div className="truncate font-display text-xl font-semibold">{agent.name}</div>
               <div className="text-[13px] text-muted-foreground">{shareModeText(agent)}，只读</div>
             </div>
           </div>
@@ -115,7 +115,7 @@ export function ReadonlyView({ agent }: { agent: BuildAgent }) {
           )}
           {clone.dialog}
         </div>
-        <div className="rounded-2xl border border-border bg-card px-5 py-[18px] text-sm">
+        <div className="rounded-lg border border-line-soft bg-card shadow-card px-5 py-[18px] text-sm">
           <div className="text-[13px] text-muted-foreground">发布状态</div>
           <div className="mt-1">{publishedVersion ? `已发布 v${publishedVersion}` : "未发布"}</div>
           <div className="mt-2.5 text-[13px] text-muted-foreground">你能用的版本</div>
@@ -128,7 +128,7 @@ export function ReadonlyView({ agent }: { agent: BuildAgent }) {
           </div>
         </div>
       </div>
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card max-lg:min-h-[480px]">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-soft bg-card shadow-card max-lg:min-h-[480px]">
         <div className="flex flex-wrap items-center gap-3 border-b border-line-soft px-[18px] py-3">
           <span className="text-sm font-medium">使用信息</span>
           <span className="text-[13px] text-muted-foreground">

@@ -389,7 +389,7 @@ function AccountsPanel({
                 );
               })}
             </ul>
-            <table className="w-full min-w-[860px] border-collapse text-sm max-sm:hidden">
+            <table className="owa-tb w-full min-w-[860px] border-collapse text-sm max-sm:hidden">
               <thead>
                 <tr>
                   <th className={TH}>邮箱</th>
@@ -639,7 +639,7 @@ function AccountDrawer({
         {a.legacyLimitMicroUsd !== null && (
           <p
             data-testid="legacy-limit"
-            className="mb-2.5 flex gap-2 rounded-xl bg-warning-soft px-3 py-2.5 text-[13px] text-warning-text"
+            className="mb-2.5 flex gap-2 rounded-md bg-warning-soft px-3 py-2.5 text-[13px] text-warning-text"
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             旧上限按美元设置（${(a.legacyLimitMicroUsd / 1_000_000).toFixed(2)}
@@ -752,7 +752,7 @@ function AccountDrawer({
         </div>
       </DrawerSection>
 
-      <p className="flex items-start gap-2 rounded-xl bg-band px-3 py-2.5 text-[13px] text-muted-foreground">
+      <p className="flex items-start gap-2 rounded-md bg-band px-3 py-2.5 text-[13px] text-muted-foreground">
         <Lock className="mt-0.5 size-4 shrink-0" />
         会话是私有的，管理员也看不到这个账号的对话内容。
       </p>

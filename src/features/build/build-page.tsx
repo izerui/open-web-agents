@@ -5,6 +5,7 @@
 // 主体:智能体设计器(主角)+ 当前阶段(编排是档案 / 试聊)。窄屏单栏,设计器从卡片打开。
 
 import { AgentAvatar } from "@/components/agent-avatar";
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { AppShell } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -483,7 +484,7 @@ export function BuildPage({
           <span>我的智能体（{rail.length}）</span>
           <Link
             href="/agents/new"
-            className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-[13px] text-ink-tag hover:bg-accent"
+            className="inline-flex h-8 items-center gap-1 rounded-sm px-2 text-[13px] text-ink-secondary hover:bg-surface-hover"
           >
             <Plus className="size-3.5" />
             新建
@@ -502,7 +503,7 @@ export function BuildPage({
           </div>
         )}
         {!currentId && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-[9px] shadow-[0_1px_3px_rgba(0,0,0,.04)]">
+          <div className="flex items-center gap-2.5 rounded-md border border-border bg-card px-2.5 py-[9px] shadow-xs">
             <AgentAvatar id={avatarId} icon={icon} size={34} />
             <div className="min-w-0">
               <div className="truncate text-sm font-medium">{d.name.trim() || "新智能体"}</div>
@@ -524,8 +525,8 @@ export function BuildPage({
               aria-current={on ? "page" : undefined}
               onClick={() => void openAgent(a.id)}
               className={cn(
-                "flex w-full items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-[9px] text-left hover:bg-accent",
-                on && "border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,.04)] hover:bg-card",
+                "flex w-full items-center gap-2.5 rounded-md border border-transparent px-2.5 py-[9px] text-left hover:bg-accent",
+                on && "border-transparent bg-card shadow-xs hover:bg-card",
               )}
             >
               <AgentAvatar id={a.id} icon={on && !readOnly ? icon : a.icon} size={34} />
@@ -572,7 +573,7 @@ export function BuildPage({
   const stageNav = (
     <nav
       aria-label="构建阶段"
-      className={`flex shrink-0 items-center gap-0.5 rounded-3xl bg-secondary p-1 max-md:w-max max-sm:grid max-sm:w-full max-sm:rounded-3xl ${readOnly ? "max-sm:grid-cols-2" : "max-sm:grid-cols-5"}`}
+      className={`owa-stages flex shrink-0 items-center gap-0.5 rounded-md bg-surface-muted p-1 max-md:w-max max-sm:grid max-sm:w-full ${readOnly ? "max-sm:grid-cols-2" : "max-sm:grid-cols-5"}`}
     >
       {(readOnly ? READONLY_STAGES : STAGES).map((s) => {
         const b = readOnly && s.key === "access" ? READONLY_ACCESS_BADGE : badges[s.key];
@@ -585,16 +586,16 @@ export function BuildPage({
             title={`${s.label}：${b.text}`}
             onClick={() => setStage(s.key)}
             className={cn(
-              "flex h-10 items-center gap-2 rounded-full px-3.5 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground max-2xl:px-2.5 max-sm:h-auto max-sm:min-h-12 max-sm:min-w-0 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:rounded-xl max-sm:px-1 max-sm:py-1",
-              on && "bg-card text-foreground shadow-[0_1px_3px_rgba(0,0,0,.07)]",
+              "flex h-10 items-center gap-2 rounded-sm px-3.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-2xl:px-2.5 max-sm:h-auto max-sm:min-h-12 max-sm:min-w-0 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:rounded-md max-sm:px-1 max-sm:py-1",
+              on && "text-foreground",
             )}
           >
             <span className="font-semibold">{s.label}</span>
             <span
               className={cn(
-                "rounded-md bg-disabled px-2 py-px text-xs text-ink-tag max-sm:max-w-full max-sm:truncate max-sm:px-1.5",
-                b.tone === "ok" && "bg-success-soft text-success-text",
-                b.tone === "warn" && "bg-warning-soft text-warning-text",
+                "rounded-md bg-disabled px-2 py-px text-xs text-ink-secondary max-sm:max-w-full max-sm:truncate max-sm:px-1.5",
+                b.tone === "ok" && "bg-success-soft text-success",
+                b.tone === "warn" && "bg-surface-selected text-warning",
                 b.tone === "bad" && "bg-destructive-soft text-destructive",
               )}
             >
@@ -604,6 +605,7 @@ export function BuildPage({
           </button>
         );
       })}
+      <SlideIndicator kind="thumb" memoKey="build-stages" />
     </nav>
   );
 
@@ -619,7 +621,7 @@ export function BuildPage({
       </Link>
       <AgentAvatar id={avatarId} icon={icon} size={40} />
       <div className="min-w-0 max-w-[240px] flex-1 max-lg:max-w-none">
-        <div className="truncate font-display text-[19px] leading-tight font-bold">{name}</div>
+        <div className="truncate font-display text-[19px] leading-tight font-semibold">{name}</div>
         <div className="text-xs leading-tight">{saveLabel}</div>
       </div>
       <div className="mx-auto max-w-full overflow-x-auto max-lg:order-last max-lg:mx-0 max-lg:w-full max-sm:overflow-visible [scrollbar-width:none]">
@@ -903,7 +905,7 @@ export function BuildPage({
         <div className="mb-2.5 flex items-center gap-2.5">
           <AgentAvatar id={avatarId} icon={icon} size={40} />
           <div className="min-w-0">
-            <div className="truncate font-display text-[17px]">{name}</div>
+            <div className="truncate font-display font-semibold text-[17px]">{name}</div>
             <div className="text-xs text-muted-foreground">
               {filled}/9 节
               {(meta.meta.changeCount ?? 0) > 0 ? `，${meta.meta.changeCount} 处未发布修改` : ""}
@@ -916,7 +918,7 @@ export function BuildPage({
             type="button"
             onClick={() => goSection(s.key)}
             className={cn(
-              "mb-1 flex w-full items-start gap-2.5 rounded-xl border border-transparent p-2.5 text-left hover:bg-surface-muted",
+              "mb-1 flex w-full items-start gap-2.5 rounded-md border border-transparent p-2.5 text-left hover:bg-surface-muted",
               fresh.has(s.key) && "border-warning-line bg-fresh",
             )}
           >
@@ -924,7 +926,7 @@ export function BuildPage({
               <span className="flex items-center gap-1.5 text-sm font-semibold">
                 {s.title}
                 {fresh.has(s.key) && (
-                  <span className="inline-flex h-5 items-center rounded-full bg-fresh-tag px-1.5 text-xs font-normal text-fresh-text">
+                  <span className="inline-flex h-5 items-center rounded-chip bg-fresh-tag px-1.5 text-xs font-normal text-fresh-text">
                     刚更新
                   </span>
                 )}
@@ -1037,7 +1039,7 @@ export function BuildPage({
   } else if (notFound) {
     body = (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-        <div className="font-display text-xl">找不到这个智能体</div>
+        <div className="font-display font-semibold text-xl">找不到这个智能体</div>
         <p className="m-0 text-sm text-muted-foreground">它可能已被删除，或者你没有访问权限。</p>
         <Button asChild variant="outline">
           <Link href="/agents">回到工作室</Link>
@@ -1059,18 +1061,18 @@ export function BuildPage({
         </div>
         <section
           className={cn(
-            "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card max-lg:rounded-none max-lg:border-0",
+            "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-card max-lg:rounded-none max-lg:border-0",
             isWide && "w-[340px] flex-none",
           )}
         >
           <button
             type="button"
             onClick={() => setMobileDesigner(true)}
-            className="m-3 mb-0 flex items-center gap-3 rounded-3xl border-[1.5px] border-foreground bg-card px-4 py-3 text-left lg:hidden"
+            className="m-3 mb-0 flex items-center gap-3 rounded-lg border-[1.5px] border-foreground bg-card px-4 py-3 text-left lg:hidden"
           >
             <AgentAvatar id="agent-architect" size={40} />
             <span className="min-w-0 flex-1">
-              <span className="block font-display text-base font-bold">智能体设计器</span>
+              <span className="block font-display text-base font-semibold">智能体设计器</span>
               <span className="block text-[13px] text-muted-foreground">
                 {pendingCount > 0
                   ? `有 ${designer.pending.length} 节改动等你确认`

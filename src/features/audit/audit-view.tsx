@@ -60,7 +60,7 @@ function ActorFace({ actor }: { actor: AuditItem["actor"] }) {
       aria-hidden
       className={cn(
         "grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold",
-        actor.type === "apiKey" && "bg-surface-dark text-white",
+        actor.type === "apiKey" && "bg-surface-dark text-on-dark-strong",
         actor.type === "anonymous" && "bg-surface-well text-muted-foreground",
         actor.type === "user" && "bg-face text-ink-secondary",
       )}
@@ -179,7 +179,7 @@ function AuditContent({ platform }: { platform: boolean }) {
 
       <section
         aria-label="操作记录"
-        className="overflow-hidden rounded-2xl border border-border bg-card"
+        className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card"
       >
         {error ? (
           <EmptyState
@@ -224,7 +224,7 @@ function AuditContent({ platform }: { platform: boolean }) {
           </EmptyState>
         ) : (
           <div className={tb.wrap}>
-            <table className={cn(tb.table, "min-w-[820px]")}>
+            <table className={cn("owa-tb", tb.table, "min-w-[820px]")}>
               <caption className="sr-only">操作记录</caption>
               <thead>
                 <tr>

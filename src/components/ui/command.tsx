@@ -36,6 +36,7 @@ function CommandDialog({
   className,
   commandClassName,
   showCloseButton = true,
+  overlayClassName,
   ...props
 }: React.ComponentProps<typeof Dialog> & {
   title?: string
@@ -44,6 +45,7 @@ function CommandDialog({
   /** 覆盖内部 Command 的尺寸(输入框高、条目高等),例如全站 ⌘K 面板按 DESIGN.md 放大 */
   commandClassName?: string
   showCloseButton?: boolean
+  overlayClassName?: string
 }) {
   return (
     <Dialog {...props}>
@@ -54,6 +56,7 @@ function CommandDialog({
       <DialogContent
         className={cn("overflow-hidden p-0", className)}
         showCloseButton={showCloseButton}
+        overlayClassName={overlayClassName}
       >
         <Command className={cn("**:data-[slot=command-input-wrapper]:h-10 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-normal [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-1.5 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-4 [&_[cmdk-input-wrapper]_svg]:w-4 [&_[cmdk-input]]:h-10 [&_[cmdk-item]]:h-7 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-0 [&_[cmdk-item]_svg]:h-4 [&_[cmdk-item]_svg]:w-4", commandClassName)}>
           {children}
@@ -65,22 +68,27 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  trailing,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  /** 输入框右侧的东西(⌘K 面板的 Esc 键帽) */
+  trailing?: React.ReactNode
+}) {
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex h-9 items-center gap-2 border-b px-3"
+      className="flex h-9 items-center gap-2 border-b border-line-soft px-3 text-muted-foreground"
     >
-      <SearchIcon className="size-4 shrink-0 opacity-50" />
+      <SearchIcon className="size-[18px] shrink-0" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "flex h-10 w-full rounded-sm bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-10 w-full min-w-0 rounded-sm bg-transparent py-3 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...props}
       />
+      {trailing}
     </div>
   )
 }
@@ -136,7 +144,7 @@ function CommandSeparator({
   return (
     <CommandPrimitive.Separator
       data-slot="command-separator"
-      className={cn("-mx-1 h-px bg-border", className)}
+      className={cn("-mx-1 h-px bg-line-soft", className)}
       {...props}
     />
   )
@@ -150,7 +158,8 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-accent data-[selected=true]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+        /* 选中项(键盘或鼠标):浅橙底、深橙字、图标变主色(原型 #palette .pi.sel) */
+        "relative flex cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-surface-selected data-[selected=true]:text-primary-hover [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[selected=true]:[&>svg:first-child]:text-primary",
         className
       )}
       {...props}

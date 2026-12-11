@@ -4,6 +4,7 @@
 // 只给调用方需要的东西 —— 调用地址、入参 / 结果契约、OpenAPI、调用代码、去 API Key 页签 Key;
 // 不出现 webhook、Key 列表、在线试调等所有者才有的信息与操作。
 
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { Button } from "@/components/ui/button";
 import { type SnippetLang, buildSnippets } from "@/features/integration/snippets";
 import { VariablePrompt } from "@/features/workbench/variable-prompt";
@@ -72,7 +73,7 @@ export function ReadonlyAccess({ agent }: { agent: BuildAgent }) {
         <VariablePrompt key={id} agentId={id} />
 
         <Block icon={<Link2 />} title="调用地址">
-          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-surface-muted px-3 py-2">
             <span className="rounded-sm bg-accent px-2 py-0.5 font-mono text-xs font-semibold text-ink-tag">
               POST
             </span>
@@ -145,27 +146,21 @@ export function ReadonlyAccess({ agent }: { agent: BuildAgent }) {
             </Tag>
           }
         >
-          <div className="mt-2 mb-2 flex items-center gap-1 border-b border-line-soft">
-            {(
-              [
-                ["curl", "curl"],
-                ["python", "Python"],
-                ["node", "Node"],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={lang === k}
-                onClick={() => setLang(k)}
-                className={cn(
-                  "-mb-px h-10 border-b-2 border-transparent px-3.5 text-sm text-muted-foreground max-md:h-11",
-                  lang === k && "border-foreground font-medium text-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="mt-2 mb-2 flex items-end gap-1 border-b border-line-soft">
+            <div className="owa-tabs -mb-px border-b-0">
+              {(
+                [
+                  ["curl", "curl"],
+                  ["python", "Python"],
+                  ["node", "Node"],
+                ] as const
+              ).map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={lang === k} onClick={() => setLang(k)}>
+                  {label}
+                </button>
+              ))}
+              <SlideIndicator kind="ink" />
+            </div>
             <CopyButton className="ml-auto" text={snippets[lang]} done="代码已复制" />
           </div>
           <CodeBlock className="max-h-[300px]">{snippets[lang]}</CodeBlock>
@@ -186,7 +181,7 @@ function SchemaBox({ label, schema, empty }: { label: string; schema: Schema; em
       {text ? (
         <CodeBlock className="max-h-64">{text}</CodeBlock>
       ) : (
-        <div className="rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground">
+        <div className="rounded-md border border-border px-4 py-3 text-sm text-muted-foreground">
           {empty}
         </div>
       )}

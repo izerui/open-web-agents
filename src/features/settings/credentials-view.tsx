@@ -15,8 +15,8 @@ export function CredentialsView({ configured }: { configured: boolean }) {
       subtitle="运行按模型实际用量扣积分。1 元 = 100 积分，价目由管理员维护，调整后对之后的运行生效。"
     >
       <div className="mb-[18px] grid grid-cols-1 gap-3.5 md:grid-cols-2">
-        <div className="flex items-start gap-3.5 rounded-2xl border border-border bg-card px-[22px] py-[18px]">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-well">
+        <div className="flex items-start gap-3.5 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-[18px]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-well">
             <Cpu className="size-5" />
           </span>
           <div>
@@ -26,10 +26,10 @@ export function CredentialsView({ configured }: { configured: boolean }) {
             </p>
           </div>
         </div>
-        <div className="flex items-start gap-3.5 rounded-2xl border border-border bg-card px-[22px] py-[18px]">
+        <div className="flex items-start gap-3.5 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-[18px]">
           <span
             className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-xl",
+              "grid size-10 shrink-0 place-items-center rounded-md",
               configured ? "bg-success-soft text-success" : "bg-warning-soft text-warning-text",
             )}
           >

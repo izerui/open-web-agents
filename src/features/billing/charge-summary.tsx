@@ -1,6 +1,7 @@
 "use client";
 
 import { LoadError } from "@/components/load-error";
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { CardHead, tb } from "@/features/settings/space-page";
@@ -187,7 +188,7 @@ export function ChargeSummary({
     <>
       {stats}
       <section
-        className="mb-4 rounded-2xl border border-border bg-card"
+        className="mb-4 rounded-lg border border-line-soft bg-card shadow-card"
         aria-label={platform ? "全平台消耗汇总" : "消耗汇总"}
       >
         <CardHead
@@ -199,24 +200,19 @@ export function ChargeSummary({
           }
           actions={
             <>
-              <fieldset
-                className="inline-flex rounded-full bg-secondary p-[3px]"
-                aria-label="汇总维度"
-              >
+              <fieldset className="owa-seg" aria-label="汇总维度">
                 {dimensions.map((d) => (
                   <button
                     key={d}
                     type="button"
                     aria-pressed={by === d}
-                    className={cn(
-                      "h-[30px] rounded-full px-3.5 text-[13px] text-muted-foreground max-md:h-10",
-                      by === d && "bg-card font-semibold text-foreground shadow-xs",
-                    )}
+                    className="max-md:h-10"
                     onClick={() => setBy(d)}
                   >
                     {DIMENSION_LABEL[d]}
                   </button>
                 ))}
+                <SlideIndicator kind="thumb" memoKey="charge-dimension" />
               </fieldset>
               <NativeSelect
                 aria-label="时间范围"
@@ -256,7 +252,7 @@ export function ChargeSummary({
           )
         ) : (
           <div className={tb.wrap}>
-            <table className={cn(tb.table, "min-w-[640px]")} data-testid="charge-summary">
+            <table className={cn("owa-tb", tb.table, "min-w-[640px]")} data-testid="charge-summary">
               <caption className="sr-only">消耗汇总</caption>
               <thead>
                 <tr>
@@ -391,7 +387,7 @@ function SummaryStat({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-border bg-card px-[18px] py-4">
+    <div className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[18px] py-4">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={cn(

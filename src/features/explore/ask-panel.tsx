@@ -1,6 +1,7 @@
 "use client";
 
 import { AgentAvatar } from "@/components/agent-avatar";
+import { useTypingPlaceholder } from "@/components/motion/effects";
 import { Button } from "@/components/ui/button";
 import { uploadDesignFiles } from "@/features/build/design-files";
 import { MAX_ATTACHMENT_BYTES } from "@/features/build/designer-model";
@@ -38,12 +39,22 @@ type Result =
   | { state: "loading"; text: string }
   | { state: "done"; text: string; items: SuggestItem[]; error?: string };
 
+/* 占位文字轮换的示例(原型 owa.js typing) */
+const TYPING = [
+  "做一个审核报销单的助手，超过 5000 元提醒我",
+  "把周三例会录音整理成决议和待办",
+  "每周一汇总 6 家竞品的动态发给我",
+  "比对两版采购合同，标出对我们不利的条款",
+] as const;
+
 /** 「想交给它什么事？」:大输入框、示例问题,发送后给出推荐(gaps.md A1)。 */
 export function AskPanel() {
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<Result>({ state: "idle" });
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // 占位文字逐字打出、轮换示例(原型 #typing)
+  useTypingPlaceholder(inputRef, TYPING);
   const fileRef = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
@@ -71,7 +82,7 @@ export function AskPanel() {
 
   return (
     <>
-      <div className="w-full max-w-[780px] rounded-4xl border border-border bg-card px-5 pt-4 pb-3 shadow-[0_8px_30px_rgb(60_50_30/5%)] focus-within:border-ring">
+      <div className="w-full max-w-[780px] rounded-lg border border-line-soft bg-card pt-4 pr-4 pb-3 pl-5 shadow-card focus-within:border-brand">
         <textarea
           ref={inputRef}
           aria-label="想交给它什么事"
@@ -138,7 +149,7 @@ export function AskPanel() {
             aria-label="发送"
             disabled={result.state === "loading"}
             onClick={() => void send(text)}
-            className="ml-auto grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground hover:bg-black disabled:opacity-60 max-md:size-11"
+            className="owa-sweep owa-cta-ring ml-auto grid size-10 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover disabled:opacity-60 max-md:size-11"
           >
             <ArrowUp className="size-[18px]" strokeWidth={2} />
           </button>
@@ -196,12 +207,12 @@ function Suggestions({
     <section
       aria-label="推荐"
       aria-live="polite"
-      className="mt-3 w-full max-w-[780px] rounded-2xl border border-border bg-card p-2"
+      className="mt-3 w-full max-w-[780px] rounded-md border border-border bg-card p-2"
     >
-      <div className="flex items-center gap-3.5 rounded-xl border border-border bg-surface-selected px-4 py-3.5 max-sm:flex-wrap">
+      <div className="flex items-center gap-3.5 rounded-md border border-border bg-surface-selected px-4 py-3.5 max-sm:flex-wrap">
         <AgentAvatar id="agent-architect" size={48} />
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[17px] font-bold">让智能体设计器做一个专门的</p>
+          <p className="font-display text-[17px] font-semibold">让智能体设计器做一个专门的</p>
           <p className="mt-0.5 text-sm text-ink-tag">
             说清规则，设计器帮你配好模型、工具、知识和评测。这段描述{file ? "和附件" : ""}
             会直接带进去。
@@ -248,7 +259,7 @@ function Suggestions({
           {result.items.map((a) => (
             <div
               key={a.id}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-surface-muted max-sm:flex-wrap"
+              className="flex items-center gap-3 rounded-md px-3 py-2.5 hover:bg-surface-muted max-sm:flex-wrap"
             >
               <AgentAvatar id={a.id} icon={a.icon} size={36} />
               <div className="min-w-0 flex-1">

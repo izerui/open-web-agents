@@ -54,7 +54,7 @@ function Steps({ step }: { step: number }) {
             className={cn(
               "inline-grid size-[22px] place-items-center rounded-full bg-secondary text-xs text-ink-tag",
               step === i && "bg-primary text-primary-foreground",
-              step > i && "bg-success text-white",
+              step > i && "bg-success text-primary-foreground",
             )}
           >
             {step > i ? <Check className="size-3" /> : i + 1}
@@ -68,8 +68,8 @@ function Steps({ step }: { step: number }) {
 
 function LineTable({ lines, result }: { lines: BatchLine[]; result: boolean }) {
   return (
-    <div className="max-h-72 overflow-y-auto rounded-xl border border-border">
-      <table className="w-full text-left text-sm" data-testid="batch-lines">
+    <div className="max-h-72 overflow-y-auto rounded-md border border-border">
+      <table className="owa-tb w-full text-left text-sm" data-testid="batch-lines">
         <caption className="sr-only">{result ? "批量发放结果" : "批量发放预览"}</caption>
         <thead>
           <tr className="border-b text-xs text-muted-foreground">
@@ -337,7 +337,7 @@ export function BatchCreditDialog({
             <div className="grid gap-3">
               <p
                 className={cn(
-                  "flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-sm",
+                  "flex items-start gap-2 rounded-md px-3.5 py-2.5 text-sm",
                   sum.ready
                     ? "bg-band"
                     : "border border-warning-line bg-warning-surface text-warning-text",
@@ -358,13 +358,13 @@ export function BatchCreditDialog({
             <div className="grid gap-3">
               {counts && (
                 <dl className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-border px-4 py-3">
+                  <div className="rounded-md border border-border px-4 py-3">
                     <dt className="text-xs text-muted-foreground">成功</dt>
                     <dd className="font-display text-2xl font-semibold text-success-text">
                       {counts.ok}
                     </dd>
                   </div>
-                  <div className="rounded-xl border border-border px-4 py-3">
+                  <div className="rounded-md border border-border px-4 py-3">
                     <dt className="text-xs text-muted-foreground">失败</dt>
                     <dd
                       className={cn(

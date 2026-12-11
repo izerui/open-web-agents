@@ -2,9 +2,11 @@
 
 // 构建页里反复出现的小部件(原型 owa.css 的 .tag .banner .fld .seg .sub-h .stage-h .blk .code .radio)。
 
+import { CopyIcon, useCopied } from "@/components/motion/copy-feedback";
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Check, Copy } from "lucide-react";
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import type { Tone } from "./build-model";
@@ -54,9 +56,9 @@ export function Banner({
   return (
     <div
       className={cn(
-        "mb-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm max-md:flex-wrap",
-        tone === "ok" && "bg-success-soft text-success-text",
-        tone === "warn" && "bg-warning-soft text-warning-text",
+        "mb-4 flex items-center gap-3 rounded-md px-4 py-3 text-sm max-md:flex-wrap",
+        tone === "ok" && "bg-success-soft text-success",
+        tone === "warn" && "bg-surface-selected text-warning",
         tone === "bad" && "bg-destructive-soft text-destructive",
         tone === "info" && "bg-surface-panel text-ink-secondary",
         className,
@@ -87,10 +89,11 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("mb-3.5 flex min-w-0 flex-col gap-1.5", className)}>
+    <div className={cn("mb-3.5 flex min-w-0 flex-col gap-2", className)}>
+      {/* 字段名(原型 .fld > label):14px 500 正文色 */}
       <label
         htmlFor={htmlFor}
-        className="flex items-center gap-2 text-[13px] text-muted-foreground"
+        className="flex items-center gap-2 text-sm font-medium text-foreground"
       >
         <span>
           {label}
@@ -128,13 +131,7 @@ export function Seg<T extends string>({
   disabled?: boolean;
 }) {
   return (
-    <fieldset
-      aria-label={ariaLabel}
-      className={cn(
-        "m-0 inline-flex max-w-full min-w-0 flex-wrap rounded-full border-0 bg-secondary p-[3px]",
-        className,
-      )}
-    >
+    <fieldset aria-label={ariaLabel} className={cn("owa-seg m-0 min-w-0", className)}>
       {options.map((o) => {
         const [v, label, opt] = o as readonly [
           T,
@@ -151,15 +148,13 @@ export function Seg<T extends string>({
             disabled={disabled || opt?.disabled}
             title={opt?.title}
             onClick={() => onChange(v)}
-            className={cn(
-              "h-[30px] rounded-full px-3.5 text-[13px] whitespace-nowrap text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55 max-md:h-10",
-              on && "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgba(0,0,0,.06)]",
-            )}
+            className="disabled:cursor-not-allowed disabled:opacity-55 max-md:h-10"
           >
             {label}
           </button>
         );
       })}
+      <SlideIndicator kind="thumb" />
     </fieldset>
   );
 }
@@ -185,7 +180,7 @@ export function StageTitle({
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h2 className="m-0 font-display text-[26px] leading-tight font-bold">{title}</h2>
+        <h2 className="m-0 text-[26px] leading-tight font-semibold">{title}</h2>
         {desc && <div className="mt-1 max-w-[680px] text-sm text-muted-foreground">{desc}</div>}
       </div>
       {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
@@ -208,7 +203,10 @@ export function Block({
 }) {
   return (
     <section
-      className={cn("mb-4 rounded-2xl border border-border px-5 py-[18px] max-md:px-4", className)}
+      className={cn(
+        "mb-4 rounded-lg border border-line-soft bg-card px-5 py-[18px] shadow-card max-md:px-4",
+        className,
+      )}
     >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="m-0 flex items-center gap-2 text-base font-semibold [&_svg]:size-4">
@@ -226,7 +224,7 @@ export function CodeBlock({ children, className }: { children: ReactNode; classN
   return (
     <pre
       className={cn(
-        "m-0 overflow-auto rounded-xl bg-surface-dark px-4 py-3.5 font-mono text-[13px] leading-[1.65] whitespace-pre text-on-dark",
+        "m-0 overflow-auto rounded-sm bg-surface-dark px-4 py-3.5 font-mono text-[13px] leading-[1.65] whitespace-pre text-on-dark",
         className,
       )}
     >
@@ -259,7 +257,7 @@ export function RadioRow({
       <span
         className={cn(
           "mt-[3px] size-4 shrink-0 rounded-full border-[1.5px] border-control-border",
-          on && "border-[5px] border-foreground",
+          on && "border-[5px] border-primary",
         )}
       />
       <span className={cn("min-w-0", inline && "flex flex-wrap items-baseline gap-x-2")}>
@@ -283,22 +281,27 @@ export function CopyButton({
   className?: string;
   variant?: "ghost" | "outline";
 }) {
+  const [copied, flash] = useCopied();
   return (
     <button
       type="button"
       onClick={() =>
         void navigator.clipboard.writeText(text).then(
-          () => toast.success(done),
+          () => {
+            flash();
+            toast.success(done);
+          },
           () => toast.error("复制失败，请手动选择文本"),
         )
       }
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] text-ink-tag hover:bg-accent max-md:h-11",
-        variant === "outline" && "border border-border bg-card",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-foreground max-md:h-11",
+        variant === "outline" && "border border-border bg-card shadow-xs hover:bg-surface-muted",
+        copied && "text-success hover:text-success",
         className,
       )}
     >
-      <Copy className="size-3.5" />
+      <CopyIcon copied={copied} className="size-3.5" />
       {label}
     </button>
   );
@@ -311,7 +314,7 @@ export function TextButton({ children, className, ...rest }: React.ComponentProp
       type="button"
       {...rest}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] whitespace-nowrap text-ink-tag hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 [&_svg]:size-3.5",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-secondary transition-colors hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 [&_svg]:size-3.5",
         className,
       )}
     >
@@ -330,7 +333,7 @@ export function CheckDot({
       style={{ width: size, height: size }}
       className={cn(
         "grid shrink-0 place-items-center rounded-full",
-        tone === "ok" && "bg-success text-white",
+        tone === "ok" && "bg-success text-primary-foreground",
         tone === "bad" && "bg-destructive-soft text-destructive",
         tone === "warn" && "border border-warning-line bg-warning-soft text-warning-text",
         tone === "wait" && "border-[1.5px] border-line-dashed",

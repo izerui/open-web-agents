@@ -2,6 +2,16 @@
 
 import { NavigationCommands } from "@/components/shell/nav-commands";
 import {
+  EnterHint,
+  Highlight,
+  PALETTE_COMMAND_CLASS,
+  PALETTE_DIALOG_CLASS,
+  PALETTE_OVERLAY_CLASS,
+  PaletteEsc,
+  PaletteFooter,
+  PaletteMeta,
+} from "@/components/shell/palette-parts";
+import {
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -9,11 +19,10 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-  CommandShortcut,
 } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 import { Bot, MessageSquare, Plus } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { activityOf, relativeTime, sessionLabel } from "./session-groups";
 import type { AgentSummary, SessionSummary } from "./types";
 
@@ -44,6 +53,10 @@ export function CommandPalette({
   onNewSessionAction: () => void;
   onPickAgentAction: (id: string) => void;
 }) {
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (open) setQuery("");
+  }, [open]);
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
@@ -67,10 +80,20 @@ export function CommandPalette({
       onOpenChange={onOpenChangeAction}
       title="命令面板"
       description="搜索会话、切换智能体或跳转页面"
+      // 和全站 ⌘K 同一个样子(PawMaaS 同款,见 palette-parts)
+      className={PALETTE_DIALOG_CLASS}
+      overlayClassName={PALETTE_OVERLAY_CLASS}
+      commandClassName={PALETTE_COMMAND_CLASS}
+      showCloseButton={false}
     >
-      <CommandInput placeholder="搜索会话，或输入命令…" />
+      <CommandInput
+        placeholder="搜索会话，或输入命令…"
+        value={query}
+        onValueChange={setQuery}
+        trailing={<PaletteEsc />}
+      />
       <CommandList>
-        <CommandEmpty>没有匹配项</CommandEmpty>
+        <CommandEmpty>没有匹配「{query}」的会话、智能体或页面</CommandEmpty>
 
         <CommandGroup heading="操作">
           <CommandItem
@@ -79,7 +102,9 @@ export function CommandPalette({
             onSelect={() => run(onNewSessionAction)}
           >
             <Plus />
-            <span>新会话</span>
+            <Highlight text="新会话" query={query} />
+            <PaletteMeta>对话</PaletteMeta>
+            <EnterHint />
           </CommandItem>
         </CommandGroup>
 
@@ -94,13 +119,14 @@ export function CommandPalette({
                   onSelect={() => run(() => onOpenSessionAction(s.id))}
                 >
                   <MessageSquare />
-                  <span className="flex-1 truncate">{sessionLabel(s)}</span>
+                  <Highlight text={sessionLabel(s)} query={query} />
                   {/* 标题可能整批重复,id 是唯一能区分的东西,别只留时间 */}
-                  <CommandShortcut>
+                  <PaletteMeta>
                     {relativeTime(activityOf(s))}
                     {s.runCount ? <span className="ml-1.5">{s.runCount} 轮</span> : null}
                     <span className="ml-1.5 font-mono opacity-60">{s.id.slice(0, 6)}</span>
-                  </CommandShortcut>
+                  </PaletteMeta>
+                  <EnterHint />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -120,11 +146,14 @@ export function CommandPalette({
                 >
                   {/* 智能体不能跟"前往构建器"共用扳手图标,一列看下来分不清哪行是什么 */}
                   <Bot className={cn(a.id === currentAgentId && "text-brand")} />
-                  <span className="flex-1 truncate">{a.name}</span>
+                  <Highlight text={a.name} query={query} />
                   {/* 同名智能体(克隆来的、批量建的)只有 id 能分清 */}
                   {agents.some((b) => b.id !== a.id && b.name === a.name) && (
-                    <CommandShortcut className="font-mono">{a.id.slice(0, 6)}</CommandShortcut>
+                    <PaletteMeta>
+                      <span className="font-mono">{a.id.slice(0, 6)}</span>
+                    </PaletteMeta>
                   )}
+                  <EnterHint />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -132,8 +161,9 @@ export function CommandPalette({
         )}
 
         <CommandSeparator />
-        <NavigationCommands onSelectedAction={() => onOpenChangeAction(false)} />
+        <NavigationCommands query={query} onSelectedAction={() => onOpenChangeAction(false)} />
       </CommandList>
+      <PaletteFooter />
     </CommandDialog>
   );
 }

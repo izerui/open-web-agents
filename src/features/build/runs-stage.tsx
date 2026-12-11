@@ -30,9 +30,9 @@ export function RunsStage({
   }
 
   const cell = (label: string, value: string) => (
-    <div className="rounded-2xl border border-border bg-card px-[18px] py-4">
-      <div className="text-[13px] text-muted-foreground">{label}</div>
-      <div className="font-display text-[26px] font-semibold">{value}</div>
+    <div className="owa-stat rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="mt-0.5 text-[26px] leading-[1.35] font-semibold tabular-nums">{value}</div>
     </div>
   );
 

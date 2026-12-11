@@ -209,7 +209,7 @@ function ProvidersTab({
             添加一个提供者并填入 API Key，智能体才有模型可用。
           </EmptyState>
         ) : (
-          <table className="w-full min-w-[760px] border-collapse text-sm">
+          <table className="owa-tb w-full min-w-[760px] border-collapse text-sm">
             <caption className="sr-only">模型提供者</caption>
             <thead>
               <tr>
@@ -331,7 +331,7 @@ function ModelsTab({ models }: { models: AdminModel[] }) {
             在提供者详情里按类型添加模型。
           </EmptyState>
         ) : (
-          <table className="w-full min-w-[720px] border-collapse text-sm">
+          <table className="owa-tb w-full min-w-[720px] border-collapse text-sm">
             <caption className="sr-only">{KIND_LABEL[kind]}模型总览</caption>
             <thead>
               <tr>
@@ -456,7 +456,7 @@ function AliasCard({
   }
 
   return (
-    <section className="max-w-[860px] rounded-2xl border border-border bg-card px-[22px] py-5">
+    <section className="max-w-[860px] rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5">
       <h2 className="text-base font-semibold">默认模型路由</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         智能体里写别名（如 sonnet）时，按这里的映射调用。四个别名必须用同一个提供者的模型。
@@ -559,7 +559,7 @@ function AliasCard({
               」的模型；进行中的运行不受影响。
             </DialogDescription>
           </DialogHeader>
-          <ul className="divide-y divide-line-soft rounded-xl border border-border text-sm">
+          <ul className="divide-y divide-line-soft rounded-md border border-border text-sm">
             {MODEL_ALIASES.map((a) => {
               const m = byId.get(targets[a] ?? "");
               const changed = aliases ? aliases[a] !== targets[a] : true;

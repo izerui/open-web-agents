@@ -8,7 +8,8 @@
 @source "../../node_modules/streamdown/dist/*.js";
 @source "../../node_modules/@streamdown/*/dist/*.js";
 
-@custom-variant dark (&:is(.dark *));
+/* 深色主题挂在 <html data-theme="dark">（与原型一致） */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -19,6 +20,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-disabled: var(--primary-disabled);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -57,6 +60,11 @@
   --color-user-bubble: var(--user-bubble);
   /* DESIGN.md 里的其余颜色,名字与规范一致(规范里叫 muted 的次要文字在这里是 muted-foreground,canvas 是 background,line 是 border,error 是 destructive) */
   --color-surface-panel: var(--surface-panel);
+  --color-surface-hover: var(--surface-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-on-dark-muted: var(--on-dark-muted);
+  --color-success-on-dark: var(--success-on-dark);
   --color-surface-subtle: var(--surface-subtle);
   --color-surface-muted: var(--surface-muted);
   --color-surface-row-hover: var(--surface-row-hover);
@@ -97,13 +105,16 @@
   --color-code-keyword: var(--code-keyword);
   --color-code-string: var(--code-string);
   --color-code-comment: var(--code-comment);
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, "PingFang SC", sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  /* 大标题与智能体名用衬线;思源宋体随仓库分发(src/app/fonts/noto-serif-sc.css),各平台一致 */
-  --font-display: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --font-sans: var(--font-sans), "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  /* 标题不再用衬线体：与正文同一套 Geist，600 字重（原型「风格对齐 PawMaaS」）。保留这个名字，旧代码的 font-display 自动跟上 */
+  --font-display: var(--font-sans), "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    "Microsoft YaHei", sans-serif;
   /* 圆角档位与 DESIGN.md 的 rounded 一一对应(名字和尺寸都一致);胶囊一律用 rounded-full,不写半高值 */
   --radius-xxs: 3px;
   --radius-xs: 5px;
+  --radius-chip: 6px;
   --radius-sm: 8px;
   --radius-well: 9px;
   --radius-md: 10px;
@@ -118,103 +129,215 @@
   --text-sm--line-height: 1.375rem;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.125rem;
-  /* 投影只给浮起来的东西:卡片悬停、弹层、抽屉 */
-  --shadow-xs: 0 1px 2px rgb(40 35 25 / 5%);
-  --shadow-sm: 0 1px 3px rgb(40 35 25 / 7%);
-  --shadow-md: 0 10px 30px rgb(60 50 30 / 8%);
-  --shadow-lg: var(--shadow-popup);
+  /* 阴影三档：细阴影（按钮、输入、选中项）、卡片、浮层（菜单、弹窗、⌘K、抽屉）。深色主题下自动换成更深的值 */
+  --shadow-xs: var(--sh-hair);
+  --shadow-sm: var(--sh-hair);
+  --shadow-card: var(--sh-card);
+  --shadow-md: var(--sh-card);
+  --shadow-lg: var(--sh-pop);
+  --shadow-pop: var(--sh-pop);
+  /* 动效曲线：减速落定；弹一下 */
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.28, 0.64, 1);
 }
 
-/* ── 主题:暖纸浅色(coze-v3「对话搭建」,值取自 docs/design/prototype/assets/owa.css) ── */
+/* ── 主题：浅色默认，与 maas-api 原型（PawMaaS）同一套暖色；取值见 DESIGN.md colors ── */
 :root {
   color-scheme: light;
-  --background: #f7f6f2;
-  --foreground: #1b1b1a;
-  --card: #ffffff;
-  --card-foreground: #1b1b1a;
-  --popover: #ffffff;
-  --popover-foreground: #1b1b1a;
-  /* 主按钮是近黑胶囊;品牌色同为近黑,链接靠下划线区分 */
-  --primary: #1c1c1c;
+  --background: #f1efec;
+  --foreground: #1d1a18;
+  --card: #fefdfd;
+  --card-foreground: #1d1a18;
+  --popover: #fefdfd;
+  --popover-foreground: #1d1a18;
+  --primary: #a74f0c;
   --primary-foreground: #ffffff;
-  --brand: #1c1c1c;
-  --brand-dim: rgb(28 28 28 / 8%);
-  --secondary: #eceae3;
-  --secondary-foreground: #1b1b1a;
-  --muted: #efede7;
-  --muted-foreground: #6b6860;
-  /* 悬停底色 */
-  --accent: #efede7;
-  --accent-foreground: #1b1b1a;
-  --destructive: #b4442f;
-  --destructive-soft: #f8e7e2;
-  --success: #3f7a57;
-  --success-soft: #e8efe9;
-  --success-text: #2f6345;
-  --warning: #b7791f;
-  --warning-soft: #fbf1de;
-  --warning-text: #85570f;
-  --border: #e6e3db;
-  --line-soft: #efece5;
-  --band: #efeee8;
-  --fresh: #fff6e3;
-  --user-bubble: #e2e9e3;
-  --input: #e6e3db;
-  --ring: #9c978b;
-  /* 以下取值与 DESIGN.md 开头 colors 一一对应,改动先改 DESIGN.md,再跑 pnpm design:check */
-  --surface-panel: #f2f1ec;
-  --surface-subtle: #fbfaf7;
-  --surface-muted: #f6f5f1;
-  --surface-row-hover: #faf9f6;
-  --surface-selected: #f4f2ec;
-  --surface-hover-strong: #f2f0ea;
-  --surface-well: #f1efea;
-  --nav-active: #e9e7e0;
-  --disabled: #e3e0d8;
-  --focus-halo: #ece9e1;
-  --face: #d9d1c1;
-  --line-strong: #d9d5cb;
-  --line-hover: #bdb8ac;
-  --line-dashed: #c9c4b8;
-  --control-border: #b5b0a4;
-  --ink-secondary: #3c3a35;
-  --ink-tag: #4d4a43;
-  --disabled-text: #57544d;
-  --faint: #8a867c;
-  --success-surface: #f3f7f3;
-  --success-line: #cfe0d3;
-  --diff-add: #edf4ee;
-  --diff-add-text: #245437;
-  --warning-surface: #fff9ec;
-  --warning-line: #e7c78c;
-  --error-surface: #fcf3f0;
-  --error-line: #ebc5bb;
-  --error-button-line: #e7c9c0;
-  --diff-del: #faedea;
-  --diff-del-text: #8f3423;
-  --fresh-flash: #fce9b8;
-  --fresh-tag: #fbe7bd;
-  --fresh-text: #7a4f0c;
-  --surface-dark: #1f1e1c;
-  --surface-dark-hover: #34322d;
-  --line-dark: #4a4842;
-  --on-dark: #eae6dc;
-  --on-dark-strong: #f2efe7;
-  --code-keyword: #e3b778;
+  --primary-hover: #923f00;
+  --primary-disabled: #ae785a;
+  --brand: #c66a28;
+  --secondary: #ece6e0;
+  --secondary-foreground: #1d1a18;
+  --muted: #ece6e0;
+  --muted-foreground: #675e58;
+  --accent: #ece6e0;
+  --accent-foreground: #1d1a18;
+  --destructive: #be2323;
+  --destructive-soft: #ffe9e5;
+  --success: #21763c;
+  --success-soft: #dff6e2;
+  --success-text: #21763c;
+  --warning: #9b4805;
+  --warning-soft: #fbebe1;
+  --warning-text: #9b4805;
+  --border: #d5d0cc;
+  --line-soft: #e1ddd9;
+  --band: #ece6e0;
+  --fresh: #fcf3ee;
+  --user-bubble: #fbebe1;
+  --input: #d2cdc8;
+  --ring: #c66a28;
+  /* 以下与 DESIGN.md colors 同名，改动先改 DESIGN.md，再跑 pnpm design:check */
+  --surface-panel: #f6f3f0;
+  --surface-subtle: #f8f6f4;
+  --surface-muted: #efebe6;
+  --surface-row-hover: #efebe6;
+  --surface-selected: #fbebe1;
+  --surface-hover: #ece6e0;
+  --surface-hover-strong: #e3ddd7;
+  --surface-well: #efebe6;
+  --nav-active: #fefdfd;
+  --disabled: #e3ddd7;
+  --focus-halo: #fbebe1;
+  --face: #fbebe1;
+  --accent-soft: #fcf3ee;
+  --accent-line: #e5baa1;
+  --line-strong: #c2bcb7;
+  --line-hover: #c2bcb7;
+  --line-dashed: #bdb6b0;
+  --control-border: #d2cdc8;
+  --ink-secondary: #413c38;
+  --ink-tag: #413c38;
+  --disabled-text: #675e58;
+  --faint: #8c8079;
+  --success-surface: #effaf1;
+  --success-line: #9ecba6;
+  --diff-add: #dff6e2;
+  --diff-add-text: #21763c;
+  --warning-surface: #fcf3ee;
+  --warning-line: #e6c2ad;
+  --error-surface: #fff4f2;
+  --error-line: #f6c3bc;
+  --error-button-line: #f6c3bc;
+  --diff-del: #ffe9e5;
+  --diff-del-text: #be2323;
+  --fresh-flash: #f9dcc8;
+  --fresh-tag: #fbebe1;
+  --fresh-text: #a74f0c;
+  --surface-dark: #1b1816;
+  --surface-dark-hover: #272320;
+  --line-dark: #3b3734;
+  --on-dark: #eae7e4;
+  --on-dark-strong: #fefdfd;
+  --on-dark-muted: #b1a9a3;
+  --success-on-dark: #76cf8a;
+  --code-keyword: #eeae7b;
   --code-string: #a9cfa4;
-  --code-comment: #a29d90;
-  --sidebar: #f7f6f2;
-  --sidebar-foreground: #1b1b1a;
-  --sidebar-primary: #1c1c1c;
+  --avatar-coral: #f2b49b;
+  --avatar-lavender: #c8c2e8;
+  --code-comment: #b1a9a3;
+  /* 侧栏：选中项白底细阴影 */
+  --sidebar: #f1efec;
+  --sidebar-foreground: #1d1a18;
+  --sidebar-primary: #a74f0c;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #efede7;
-  --sidebar-accent-foreground: #1b1b1a;
-  --sidebar-border: #e6e3db;
-  --sidebar-ring: #9c978b;
-  /* 选中项是白底细边,不是色块 */
-  --sidebar-active: #ffffff;
-  --sidebar-active-foreground: #1b1b1a;
-  --shadow-popup: 0 14px 40px rgb(40 35 25 / 14%);
+  --sidebar-accent: #ece6e0;
+  --sidebar-accent-foreground: #1d1a18;
+  --sidebar-border: #d5d0cc;
+  --sidebar-ring: #c66a28;
+  --sidebar-active: #fefdfd;
+  --sidebar-active-foreground: #1d1a18;
+  /* 阴影三档（PawMaaS 同款）：细阴影给按钮、输入、选中项；卡片；浮层 */
+  --sh-hair: 0 1px 2px rgb(0 0 0 / 5%);
+  --sh-card: 0 1px 2px rgb(40 25 10 / 4%), 0 4px 14px rgb(40 25 10 / 4%);
+  --sh-pop: 0 2px 6px rgb(40 25 10 / 7%), 0 14px 36px rgb(40 25 10 / 12%);
+}
+
+/* ── 深色主题：<html data-theme="dark">（跟随系统 / 浅色 / 深色，见 src/lib/theme.ts）── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #16110e;
+  --foreground: #efe6dc;
+  --card: #1f1814;
+  --card-foreground: #efe6dc;
+  --popover: #1f1814;
+  --popover-foreground: #efe6dc;
+  --primary: #e0955a;
+  --primary-foreground: #16110e;
+  --primary-hover: #edaa72;
+  --primary-disabled: #6e4e38;
+  --brand: #d98a4e;
+  --secondary: #2a211c;
+  --secondary-foreground: #efe6dc;
+  --muted: #2a211c;
+  --muted-foreground: #a8978a;
+  --accent: #2a211c;
+  --accent-foreground: #efe6dc;
+  --destructive: #f08070;
+  --destructive-soft: #331c19;
+  --success: #7bcb8e;
+  --success-soft: #1c2a1f;
+  --success-text: #7bcb8e;
+  --warning: #e8a45c;
+  --warning-soft: #33241a;
+  --warning-text: #e8a45c;
+  --border: #3a2f28;
+  --line-soft: #2e2520;
+  --band: #1b1511;
+  --fresh: #2a1f18;
+  --user-bubble: #33241a;
+  --input: #43372f;
+  --ring: #d98a4e;
+  /* 以下与 DESIGN.md colors 同名，改动先改 DESIGN.md，再跑 pnpm design:check */
+  --surface-panel: #1b1511;
+  --surface-subtle: #241c18;
+  --surface-muted: #241c18;
+  --surface-row-hover: #241c18;
+  --surface-selected: #33241a;
+  --surface-hover: #2a211c;
+  --surface-hover-strong: #352a23;
+  --surface-well: #241c18;
+  --nav-active: #2a211c;
+  --disabled: #352a23;
+  --focus-halo: #33241a;
+  --face: #33241a;
+  --accent-soft: #2a1f18;
+  --accent-line: #6e4a31;
+  --line-strong: #43372f;
+  --line-hover: #54463c;
+  --line-dashed: #5e4f44;
+  --control-border: #43372f;
+  --ink-secondary: #d6cabe;
+  --ink-tag: #d6cabe;
+  --disabled-text: #a8978a;
+  --faint: #86766a;
+  --success-surface: #18231b;
+  --success-line: #2f5a3a;
+  --diff-add: #1c2a1f;
+  --diff-add-text: #7bcb8e;
+  --warning-surface: #2a1f18;
+  --warning-line: #5a3d2a;
+  --error-surface: #2a1815;
+  --error-line: #5c2d27;
+  --error-button-line: #5c2d27;
+  --diff-del: #331c19;
+  --diff-del-text: #f08070;
+  --fresh-flash: #4a2f1c;
+  --fresh-tag: #33241a;
+  --fresh-text: #edaa72;
+  --surface-dark: #110d0a;
+  --surface-dark-hover: #1b1511;
+  --line-dark: #3a2f28;
+  --on-dark: #efe6dc;
+  --on-dark-strong: #efe6dc;
+  --on-dark-muted: #a8978a;
+  --success-on-dark: #7bcb8e;
+  --code-keyword: #eeae7b;
+  --code-string: #a9cfa4;
+  --code-comment: #a8978a;
+  /* 侧栏：选中项白底细阴影 */
+  --sidebar: #16110e;
+  --sidebar-foreground: #efe6dc;
+  --sidebar-primary: #e0955a;
+  --sidebar-primary-foreground: #16110e;
+  --sidebar-accent: #2a211c;
+  --sidebar-accent-foreground: #efe6dc;
+  --sidebar-border: #3a2f28;
+  --sidebar-ring: #d98a4e;
+  --sidebar-active: #1f1814;
+  --sidebar-active-foreground: #efe6dc;
+  --sh-hair: 0 1px 2px rgb(0 0 0 / 40%);
+  --sh-card: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 18px rgb(0 0 0 / 22%);
+  --sh-pop: 0 2px 8px rgb(0 0 0 / 45%), 0 18px 44px rgb(0 0 0 / 55%);
 }
 
 /* ── Base layer: scrollbar, borders, body ── */
@@ -226,6 +349,20 @@
   body {
     @apply bg-background text-foreground;
     font-size: 14px;
+    /* 原型：行高 1.6、数字等宽、不让浏览器伪造粗体/斜体 */
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+    font-synthesis: none;
+  }
+
+  :is(h1, h2, h3, h4) {
+    text-wrap: balance;
+  }
+
+  /* 键盘焦点：主色 2px 外框（原型 :focus-visible） */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   /*
@@ -426,7 +563,7 @@
 .chat-md [data-streamdown="inline-code"] {
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: #f1efea;
+  background: var(--surface-well);
   padding: 0 0.35em;
   font-size: 0.85em;
   word-break: break-all;
@@ -450,4 +587,1108 @@
 
 .chat-md h3 {
   font-size: 0.875rem;
+}
+
+/* ── 深浅色切换：从点击处圆形扩散（src/lib/theme.ts）。关掉默认的交叉淡入，只让新画面展开 ── */
+.owa-theming::view-transition-old(root),
+.owa-theming::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ── 页签与分段（原型 .tabs / .seg，与 maas-api 原型逐项对齐） ──
+   页签：40px 高、左右 12px、500 字重；选中线 2px 主色、两端各缩 8px。
+   分段：浅灰槽 3px 内边距、8px 圆角；按钮 30px 高、6px 圆角；选中白底细阴影。
+   选中线 / 白色滑块由 <SlideIndicator> 画，换选项时滑过去（不回弹）；没挂指示器时用静态的样子。
+   选中的判断：aria-current="page" / aria-selected="true" / aria-pressed="true" / data-state="active" / :checked 的 label */
+.owa-tabs {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line-soft);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.owa-tabs > :is(button, a) {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 6px 6px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  transition: color 0.15s var(--ease-out-soft);
+}
+.owa-tabs > :is(button, a):hover,
+.owa-tabs
+  > :is(
+    [aria-current="page"],
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"],
+    [data-state="active"]
+  ) {
+  color: var(--foreground);
+}
+.owa-tabs > :is(button, a):focus-visible {
+  outline-offset: -3px;
+}
+.owa-tabs:not(.has-ink)
+  > :is(
+    [aria-current="page"],
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"],
+    [data-state="active"]
+  )::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+.owa-tabs > .owa-ink {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--primary);
+  pointer-events: none;
+  transition: transform 0.22s var(--ease-out-soft), width 0.22s var(--ease-out-soft);
+}
+
+.owa-seg {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-hover);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.owa-seg > :is(button, a, label) {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  transition: background-color 0.15s var(--ease-out-soft), color 0.15s var(--ease-out-soft);
+}
+.owa-seg
+  > :is(button, a, label):not(
+    [aria-current="page"],
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"],
+    [data-state="active"],
+    :has(> input:checked)
+  ):hover {
+  color: var(--foreground);
+  background: var(--surface-hover-strong);
+}
+.owa-seg
+  > :is(
+    [aria-current="page"],
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"],
+    [data-state="active"],
+    label:has(> input:checked)
+  ) {
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: var(--sh-hair);
+}
+.owa-seg.has-thumb
+  > :is(
+    [aria-current="page"],
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"],
+    [data-state="active"],
+    label:has(> input:checked)
+  ) {
+  background: transparent;
+  box-shadow: none;
+}
+.owa-seg > .owa-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: var(--sh-hair);
+  pointer-events: none;
+  transition: transform 0.22s var(--ease-out-soft), width 0.22s var(--ease-out-soft);
+}
+:is(.owa-ink, .owa-thumb).still {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.owa-ink, .owa-thumb) {
+    transition: none;
+  }
+}
+
+/* ── 读数带（原型：一组统计格连成一整条，PawMaaS .readout）：外框 12px 圆角，格子之间竖线分隔 ── */
+:where(div, section, dl):has(> .owa-stat + .owa-stat) {
+  gap: 0 !important;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--sh-card);
+}
+:where(div, section, dl):has(> .owa-stat + .owa-stat) > .owa-stat {
+  border: 0;
+  border-left: 1px solid var(--line-soft);
+  border-radius: 0;
+  box-shadow: none;
+}
+:where(div, section, dl):has(> .owa-stat + .owa-stat) > .owa-stat:where(.bg-card) {
+  background: transparent;
+}
+:where(div, section, dl):has(> .owa-stat + .owa-stat) > .owa-stat:first-child {
+  border-left: 0;
+}
+
+/* ── 小反馈（原型 motion ⑥ ⑤）：空状态整块淡入；抽屉从右侧滑入 ── */
+@keyframes owa-fade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@keyframes owa-slide-in {
+  from {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+}
+.owa-fade-in {
+  animation: owa-fade 0.24s ease-out;
+}
+.owa-drawer-in {
+  animation: owa-slide-in 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .owa-fade-in,
+  .owa-drawer-in {
+    animation: none;
+  }
+}
+
+/* ── 弹窗与遮罩（原型 motion ⑤）：打开上移淡入、里面的块错峰；关闭下沉淡出、遮罩淡出 ── */
+@keyframes owa-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes owa-rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes owa-drop {
+  to {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes owa-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.owa-scrim[data-state="open"] {
+  animation: owa-scrim-in 0.2s ease-out;
+}
+.owa-scrim[data-state="closed"] {
+  animation: owa-scrim-in 0.14s ease-in reverse forwards;
+}
+.owa-dialog[data-state="open"] {
+  animation: owa-rise 0.25s ease-out;
+}
+.owa-dialog[data-state="open"] > * {
+  animation: owa-in 0.22s var(--ease-out-soft) backwards;
+}
+.owa-dialog[data-state="open"] > :nth-child(2) {
+  animation-delay: 30ms;
+}
+.owa-dialog[data-state="open"] > :nth-child(n + 3) {
+  animation-delay: 60ms;
+}
+.owa-dialog[data-state="closed"] {
+  animation: owa-drop 0.14s ease-in forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .owa-scrim,
+  .owa-dialog,
+  .owa-dialog > * {
+    animation: none !important;
+  }
+}
+
+/* ── 加载占位灰条（原型 .owa-skel-bar）：浅灰光带从右往左扫，1.2 秒一轮 ── */
+@keyframes owa-shim {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+.owa-skel {
+  background: linear-gradient(
+      90deg,
+      var(--surface-muted) 0%,
+      var(--surface-subtle) 50%,
+      var(--surface-muted) 100%
+    )
+    0 0 / 200% 100%;
+  animation: owa-shim 1.2s linear infinite;
+}
+
+/* ── 顶部细进度条（原型 .owa-prog，PawMaaS 同款；LoadProgress 按页面上的加载占位自动开关）──
+   走到 75% 用 1.4 秒；数据到了补满 0.18 秒、0.18 秒后淡出 0.25 秒；只动缩放和透明度 */
+.owa-prog {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  z-index: 300;
+  pointer-events: none;
+  opacity: 0;
+}
+.owa-prog i {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+  border-radius: 0 2px 2px 0;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+.owa-prog.run {
+  opacity: 1;
+}
+.owa-prog.run i {
+  transform: scaleX(0.75);
+  transition: transform 1.4s cubic-bezier(0.1, 0.6, 0.2, 1);
+}
+.owa-prog.run.done {
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-out-soft) 0.18s;
+}
+.owa-prog.run.done i {
+  transform: none;
+  transition: transform 0.18s var(--ease-out-soft);
+}
+
+/* ── 减少动态效果：全部关闭；加载圈与占位照常（它们表示状态，不算装饰）（原型同款兜底） ── */
+@media (prefers-reduced-motion: reduce) {
+  *:not([data-slot="spinner"]):not(.owa-skel),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── 弹一下（原型 pop）：复制成功的对勾、勾选完成 ── */
+@keyframes owa-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.owa-pop {
+  animation: owa-pop 0.35s ease-out;
+}
+:where(div, section, dl):has(> .owa-stat + .owa-stat) > .owa-stat:first-child {
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+:where(div, section, dl):has(> .owa-stat + .owa-stat) > .owa-stat:last-child {
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+}
+
+/* ══ 效果库（原型 owa.css「效果库」逐项搬来，参数不变；挂法见 src/components/motion/effects.tsx）══ */
+/* 点击涟漪（#ripple）：所有按钮 */
+.btn,
+.sendbtn,
+.chip,
+.opt {
+  position: relative;
+  overflow: hidden;
+}
+.owa-ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: currentColor;
+  opacity: 0.22;
+  transform: scale(0);
+  animation: owa-ripple .55s var(--ease-out-soft) forwards;
+}
+@keyframes owa-ripple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* 扫光主按钮（#buttons ①）：每屏最重要的那一个按钮 */
+:is(
+    .hero .sendbtn,
+    button[data-a="publish"]:not(:disabled),
+    .bhead > .btn:not(.ghost),
+    .md-acts > .btn:not(.ghost),
+    [data-a="st-new"].btn,
+    .lg-submit:not(:disabled)
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: owa-sweep 3.6s var(--ease-out-soft) 1.2s infinite;
+  pointer-events: none;
+}
+:root[data-theme="dark"]
+  :is(
+    .hero .sendbtn,
+    button[data-a="publish"]:not(:disabled),
+    .bhead > .btn:not(.ghost),
+    .md-acts > .btn:not(.ghost),
+    [data-a="st-new"].btn,
+    .lg-submit:not(:disabled)
+  )::after {
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.75) 50%,
+    transparent 70%
+  );
+}
+@keyframes owa-sweep {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  85%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+/* 边框追光（#glow）：几张卡共用一个鼠标光源，边框跟着亮 */
+.owa-glow {
+  position: relative;
+}
+.owa-glow::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  opacity: var(--go, 0);
+  transition: opacity .3s;
+  background: radial-gradient(
+    160px circle at var(--gx, 50%) var(--gy, 50%),
+    var(--warning),
+    color-mix(in srgb, var(--warning) 35%, transparent) 45%,
+    transparent 70%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  z-index: 1;
+}
+
+/* 荧光笔圈注（#notation）：标题里的关键词 */
+.owa-mark {
+  background: linear-gradient(
+      color-mix(in srgb, var(--warning) 34%, transparent),
+      color-mix(in srgb, var(--warning) 34%, transparent)
+    )
+    no-repeat 0 88% / 0% 38%;
+  animation: owa-mark .8s var(--ease-out-soft) 1s forwards;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+@keyframes owa-mark {
+  to {
+    background-size: 100% 38%;
+  }
+}
+
+/* 文字扫光（#shimmer）：「正在工作 / 正在思考」这类运行中文字 */
+:is(.witem .s.run, .ch-live, .b-sv, .mo-think, .steps .s:not(.done), .hd2.mut) {
+  background: linear-gradient(
+      90deg,
+      currentColor 0%,
+      currentColor 40%,
+      var(--foreground) 50%,
+      currentColor 60%,
+      currentColor 100%
+    )
+    0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: owa-shimmer 2.2s linear infinite;
+}
+:is(.witem .s.run, .ch-live, .b-sv, .mo-think, .steps .s:not(.done), .hd2.mut) :is(svg, .spin) {
+  -webkit-text-fill-color: initial;
+}
+@keyframes owa-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+/* 乱码解码（#scramble）：Key 明文出现时 */
+.owa-scr {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 滚动进度条（#progress）+ 滚动渐显（#reveal）+ 视差（#parallax）：长页面（探索、智能体详情） */
+.owa-sprog {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 56px;
+  height: 2px;
+  z-index: 30;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--warning), var(--foreground));
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+}
+.owa-sr {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .6s var(--ease-out-soft), transform .6s var(--ease-out-soft);
+}
+.owa-sr.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* 无限跑马灯（#marquee）：探索页「市场正在被用」 */
+.owa-marquee {
+  overflow: hidden;
+  margin: 18px -80px 6px;
+  padding: 6px 0;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.owa-marquee .trk {
+  display: flex;
+  gap: 10px;
+  width: max-content;
+  animation: owa-marq 48s linear infinite;
+}
+.owa-marquee:hover .trk {
+  animation-play-state: paused;
+}
+.owa-marquee .it {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 6px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ink-secondary);
+  text-decoration: none;
+}
+.owa-marquee .it b {
+  font-weight: 600;
+  color: var(--foreground);
+}
+.owa-marquee .it:hover {
+  border-color: var(--line-hover);
+}
+@keyframes owa-marq {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.owa-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.06;
+  mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .owa-grain {
+  mix-blend-mode: screen;
+  opacity: 0.05;
+}
+
+/* 点阵光场（#dots）与极光（#aurora）：登录页品牌区；首页头部用点阵 */
+.owa-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.lg-left {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.lg-left > :not(.owa-dots):not(.owa-aurora):not(.owa-grain) {
+  position: relative;
+  z-index: 1;
+}
+.owa-aurora {
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 70%;
+  z-index: 0;
+  pointer-events: none;
+  filter: blur(28px);
+  opacity: 0.55;
+}
+.owa-aurora i {
+  position: absolute;
+  top: 0;
+  width: 22%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--warning) 70%, transparent),
+    transparent 80%
+  );
+  transform-origin: 50% 0;
+  animation: owa-curtain 11s ease-in-out infinite alternate;
+}
+.owa-aurora i:nth-child(1) {
+  left: 6%;
+  animation-duration: 9s;
+}
+.owa-aurora i:nth-child(2) {
+  left: 30%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--success) 55%, transparent),
+    transparent 80%
+  );
+  animation-duration: 12s;
+}
+.owa-aurora i:nth-child(3) {
+  left: 54%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--avatar-lavender) 85%, transparent),
+    transparent 80%
+  );
+  animation-duration: 10s;
+}
+.owa-aurora i:nth-child(4) {
+  left: 76%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--avatar-coral) 85%, transparent),
+    transparent 80%
+  );
+  animation-duration: 14s;
+}
+@keyframes owa-curtain {
+  0% {
+    transform: skewX(-14deg) scaleY(0.85);
+  }
+  50% {
+    transform: skewX(10deg) scaleY(1.05) translateX(12%);
+  }
+  100% {
+    transform: skewX(-6deg) scaleY(0.95) translateX(-10%);
+  }
+}
+
+/* 通知动态列表（#alist）：登录页「刚刚在平台上」 */
+.owa-feed {
+  margin-top: 22px;
+  height: 178px;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#000 70%, transparent);
+  mask: linear-gradient(#000 70%, transparent);
+}
+.owa-feed .fi {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows .45s var(--ease-out-soft), opacity .45s;
+}
+.owa-feed .fi > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.owa-feed .fi .r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.owa-feed .fi .r b {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.owa-feed .fi .r .t {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12px;
+}
+.owa-feed .fi.enter {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.owa-feed .fi.enter .r {
+  transform: scale(0.8);
+}
+.owa-feed .fi .r {
+  transition: transform .45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 集成光束图（#integrate）：接入页「你的系统 → 智能体 → 回调」 */
+.owa-beamdia {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0;
+  padding: 18px 24px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+.owa-beamdia .col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.owa-beamdia .col.r {
+  align-items: flex-end;
+}
+.owa-beamdia .nd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+}
+.owa-beamdia .hub {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--warning) 12%, transparent);
+}
+.owa-beamdia svg.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  overflow: visible;
+}
+.owa-beamdia .w {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+.owa-beamdia .f {
+  fill: none;
+  stroke: var(--warning);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 18 220;
+  animation: owa-flow 2.6s linear infinite;
+}
+@keyframes owa-flow {
+  from {
+    stroke-dashoffset: 238;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 可变字重（#varfont）：顶栏品牌名 */
+.brand .owa-vf {
+  display: inline-block;
+  transition: font-variation-settings .25s, transform .25s;
+  font-variation-settings: "wght" var(--w, 600);
+}
+
+/* ---- ⑦ 展示页标题：逐字模糊渐显（只给主标题） ---- */
+@keyframes owa-blur {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(12px);
+  }
+}
+.owa-bt {
+  display: inline-block;
+  white-space: pre;
+  animation: owa-blur .9s var(--ease-out-soft) backwards;
+}
+
+/* ---- 首页头部：复古透视网格 + 流星（PawMaaS 官网首屏同款），替代原来的暖光团 ---- */
+.owa-grid {
+  position: absolute;
+  inset: auto 0 0;
+  height: 62%;
+  z-index: -1;
+  pointer-events: none;
+  perspective: 340px;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  mask: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.owa-grid i {
+  position: absolute;
+  inset: 0 -50% -60%;
+  transform: rotateX(62deg);
+  transform-origin: 50% 0;
+  background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--brand) 26%, transparent) 1px,
+      transparent 0
+    ),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand) 26%, transparent) 1px, transparent 0);
+  background-size: 48px 48px;
+  animation: owa-grid 2.4s linear infinite;
+}
+@keyframes owa-grid {
+  to {
+    background-position: 0 48px;
+  }
+}
+.owa-meteor {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 70px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--brand), transparent);
+  transform: rotate(215deg);
+  opacity: 0;
+  animation: owa-meteor 5s linear infinite;
+}
+@keyframes owa-meteor {
+  0% {
+    opacity: 0;
+    transform: rotate(215deg) translateY(0);
+  }
+  8% {
+    opacity: 0.9;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: rotate(215deg) translateY(-520px);
+  }
+}
+
+.owa-ripple {
+  background: var(--primary-foreground);
+}
+.owa-glow::before {
+  background: radial-gradient(
+    160px circle at var(--gx, 50%) var(--gy, 50%),
+    var(--brand),
+    color-mix(in srgb, var(--brand) 35%, transparent) 45%,
+    transparent 70%
+  );
+}
+.owa-mark {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--brand) 30%, transparent),
+    color-mix(in srgb, var(--brand) 30%, transparent)
+  );
+}
+.owa-sprog {
+  background: linear-gradient(90deg, var(--brand), var(--primary));
+}
+.owa-grid {
+  height: 44%;
+}
+.owa-grid i {
+  background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--brand) 16%, transparent) 1px,
+      transparent 0
+    ),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand) 16%, transparent) 1px, transparent 0);
+}
+@media (hover: none) {
+  .owa-glow::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .owa-aurora,
+  .owa-marquee .trk,
+  .owa-grid i,
+  .owa-meteor {
+    animation: none !important;
+  }
+  .owa-sr {
+    opacity: 1;
+    transform: none;
+  }
+  .owa-bt {
+    filter: none;
+  }
+}
+
+/* 登录页品牌区：深色面上的极光、点阵、颗粒、动态列表（原型 .lg-left，PawMaaS 登录页同款） */
+.owa-dark-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--surface-dark);
+  color: var(--on-dark);
+}
+.owa-dark-panel > :not(.owa-dots):not(.owa-aurora):not(.owa-grain) {
+  position: relative;
+  z-index: 1;
+}
+.owa-dark-panel .owa-aurora {
+  opacity: 0.35;
+  mix-blend-mode: screen;
+}
+.owa-dark-panel .owa-grain {
+  mix-blend-mode: screen;
+  opacity: 0.05;
+}
+.owa-dark-panel .owa-feed .fi .r {
+  background: color-mix(in srgb, var(--surface-dark-hover) 85%, transparent);
+  border-color: var(--line-dark);
+  color: var(--on-dark-muted);
+}
+.owa-dark-panel .owa-feed .fi .r b {
+  color: var(--on-dark);
+}
+.owa-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+/* 扫光主按钮（原型 #buttons ①）：每屏最重要的那一个按钮加 .owa-sweep；首页发送、发布、立即使用再加 .owa-cta-ring（沿边框绕圈的光点） */
+@property --owa-ang {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.owa-sweep,
+.owa-cta-ring {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.owa-sweep:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 38%) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: owa-sweep 3.6s var(--ease-out-soft) 1.2s infinite;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .owa-sweep:not(:disabled)::after {
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 75%) 50%, transparent 70%);
+}
+.owa-cta-ring:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--owa-ang),
+    transparent 0 80%,
+    var(--primary-foreground) 90%,
+    transparent 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: owa-beam 3.2s linear infinite;
+  opacity: 0.7;
+}
+@keyframes owa-beam {
+  to {
+    --owa-ang: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .owa-sweep::after,
+  .owa-cta-ring::before {
+    animation: none;
+    display: none;
+  }
+}
+
+/* ══ 表格（原型 table.tb，与 PawMaaS 列表逐项对齐）══
+   不放在 @layer 里：页面上各自写的 th/td 工具类（在 utilities 层）会被这里统一盖掉，全站表格一个样子。
+   不管对齐：数字列靠右照旧由页面自己写。 */
+.owa-tb {
+  font-size: 14px;
+}
+.owa-tb th {
+  height: 40px;
+  padding: 0 8px;
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
+}
+.owa-tb td {
+  height: 42px;
+  padding: 8px;
+  border-top: 0;
+  border-bottom: 1px solid var(--line-soft);
+  transition: background-color 0.1s;
+}
+.owa-tb :is(th, td):first-child {
+  padding-left: 16px;
+}
+.owa-tb :is(th, td):last-child {
+  padding-right: 16px;
+}
+@media (hover: hover) {
+  .owa-tb tbody tr:hover > td {
+    background: var(--surface-subtle);
+  }
+}
+.owa-tb tbody tr:is([tabindex], [data-clickable], .cursor-pointer):hover > td {
+  background: var(--surface-muted);
+}
+.owa-tb tbody tr:is([tabindex], [data-clickable], .cursor-pointer):active > td {
+  background: var(--surface-hover);
+}
+.owa-tb tbody tr:is([aria-selected="true"], [data-selected="true"], [data-state="selected"]) > td {
+  background: var(--surface-selected);
+}
+.owa-tb
+  tbody
+  tr:is([aria-selected="true"], [data-selected="true"], [data-state="selected"])
+  > td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.owa-tb tbody tr:has(input[type="checkbox"]:checked) > td {
+  background: var(--accent-soft);
+}
+.owa-tb input[type="checkbox"] {
+  accent-color: var(--primary);
+  width: 16px;
+  height: 16px;
+}
+
+/* 构建页阶段条（原型 .stages）：浅灰槽 10px 圆角，选中白色滑块 8px 圆角滑过去 */
+.owa-stages {
+  position: relative;
+}
+.owa-stages > button {
+  position: relative;
+  z-index: 1;
+}
+.owa-stages > [aria-current="step"] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--sh-hair);
+}
+.owa-stages.has-thumb > [aria-current="step"] {
+  background: transparent;
+  box-shadow: none;
+}
+.owa-stages > .owa-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: var(--sh-hair);
+  pointer-events: none;
+  transition: transform 0.22s var(--ease-out-soft), width 0.22s var(--ease-out-soft);
 }

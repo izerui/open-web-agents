@@ -36,9 +36,7 @@ export function SpacePage({
       >
         <header className="mb-[18px] flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="min-w-0 flex-1 basis-72">
-            <h1 className="font-display text-[30px] leading-tight font-bold max-md:text-[26px]">
-              {title}
-            </h1>
+            <h1 className="text-2xl leading-tight font-semibold">{title}</h1>
             {subtitle && (
               <p className="mt-1.5 text-sm text-muted-foreground max-md:text-base">{subtitle}</p>
             )}
@@ -66,7 +64,7 @@ export function Banner({
   return (
     <div
       className={cn(
-        "mb-4 flex items-start gap-3 rounded-xl px-4 py-3 text-sm leading-relaxed max-md:text-base",
+        "mb-4 flex items-start gap-3 rounded-md px-4 py-3 text-sm leading-relaxed max-md:text-base",
         tone === "info" && "bg-surface-panel text-ink-secondary",
         tone === "warn" && "bg-warning-soft text-warning-text",
         tone === "ok" && "bg-success-soft text-success-text",
@@ -94,11 +92,12 @@ export function StatCard({
   testId?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-border bg-card px-[18px] py-4">
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+    // 统计格(原型 .stat):几张挨着放时连成一条读数带(globals.css .owa-stat,PawMaaS .readout)
+    <div className="owa-stat min-w-0 rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         data-testid={testId}
-        className="mt-1 mb-0.5 break-all font-display text-[26px] leading-tight font-semibold"
+        className="mt-0.5 mb-0.5 break-all text-[26px] leading-[1.35] font-semibold tabular-nums"
       >
         {value}
       </dd>

@@ -2,6 +2,7 @@
 
 import { AgentAvatar } from "@/components/agent-avatar";
 import { LoadError } from "@/components/load-error";
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { SpaceShell } from "@/components/space-shell";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -101,24 +102,19 @@ export function UsageView({ scope = "self" }: { scope?: "self" | "all" }) {
 
 function WindowPicker({ days, onChange }: { days: number; onChange: (d: number) => void }) {
   return (
-    <fieldset
-      className="inline-flex max-w-full rounded-full bg-secondary p-[3px]"
-      aria-label="时间窗"
-    >
+    <fieldset className="owa-seg" aria-label="时间窗">
       {WINDOWS.map((d) => (
         <button
           key={d}
           type="button"
           aria-pressed={days === d}
           onClick={() => onChange(d)}
-          className={cn(
-            "h-[30px] rounded-full px-3.5 text-[13px] whitespace-nowrap text-muted-foreground max-md:h-10 max-md:px-3",
-            days === d && "bg-card font-semibold text-foreground shadow-xs",
-          )}
+          className="max-md:h-10 max-md:px-3"
         >
           最近 {d} 天
         </button>
       ))}
+      <SlideIndicator kind="thumb" memoKey="usage-window" />
     </fieldset>
   );
 }
@@ -174,7 +170,7 @@ function UsageContent({ scope, days }: { scope: "self" | "all"; days: number }) 
       {loading && !data && (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-28 rounded-2xl" />
+            <Skeleton key={i} className="h-28 rounded-lg" />
           ))}
         </div>
       )}
@@ -247,12 +243,12 @@ function QueueCard({ queue }: { queue: { pending: number; running: number } }) {
     <div
       data-testid="usage-queue"
       className={cn(
-        "min-w-0 rounded-2xl border px-[18px] py-4 max-sm:col-span-2",
-        st.warn ? "border-warning-line bg-warning-surface" : "border-border bg-card",
+        "owa-stat min-w-0 rounded-lg border px-5 py-4 max-sm:col-span-2",
+        st.warn ? "border-warning-line bg-warning-surface" : "border-line-soft bg-card shadow-card",
       )}
     >
-      <dt className="text-[13px] text-muted-foreground">队列（实时）</dt>
-      <dd className="mt-1 mb-0.5 font-display text-[26px] leading-tight font-semibold">
+      <dt className="text-xs text-muted-foreground">队列（实时）</dt>
+      <dd className="mt-0.5 mb-0.5 text-[26px] leading-[1.35] font-semibold tabular-nums">
         {queue.pending}{" "}
         <span className="font-sans text-sm font-normal text-muted-foreground">排队</span>，
         {queue.running}{" "}
@@ -278,7 +274,8 @@ function Legend({ items }: { items: [string, string][] }) {
   );
 }
 
-const OK_COLOR = "#6B6860";
+/* 用量图(原型 account-usage .au-day / .au-track):未失败是品牌橙和卡片底 62% 混出的浅棕,失败用错误红 */
+const OK_COLOR = "color-mix(in srgb, var(--brand) 62%, var(--card))";
 const BAD_COLOR = "var(--destructive)";
 
 function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
@@ -286,7 +283,7 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
   return (
     <section
       aria-label="按智能体"
-      className="min-w-0 rounded-2xl border border-border bg-card px-[22px] py-5 max-md:px-4"
+      className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5 max-md:px-4"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-base font-semibold">按智能体</h2>
@@ -315,7 +312,7 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
                   </span>
                 </span>
                 <span
-                  className="flex h-3.5 overflow-hidden rounded-xs bg-surface-well max-sm:order-last max-sm:col-span-2"
+                  className="flex h-3.5 overflow-hidden rounded-xxs bg-surface-well max-sm:order-last max-sm:col-span-2"
                   title={`${b.label}：${b.runs} 次，失败 ${b.failed} 次`}
                 >
                   <span className="flex h-full" style={{ width: `${w.total}%` }}>
@@ -350,7 +347,7 @@ function ByDay({ buckets, days }: { buckets: UsageBucket[]; days: number }) {
   return (
     <section
       aria-label="按天"
-      className="min-w-0 rounded-2xl border border-border bg-card px-[22px] py-5 max-md:px-4"
+      className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5 max-md:px-4"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-base font-semibold">按天（北京时间）</h2>
@@ -430,13 +427,16 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
     });
 
   return (
-    <section aria-label="运行明细" className="rounded-2xl border border-border bg-card">
+    <section
+      aria-label="运行明细"
+      className="rounded-lg border border-line-soft bg-card shadow-card"
+    >
       <CardHead title="运行明细" meta="点一行展开每个模型的 tokens" />
       {runs.length === 0 ? (
         <p className="px-[22px] pb-5 text-sm text-muted-foreground">窗口内没有运行记录</p>
       ) : (
         <div className={tb.wrap}>
-          <table className={cn(tb.table, "min-w-[760px]")}>
+          <table className={cn("owa-tb", tb.table, "min-w-[760px]")}>
             <caption className="sr-only">运行明细</caption>
             <thead>
               <tr>
@@ -524,7 +524,7 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
                           colSpan={7}
                           className="border-b border-line-soft bg-surface-row-hover p-0"
                         >
-                          <table className="w-full text-[13px]">
+                          <table className="owa-tb w-full text-[13px]">
                             <thead>
                               <tr className="text-xs text-muted-foreground">
                                 <th className="py-2 pr-3 pl-14 text-left font-medium">模型</th>

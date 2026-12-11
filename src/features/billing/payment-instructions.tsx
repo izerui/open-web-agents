@@ -35,7 +35,7 @@ export function PaymentInstructionsBox({
   return (
     <section
       aria-label="付款方式"
-      className="mb-4 rounded-2xl border border-border bg-card px-[22px] py-4"
+      className="mb-4 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-4"
     >
       <h2 className="mb-1.5 flex items-center gap-2 text-[15px] font-semibold">
         <Wallet className="size-4" aria-hidden="true" />

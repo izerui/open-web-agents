@@ -18,6 +18,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NavigationCommands } from "./nav-commands";
 import { agentStatusText, paletteAgents, sessionMeta, sessionTitle } from "./palette-logic";
+import {
+  EnterHint,
+  Highlight,
+  PALETTE_COMMAND_CLASS,
+  PALETTE_DIALOG_CLASS,
+  PALETTE_OVERLAY_CLASS,
+  PaletteEsc,
+  PaletteFooter,
+  PaletteMeta,
+} from "./palette-parts";
 
 type AgentLite = {
   id: string;
@@ -94,14 +104,21 @@ export function CommandPalette({
       onOpenChange={onOpenChangeAction}
       title="搜索"
       description="搜索页面、智能体与会话"
-      // DESIGN.md「浮层」:⌘K 面板 640px 宽、距顶 120px、输入 56px 高 16px 字、条目 40px 高
-      className="top-[120px] translate-y-0 sm:max-w-[640px]"
-      commandClassName="**:data-[slot=command-input-wrapper]:h-14 **:data-[slot=command-input-wrapper]:px-5 [&_[cmdk-input]]:h-14 [&_[cmdk-input]]:text-base [&_[cmdk-item]]:h-10 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]]:px-3 [&_[cmdk-group]]:px-1.5"
+      // DESIGN.md「浮层」:⌘K 面板(PawMaaS 同款)——放大镜 + 输入 + Esc、条目带图标、选中项回车符、底部键盘提示
+      className={PALETTE_DIALOG_CLASS}
+      overlayClassName={PALETTE_OVERLAY_CLASS}
+      commandClassName={PALETTE_COMMAND_CLASS}
+      showCloseButton={false}
     >
-      <CommandInput placeholder="搜索页面、智能体、会话…" value={query} onValueChange={setQuery} />
+      <CommandInput
+        placeholder="搜索页面、智能体、会话…"
+        value={query}
+        onValueChange={setQuery}
+        trailing={<PaletteEsc />}
+      />
       <CommandList>
-        <CommandEmpty>没有匹配的页面、智能体或会话</CommandEmpty>
-        <NavigationCommands onSelectedAction={() => onOpenChangeAction(false)} />
+        <CommandEmpty>没有匹配「{query}」的页面、智能体或会话</CommandEmpty>
+        <NavigationCommands query={query} onSelectedAction={() => onOpenChangeAction(false)} />
         {agents.length > 0 && (
           <>
             <CommandSeparator />
@@ -113,19 +130,17 @@ export function CommandPalette({
                   onSelect={() => go(agentHref({ id: a.id }))}
                 >
                   <AgentAvatar id={a.id} icon={a.icon} size={20} />
-                  <span className="truncate">{a.name}</span>
-                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                    {agentStatusText(a)}
-                  </span>
+                  <Highlight text={a.name} query={query} />
+                  <PaletteMeta>{agentStatusText(a)}</PaletteMeta>
+                  <EnterHint />
                 </CommandItem>
               ))}
               {agentList.more && (
                 <CommandItem value="智能体 在工作室查看全部" onSelect={() => go("/agents")}>
-                  <ArrowRight className="text-muted-foreground" />
-                  <span>在工作室查看全部</span>
-                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                    共 {agents.length} 个
-                  </span>
+                  <ArrowRight />
+                  <span className="min-w-0 flex-1 truncate">在工作室查看全部</span>
+                  <PaletteMeta>共 {agents.length} 个</PaletteMeta>
+                  <EnterHint />
                 </CommandItem>
               )}
             </CommandGroup>
@@ -142,16 +157,16 @@ export function CommandPalette({
                   onSelect={() => go(`/chat?session=${encodeURIComponent(s.id)}`)}
                 >
                   <AgentAvatar id={s.agentId} size={20} />
-                  <span className="truncate">{sessionTitle(s)}</span>
-                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                    {sessionMeta(s)}
-                  </span>
+                  <Highlight text={sessionTitle(s)} query={query} />
+                  <PaletteMeta>{sessionMeta(s)}</PaletteMeta>
+                  <EnterHint />
                 </CommandItem>
               ))}
             </CommandGroup>
           </>
         )}
       </CommandList>
+      <PaletteFooter />
     </CommandDialog>
   );
 }

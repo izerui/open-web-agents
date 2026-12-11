@@ -275,7 +275,10 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
       </Banner>
 
       {/* 签发 */}
-      <section aria-label="签发新 Key" className="rounded-2xl border border-border bg-card">
+      <section
+        aria-label="签发新 Key"
+        className="rounded-lg border border-line-soft bg-card shadow-card"
+      >
         <CardHead title="签发新 Key" meta="签发后可随时改限额、轮换或吊销" />
         <form
           noValidate
@@ -286,8 +289,8 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
           }}
         >
           <div className="grid items-end gap-3 lg:grid-cols-[minmax(0,1.5fr)_150px_170px_minmax(0,1.2fr)_auto] max-lg:grid-cols-2 max-sm:grid-cols-1">
-            <label className="flex flex-col gap-1.5 max-lg:col-span-2 max-sm:col-span-1">
-              <span className="text-[13px] text-muted-foreground">用途备注</span>
+            <label className="flex flex-col gap-2 max-lg:col-span-2 max-sm:col-span-1">
+              <span className="text-sm font-medium text-foreground">用途备注</span>
               <Input
                 ref={nameRef}
                 value={keyName}
@@ -301,8 +304,8 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                 aria-describedby="issue-key-msg"
               />
             </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] text-muted-foreground">每分钟上限</span>
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-foreground">每分钟上限</span>
               <Input
                 ref={rpmRef}
                 inputMode="numeric"
@@ -319,8 +322,8 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                 aria-label="每分钟调用上限"
               />
             </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] text-muted-foreground">有效期</span>
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-foreground">有效期</span>
               <NativeSelect
                 value={keyDays}
                 onChange={(e) => setKeyDays(e.target.value)}
@@ -332,8 +335,8 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                 <option value="365">1 年</option>
               </NativeSelect>
             </label>
-            <label className="flex flex-col gap-1.5 max-lg:col-span-2 max-sm:col-span-1">
-              <span className="text-[13px] text-muted-foreground">限定智能体</span>
+            <label className="flex flex-col gap-2 max-lg:col-span-2 max-sm:col-span-1">
+              <span className="text-sm font-medium text-foreground">限定智能体</span>
               <NativeSelect
                 value={keyAgent}
                 onChange={(e) => setKeyAgent(e.target.value)}
@@ -376,7 +379,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
         {issued && (
           <div
             id="issued-key"
-            className="mx-[22px] mb-[18px] rounded-xl border border-success-line bg-success-surface px-4 py-3.5 max-md:mx-4"
+            className="mx-[22px] mb-[18px] rounded-md border border-success-line bg-success-surface px-4 py-3.5 max-md:mx-4"
           >
             <p className="flex items-center gap-2 font-semibold text-success-text">
               <Check className="size-[18px]" />
@@ -386,7 +389,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
               这是唯一一次显示完整 Key。复制后放进你的服务端配置，关掉后只能看到末尾 4
               位（列表里显示为 <code className="font-mono text-foreground">{issued.hint}</code>）。
             </p>
-            <div className="my-2.5 flex flex-wrap items-center gap-3 rounded-xl bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
+            <div className="my-2.5 flex flex-wrap items-center gap-3 rounded-md bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
               <code className="min-w-0 flex-1 basis-60 break-all">{issued.plaintext}</code>
               <Button size="sm" variant="outline" onClick={() => void copyIssued()}>
                 <Copy className="size-[15px]" />
@@ -417,7 +420,10 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
       </section>
 
       {/* 我的 Key */}
-      <section aria-label="我的 Key" className="mt-4 rounded-2xl border border-border bg-card">
+      <section
+        aria-label="我的 Key"
+        className="mt-4 rounded-lg border border-line-soft bg-card shadow-card"
+      >
         <CardHead
           title="我的 Key"
           meta={keysLoaded && !keysError ? `${keys.length} 个` : undefined}
@@ -461,7 +467,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
           </EmptyState>
         ) : (
           <div className={tb.wrap}>
-            <table className={cn(tb.table, "min-w-[980px]")}>
+            <table className={cn("owa-tb", tb.table, "min-w-[980px]")}>
               <caption className="sr-only">我的 API Key</caption>
               <thead>
                 <tr>
@@ -612,7 +618,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
         <WebhookSecretCard />
         <section
           aria-label="按智能体查看调用文档"
-          className="rounded-2xl border border-border bg-card"
+          className="rounded-lg border border-line-soft bg-card shadow-card"
         >
           <CardHead title="按智能体查看调用文档" />
           <div className="px-[22px] pb-3 max-md:px-4">

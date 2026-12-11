@@ -42,7 +42,7 @@ export function SkillItem({
   }
 
   return (
-    <div className="mb-2 rounded-xl border border-border bg-card">
+    <div className="mb-2 rounded-md border border-border bg-card">
       <div className="flex min-h-12 items-center gap-2.5 px-3 py-2.5">
         <FileCode className="size-4 shrink-0 text-muted-foreground" />
         <b className={cn("shrink-0 font-semibold", inputMono)}>{skill.name || "未命名"}</b>
@@ -172,7 +172,7 @@ export function SkillItem({
             <button
               type="button"
               onClick={addFile}
-              className="inline-flex h-[38px] shrink-0 items-center gap-1 rounded-full border border-border bg-card px-3 text-[13px] hover:bg-surface-hover-strong"
+              className="inline-flex h-[38px] shrink-0 items-center gap-1 rounded-sm border border-border bg-card px-3 text-[13px] hover:bg-surface-muted hover:border-line-hover"
             >
               <Plus className="size-3.5" />
               添加文件

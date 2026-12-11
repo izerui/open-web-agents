@@ -469,7 +469,7 @@ export function RunsPanel({
 
           <section
             aria-label="运行列表"
-            className="overflow-hidden rounded-2xl border border-border bg-card"
+            className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card"
           >
             {error ? (
               <EmptyState
@@ -565,6 +565,7 @@ export function RunsPanel({
                 <div className={cn(tb.wrap, "max-sm:hidden")}>
                   <table
                     className={cn(
+                      "owa-tb",
                       tb.table,
                       platform ? "min-w-[1040px]" : inAgent ? "min-w-[760px]" : "min-w-[880px]",
                     )}
@@ -787,7 +788,7 @@ export function RunsPanel({
                 </DetailSection>
                 {detail.error?.message && (
                   <DetailSection title="错误">
-                    <div className="mt-1.5 rounded-xl border border-error-line bg-destructive-soft px-3 py-2.5 text-diff-del-text">
+                    <div className="mt-1.5 rounded-md border border-error-line bg-destructive-soft px-3 py-2.5 text-diff-del-text">
                       {detail.error.kind && (
                         <div className="mb-0.5 font-mono text-xs">kind: {detail.error.kind}</div>
                       )}
@@ -889,7 +890,7 @@ export function RunsPanel({
 
 function DetailSection({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <section className="mb-3 rounded-xl border border-border px-4 py-3.5">
+    <section className="mb-3 rounded-md border border-border px-4 py-3.5">
       {title && <h3 className="text-sm font-semibold">{title}</h3>}
       {children}
     </section>

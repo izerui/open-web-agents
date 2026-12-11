@@ -31,7 +31,11 @@ export function ContextWindowMeter({
   const normalizedPercentage = Math.max(0, Math.min(100, usedPercentage ?? 0));
   const isOverloaded = normalizedPercentage > 90;
   const ringColor =
-    normalizedPercentage > 80 ? "#B4442F" : normalizedPercentage > 60 ? "#B7791F" : "#3F7A57";
+    normalizedPercentage > 80
+      ? "var(--destructive)"
+      : normalizedPercentage > 60
+        ? "var(--warning)"
+        : "var(--success)";
   const usageColor = isOverloaded
     ? "var(--destructive)"
     : "color-mix(in oklab, var(--color-muted-foreground) 72%, transparent)";
@@ -45,20 +49,28 @@ export function ContextWindowMeter({
         */}
         <button
           type="button"
-          className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full px-1.5 text-[12.5px] whitespace-nowrap text-muted-foreground hover:bg-surface-well max-md:h-11"
+          className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-sm px-1.5 text-[12.5px] whitespace-nowrap text-muted-foreground hover:bg-surface-well max-md:h-11"
           aria-label={`上下文已用 ${percentageStr ?? formatContextWindowTokens(usedTokens)}${
             totalProcessed ? `，累计 ${formatContextWindowTokens(totalProcessed)} token` : ""
           }`}
           title="上下文用量：上限按 200k 计"
         >
           <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
-            <circle cx="10" cy="10" r="8" fill="none" stroke="#E3E0D8" strokeWidth="3" />
+            {/* 颜色走主题变量（深色主题跟着换）；SVG 属性不认 var()，所以写在 style 里 */}
             <circle
               cx="10"
               cy="10"
               r="8"
               fill="none"
-              stroke={ringColor}
+              style={{ stroke: "var(--disabled)" }}
+              strokeWidth="3"
+            />
+            <circle
+              cx="10"
+              cy="10"
+              r="8"
+              fill="none"
+              style={{ stroke: ringColor }}
               strokeWidth="3"
               strokeDasharray={`${Math.max(1.5, (normalizedPercentage / 100) * 50.3)} 60`}
               transform="rotate(-90 10 10)"

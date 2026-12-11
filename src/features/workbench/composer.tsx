@@ -44,7 +44,7 @@ function SlashMenu({
   return (
     <div
       id="slash-commands"
-      className="absolute bottom-full left-0 z-20 mb-1.5 w-[300px] max-w-full rounded-xl border border-border bg-card p-1.5 shadow-[0_10px_30px_rgb(0_0_0/8%)]"
+      className="absolute bottom-full left-0 z-20 mb-1.5 w-[300px] max-w-full rounded-md border border-border bg-card p-1.5 shadow-pop"
     >
       <p className="px-2.5 pt-1 pb-0.5 text-xs text-muted-foreground">
         命令，↑↓ 选择，回车执行，Esc 关闭
@@ -89,7 +89,7 @@ function WorkspaceAttachmentChips({
         <li
           key={name}
           title="已在工作区，发送时一起交给智能体"
-          className="inline-flex h-[22px] items-center gap-1 rounded-full border border-border pr-0.5 pl-2 text-xs text-muted-foreground"
+          className="inline-flex h-[22px] items-center gap-1 rounded-chip border border-border pr-0.5 pl-2 text-xs text-muted-foreground"
         >
           <File className="size-3" />
           <span className="max-w-48 truncate">{name}</span>
@@ -115,7 +115,7 @@ function AttachmentChips() {
       {files.map((file) => (
         <li
           key={file.id}
-          className="inline-flex h-[22px] items-center gap-1 rounded-full border border-border pr-0.5 pl-2 text-xs text-muted-foreground"
+          className="inline-flex h-[22px] items-center gap-1 rounded-chip border border-border pr-0.5 pl-2 text-xs text-muted-foreground"
         >
           {file.mediaType?.startsWith("image/") ? (
             <Image className="size-3" />
@@ -147,7 +147,7 @@ function AttachButton({ disabled }: { disabled: boolean }) {
         <button
           type="button"
           disabled={disabled}
-          className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] whitespace-nowrap text-ink-tag hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 max-md:size-11 max-md:justify-center max-md:px-0"
+          className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] whitespace-nowrap text-ink-secondary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 max-md:size-11 max-md:justify-center max-md:px-0"
         >
           <Paperclip className="size-[15px]" />
           <span className="max-md:sr-only">添加图片或文件</span>
@@ -227,7 +227,7 @@ export function Composer({
   return (
     <div className="shrink-0">
       {queued.length > 0 && (
-        <div className="mx-5 mb-2 rounded-xl border border-border bg-surface-subtle px-2 py-1.5 max-md:mx-3">
+        <div className="mx-5 mb-2 rounded-md border border-border bg-surface-subtle px-2 py-1.5 max-md:mx-3">
           <p className="flex items-center gap-1.5 px-1.5 pt-0.5 pb-1 text-[12.5px] text-muted-foreground">
             <Clock className="size-3.5" />
             排队 {queued.length}，本轮结束后按顺序发送
@@ -240,7 +240,7 @@ export function Composer({
               >
                 <span className="min-w-0 flex-1 truncate">{q.text}</span>
                 {q.files.length > 0 && (
-                  <span className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-border px-2 text-xs text-muted-foreground">
+                  <span className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded-chip border border-border px-2 text-xs text-muted-foreground">
                     <Paperclip className="size-3" />
                     {q.files.length} 个附件
                   </span>
@@ -274,7 +274,7 @@ export function Composer({
             );
           }}
           onSubmit={onSubmitAction}
-          className="[&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-2xl [&_[data-slot=input-group]]:border-border [&_[data-slot=input-group]]:bg-card [&_[data-slot=input-group]]:shadow-none"
+          className="[&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-lg [&_[data-slot=input-group]]:border-border [&_[data-slot=input-group]]:bg-card [&_[data-slot=input-group]]:shadow-none"
         >
           <PromptInputHeader className="px-3.5 pt-2.5 pb-0 empty:hidden">
             <AttachmentChips />
@@ -334,7 +334,7 @@ export function Composer({
                 aria-label="停止运行"
                 title="停止这一轮"
                 onClick={onStopAction}
-                className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-black max-md:size-11"
+                className="flex size-[34px] shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover max-md:size-11"
               >
                 <Square className="size-3.5 fill-current" />
               </button>
@@ -344,7 +344,7 @@ export function Composer({
               aria-label={running ? "追加消息" : "发送消息"}
               title={running ? "交给正在运行的智能体" : "发送"}
               disabled={blocked}
-              className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-black disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-text max-md:size-11"
+              className="flex size-[34px] shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-text max-md:size-11"
             >
               <ArrowUp className="size-4" strokeWidth={2} />
             </button>

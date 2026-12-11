@@ -4,6 +4,7 @@
 // 调用代码(curl / Python / Node,示例入参按 inputSchema 生成并校验)、在线试调(A16)、Webhook。
 
 import { useConfirm } from "@/components/confirm-dialog";
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -216,7 +217,7 @@ export function AccessStage({
         </p>
         {oaOpen && (
           <div className="mt-2.5">
-            <div className="overflow-hidden rounded-xl border border-border">
+            <div className="overflow-hidden rounded-md border border-border">
               {endpoints === null ? (
                 <div className="px-3 py-2.5 text-sm text-muted-foreground">载入中…</div>
               ) : (
@@ -283,7 +284,7 @@ export function AccessStage({
             <Banner tone="warn" icon={<TriangleAlert />} className="mt-3 mb-0">
               <b>明文只显示这一次。</b>关掉后只能轮换，不能再查看。
             </Banner>
-            <div className="my-3 flex flex-wrap items-center gap-3 rounded-xl bg-surface-dark px-4 py-3.5 font-mono text-sm text-on-dark-strong">
+            <div className="my-3 flex flex-wrap items-center gap-3 rounded-md bg-surface-dark px-4 py-3.5 font-mono text-sm text-on-dark-strong">
               <span className="min-w-0 flex-1 break-all">{issued.plaintext}</span>
               <CopyButton
                 text={issued.plaintext}
@@ -354,8 +355,8 @@ export function AccessStage({
           </>
         )}
         {keys.length > 0 && (
-          <div className="mt-3 overflow-x-auto rounded-xl border border-border">
-            <table className="w-full min-w-[820px] border-collapse text-sm">
+          <div className="mt-3 overflow-x-auto rounded-md border border-border">
+            <table className="owa-tb w-full min-w-[820px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line-soft text-left text-xs text-muted-foreground">
                   <th className="px-3 py-2 font-normal">备注</th>
@@ -503,27 +504,21 @@ export function AccessStage({
             ))}
           </ul>
         )}
-        <div className="mt-2 mb-2 flex items-center gap-1 border-b border-line-soft">
-          {(
-            [
-              ["curl", "curl"],
-              ["python", "Python"],
-              ["node", "Node"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={lang === k}
-              onClick={() => setLang(k)}
-              className={cn(
-                "-mb-px h-10 border-b-2 border-transparent px-3.5 text-sm text-muted-foreground",
-                lang === k && "border-foreground font-medium text-foreground",
-              )}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="mt-2 mb-2 flex items-end gap-1 border-b border-line-soft">
+          <div className="owa-tabs -mb-px border-b-0">
+            {(
+              [
+                ["curl", "curl"],
+                ["python", "Python"],
+                ["node", "Node"],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={lang === k} onClick={() => setLang(k)}>
+                {label}
+              </button>
+            ))}
+            <SlideIndicator kind="ink" />
+          </div>
           <CopyButton className="ml-auto" text={snippets[lang]} done="代码已复制" />
         </div>
         <CodeBlock className="max-h-[300px]">{snippets[lang]}</CodeBlock>

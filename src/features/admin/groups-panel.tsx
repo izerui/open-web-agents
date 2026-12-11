@@ -49,7 +49,7 @@ function GroupIcon({ big = false }: { big?: boolean }) {
       aria-hidden
       className={cn(
         "grid shrink-0 place-items-center bg-face text-ink-secondary",
-        big ? "size-11 rounded-xl" : "size-7 rounded-well",
+        big ? "size-11 rounded-md" : "size-7 rounded-well",
       )}
     >
       <Users className={big ? "size-5" : "size-[15px]"} />
@@ -120,7 +120,7 @@ export function GroupsPanel({
             建一个组，把同部门的人放进去，分享智能体时可以一次授权给整个组。
           </EmptyState>
         ) : (
-          <table className="w-full min-w-[720px] border-collapse text-sm">
+          <table className="owa-tb w-full min-w-[720px] border-collapse text-sm">
             <thead>
               <tr>
                 <th className={TH}>名称</th>
@@ -335,7 +335,7 @@ function GroupDrawer({
         {addError && <p className="mt-1.5 text-xs text-destructive">{addError}</p>}
       </DrawerSection>
 
-      <section className="rounded-xl border border-border px-2 py-3">
+      <section className="rounded-md border border-border px-2 py-3">
         <h3 className="px-2 pb-1 text-sm font-semibold">成员（{members?.length ?? "…"}）</h3>
         {error ? (
           <LoadError

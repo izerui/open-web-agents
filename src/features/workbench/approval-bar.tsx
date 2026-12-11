@@ -71,7 +71,7 @@ function ApprovalNote({
   onLater: () => void;
 }) {
   return (
-    <div className="flex w-full items-start gap-2.5 rounded-2xl border border-warning-line bg-background px-4 py-3.5 text-sm text-foreground shadow-[0_14px_40px_rgb(40_35_25/16%)]">
+    <div className="flex w-full items-start gap-2.5 rounded-lg border border-warning-line bg-background px-4 py-3.5 text-sm text-foreground shadow-pop">
       <ShieldAlert className="mt-0.5 size-[18px] shrink-0 text-warning-text" />
       <div className="min-w-0 flex-1">
         <div className="font-semibold">{title}</div>
@@ -374,12 +374,12 @@ export function ApprovalBar({
         {grants.map((g) => (
           <span
             key={g.key}
-            className="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-success-soft pr-1 pl-2.5 text-xs text-success-text"
+            className="inline-flex h-[26px] items-center gap-1.5 rounded-chip bg-success-soft pr-1 pl-2.5 text-xs text-success-text"
           >
             {g.label}
             <button
               type="button"
-              className="h-[22px] rounded-full px-2 text-xs hover:bg-success-line max-md:h-9"
+              className="h-[22px] rounded-sm px-2 text-xs hover:bg-success-line max-md:h-9"
               aria-label={`撤销授权：${g.label}`}
               onClick={() => void revoke(g)}
             >
@@ -399,7 +399,7 @@ export function ApprovalBar({
     <>
       {!grantsInCard && grantStrip}
       {pollError && (
-        <div className="mx-5 mb-2.5 flex flex-wrap items-center gap-2.5 rounded-xl border border-error-line bg-error-surface px-3.5 py-3 text-sm max-md:mx-3">
+        <div className="mx-5 mb-2.5 flex flex-wrap items-center gap-2.5 rounded-md border border-error-line bg-error-surface px-3.5 py-3 text-sm max-md:mx-3">
           <AlertTriangle className="size-[18px] shrink-0 text-destructive" />
           <b className="font-semibold">审批状态读取失败</b>
           <span className="text-[13px] text-muted-foreground">
@@ -424,7 +424,7 @@ export function ApprovalBar({
           const countdown = (
             <span
               className={cn(
-                "inline-flex h-[22px] shrink-0 items-center rounded-full px-2 text-xs tabular-nums",
+                "inline-flex h-[22px] shrink-0 items-center rounded-chip px-2 text-xs tabular-nums",
                 isUrgent
                   ? "bg-destructive-soft text-destructive"
                   : "bg-warning-soft text-warning-text",
@@ -442,14 +442,14 @@ export function ApprovalBar({
               <section
                 key={p.id}
                 aria-label="待你确认"
-                className="flex items-center gap-2 rounded-xl border border-warning-line bg-warning-surface py-1 pr-1 pl-3 text-sm"
+                className="flex items-center gap-2 rounded-md border border-warning-line bg-warning-surface py-1 pr-1 pl-3 text-sm"
               >
                 <ShieldAlert className="size-4 shrink-0 text-warning" />
                 <b className="min-w-0 flex-1 truncate font-semibold">等你确认：{p.toolName}</b>
                 <span
                   title={`${formatLeft(leftMs)} 后自动拒绝`}
                   className={cn(
-                    "inline-flex h-[22px] shrink-0 items-center rounded-full px-2 text-xs tabular-nums",
+                    "inline-flex h-[22px] shrink-0 items-center rounded-chip px-2 text-xs tabular-nums",
                     isUrgent
                       ? "bg-destructive-soft text-destructive"
                       : "bg-warning-soft text-warning-text",
@@ -482,7 +482,7 @@ export function ApprovalBar({
             <section
               key={p.id}
               aria-label="待你确认"
-              className="rounded-xl border border-warning-line bg-warning-surface px-3.5 py-3"
+              className="rounded-md border border-warning-line bg-warning-surface px-3.5 py-3"
             >
               {/* 标题行:图标 + 原因 + 倒计时 */}
               <div className="flex flex-wrap items-center gap-2.5 text-sm">

@@ -66,10 +66,10 @@ export function MeView() {
   return (
     <AppShell side="account">
       <div className="mx-auto w-full max-w-xl px-4 pt-5 pb-10">
-        <h1 className="mb-4 font-display text-[26px] leading-tight font-bold">我的</h1>
+        <h1 className="mb-4 font-display text-[26px] leading-tight font-semibold">我的</h1>
 
         {loading ? (
-          <Skeleton className="h-14 w-full rounded-2xl" />
+          <Skeleton className="h-14 w-full rounded-lg" />
         ) : (
           <div className="mb-2 flex items-center gap-3.5">
             <span className="grid size-14 shrink-0 place-items-center rounded-full bg-face text-[22px] font-semibold text-ink-secondary">
@@ -88,10 +88,10 @@ export function MeView() {
         {balance.status !== "none" && (
           <section
             aria-label="积分"
-            className="my-3.5 rounded-3xl border border-border bg-card px-[18px] py-4"
+            className="my-3.5 rounded-lg border border-line-soft bg-card shadow-card px-[18px] py-4"
           >
             <p className="text-[13px] text-muted-foreground">可用积分</p>
-            <p className="mt-0.5 mb-2.5 font-display text-[38px] leading-tight font-bold tabular-nums">
+            <p className="mt-0.5 mb-2.5 font-display text-[38px] leading-tight font-semibold tabular-nums">
               {balance.status === "ok" ? balance.available : "—"}
             </p>
             <div className="mb-3 grid grid-cols-3 border-t border-line-soft pt-2.5">
@@ -117,7 +117,7 @@ export function MeView() {
         <RowList rows={rows} />
 
         {me?.authenticated && (
-          <div className="mb-3 rounded-3xl border border-border bg-card px-3">
+          <div className="mb-3 rounded-lg border border-line-soft bg-card shadow-card px-3">
             <button
               type="button"
               className={cn(ROW, "text-destructive")}
@@ -149,7 +149,7 @@ export function MeView() {
           </SheetHeader>
           <div className="flex flex-col gap-2 px-5 pt-2">
             <Button
-              className="h-12 w-full border-transparent bg-destructive text-base text-white hover:bg-destructive/90"
+              className="h-12 w-full border-transparent bg-destructive text-base text-primary-foreground hover:bg-destructive/90"
               onClick={() => {
                 setConfirm(null);
                 void logout();
@@ -179,7 +179,7 @@ export function MeView() {
               取消
             </Button>
             <Button
-              className="h-11 border-transparent bg-destructive text-white hover:bg-destructive/90"
+              className="h-11 border-transparent bg-destructive text-primary-foreground hover:bg-destructive/90"
               onClick={() => {
                 setConfirm(null);
                 void logout();
@@ -231,7 +231,7 @@ function useRowHints(withOrders: boolean, ready: boolean): Record<string, string
 
 function RowList({ rows, hints = {} }: { rows: Row[]; hints?: Record<string, string> }) {
   return (
-    <nav className="mb-3 rounded-3xl border border-border bg-card px-3">
+    <nav className="mb-3 rounded-lg border border-line-soft bg-card shadow-card px-3">
       {rows.map((r) => (
         <Link key={r.href} href={r.href} className={ROW}>
           <r.icon className="size-5 shrink-0" aria-hidden="true" />

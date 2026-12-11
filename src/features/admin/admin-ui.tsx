@@ -1,5 +1,6 @@
 "use client";
 
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { AppShell } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ import { hrefWithTab, tabFrom } from "./tab-param";
  * 只用设计令牌对应的 Tailwind 类,不新增令牌。
  */
 
-/** 页面:AppShell 管理侧栏 + 衬线大标题 + 说明 + 右侧操作 + 页签 */
+/** 页面:AppShell 管理侧栏 + 大标题(24px 600)+ 说明 + 右侧操作 + 页签 */
 export function AdminPage({
   title,
   subtitle,
@@ -36,7 +37,7 @@ export function AdminPage({
         {back && <div className="mb-4">{back}</div>}
         <header className="mb-[18px] flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="min-w-0 flex-1 basis-80">
-            <h1 className="font-display text-[30px] leading-tight font-bold">{title}</h1>
+            <h1 className="text-2xl leading-tight font-semibold">{title}</h1>
             {subtitle && <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -63,7 +64,7 @@ export function useTabParam<T extends string>(allowed: readonly T[], fallback: T
 
 export type TabItem<T extends string> = { value: T; label: string; badge?: ReactNode };
 
-/** 线型页签(原型 .tabs):下划线标出当前页 */
+/** 线型页签(原型 .tabs):主色选中线滑到当前页 */
 export function AdminTabs<T extends string>({
   items,
   value,
@@ -76,10 +77,7 @@ export function AdminTabs<T extends string>({
   label: string;
 }) {
   return (
-    <nav
-      aria-label={label}
-      className="mb-3 flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border"
-    >
+    <nav aria-label={label} className="owa-tabs mb-3">
       {items.map((t) => {
         const on = t.value === value;
         return (
@@ -88,21 +86,18 @@ export function AdminTabs<T extends string>({
             type="button"
             aria-current={on ? "page" : undefined}
             onClick={() => onChange(t.value)}
-            className={cn(
-              "-mb-px flex h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3.5 text-sm whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:bg-accent",
-              on && "border-foreground font-semibold text-foreground",
-            )}
           >
             {t.label}
             {t.badge}
           </button>
         );
       })}
+      <SlideIndicator kind="ink" memoKey={`admin-tabs:${label}`} />
     </nav>
   );
 }
 
-/** 灰底胶囊分段(原型 .seg):同一列表的筛选 */
+/** 灰底分段(原型 .seg):同一列表的筛选;白色滑块滑到选中项 */
 export function Segmented<T extends string>({
   items,
   value,
@@ -117,13 +112,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <fieldset
-      aria-label={label}
-      className={cn(
-        "inline-flex max-w-full min-w-0 overflow-x-auto rounded-full bg-secondary p-[3px] [scrollbar-width:none]",
-        className,
-      )}
-    >
+    <fieldset aria-label={label} className={cn("owa-seg min-w-0", className)}>
       {items.map((it) => {
         const on = it.value === value;
         return (
@@ -132,24 +121,25 @@ export function Segmented<T extends string>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(it.value)}
-            className={cn(
-              "h-[30px] shrink-0 rounded-full px-3.5 text-[13px] whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-9",
-              on && "bg-card font-semibold text-foreground shadow-xs",
-            )}
+            className="max-md:h-9"
           >
             {it.label}
           </button>
         );
       })}
+      <SlideIndicator kind="thumb" memoKey={`admin-seg:${label}`} />
     </fieldset>
   );
 }
 
-/** 表格外框:白卡片,窄屏时表格在卡片内部横向滚动(页面本身不溢出) */
+/** 表格外框:白卡片(12px 圆角、浅边、卡片阴影),窄屏时表格在卡片内部横向滚动(页面本身不溢出) */
 export function TableCard({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={cn("relative overflow-hidden rounded-2xl border border-border bg-card", className)}
+      className={cn(
+        "relative overflow-hidden rounded-lg border border-line-soft bg-card shadow-card",
+        className,
+      )}
     >
       {/* relative:表格里的 sr-only(绝对定位)以滚动容器为包含块,不会撑出页面横向滚动 */}
       <div className="relative overflow-x-auto">{children}</div>
@@ -157,10 +147,13 @@ export function TableCard({ children, className }: { children: ReactNode; classN
   );
 }
 
-/** 表格单元样式(原型 .tb):表头 12px 次要色,单元 11px/12px 内边距、浅分割线 */
+/**
+ * 表格单元样式(原型 .tb,与 PawMaaS 列表同一套):表头 40px 高、12px 500 次要色、下边线;
+ * 单元 42px 高、上下 8px、左右 8px(首尾列 16px)、浅分割线。整行悬停、选中见 owa-tb(globals.css)。
+ */
 export const TH =
-  "px-3 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted-foreground";
-export const TD = "border-t border-line-soft px-3 py-[11px] align-middle";
+  "h-10 border-b border-border bg-card px-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground first:pl-4 last:pr-4";
+export const TD = "h-[42px] border-t border-line-soft px-2 py-2 align-middle first:pl-4 last:pr-4";
 
 export function EmptyState({
   title,
@@ -172,8 +165,8 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="px-6 py-14 text-center">
-      <p className="font-display text-xl font-bold">{title}</p>
+    <div className="owa-fade-in px-6 py-12 text-center">
+      <p className="text-[15px] font-semibold">{title}</p>
       {children && (
         <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">{children}</p>
       )}
@@ -182,7 +175,7 @@ export function EmptyState({
   );
 }
 
-/** 数字卡(原型 .stat) */
+/** 数字卡(原型 .stat):几张挨着放时连成一条读数带(globals.css .owa-stat) */
 export function Stat({
   label,
   value,
@@ -196,10 +189,15 @@ export function Stat({
 }) {
   return (
     <div
-      className={cn("min-w-0 rounded-2xl border border-border bg-card px-[18px] py-4", className)}
+      className={cn(
+        "owa-stat min-w-0 rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card",
+        className,
+      )}
     >
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 truncate font-display text-[26px] font-bold">{value}</div>
+      <div className="mt-0.5 truncate text-[26px] leading-[1.35] font-semibold tabular-nums">
+        {value}
+      </div>
       {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
@@ -237,15 +235,15 @@ export function AdminDrawer({
       tabIndex={-1}
       aria-label={label}
       data-testid={testId}
-      className="fixed top-[60px] right-0 bottom-0 z-30 flex w-[440px] max-w-full flex-col border-l border-border bg-card shadow-[-20px_0_50px_rgb(40_35_25/8%)] outline-none"
+      className="owa-drawer-in fixed top-14 right-0 bottom-0 z-30 flex w-[440px] max-w-full flex-col border-l border-line-soft bg-card shadow-pop outline-none"
     >
-      <div className="flex items-center gap-3 border-b border-line-soft px-[22px] py-[18px]">
+      <div className="flex items-center gap-3 border-b border-line-soft pt-4 pr-4 pb-3.5 pl-5">
         <div className="min-w-0 flex-1">{head}</div>
         <Button variant="ghost" size="icon" aria-label="关闭详情" onClick={onClose}>
           <X />
         </Button>
       </div>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-[22px] py-[18px]">{children}</div>
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pt-4 pb-6">{children}</div>
     </aside>
   );
 }
@@ -263,7 +261,7 @@ export function DrawerSection({
   tone?: "danger";
 }) {
   return (
-    <section className="rounded-xl border border-border px-4 py-3.5">
+    <section className="rounded-md border border-line-soft px-4 py-3.5">
       <h3 className={cn("text-sm font-semibold", tone === "danger" && "text-destructive")}>
         {title}
       </h3>

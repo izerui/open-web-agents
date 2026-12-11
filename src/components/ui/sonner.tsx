@@ -3,7 +3,7 @@
 import { Toaster as SonnerToaster } from "sonner";
 
 /**
- * 全站提示(取舍 6):底部居中的深色胶囊,宽度随文字(原型 #toast)。
+ * 全站提示(取舍 6):底部居中的深色提示条,10px 圆角、浮层阴影,宽度随文字(原型 #toast,PawMaaS 同款);深色主题加一圈细边。
  * 放在右上角时会盖住右侧抽屉的标题和关闭按钮,手机上会盖住页面标题。
  *
  * 用 unstyled 自己画:sonner 默认样式是固定 356px 宽的白卡片。
@@ -33,20 +33,20 @@ function Toaster() {
         unstyled: true,
         classNames: {
           toast:
-            "inset-x-0 mx-auto flex w-fit max-[600px]:!w-fit max-w-[min(560px,calc(100vw-32px))] items-center gap-2 rounded-4xl bg-primary px-[18px] py-2.5 text-sm leading-snug text-white shadow-[0_8px_24px_rgb(28_28_28/22%)]",
+            "inset-x-0 mx-auto flex w-fit max-[600px]:!w-fit max-w-[min(560px,calc(100vw-32px))] items-center gap-2 rounded-md bg-surface-dark px-[18px] py-2.5 text-sm leading-snug text-on-dark shadow-pop dark:border dark:border-line-dark",
           content: "min-w-0 flex flex-col gap-0.5",
           title: "font-normal break-words",
-          description: "text-[13px] text-white/75 break-words",
+          description: "text-[13px] text-on-dark-muted break-words",
           icon: "flex size-4 shrink-0 items-center justify-center",
-          // 与原型一致:图标统一白色,靠形状区分成功/失败/警示(深色底上不再加彩色)
-          success: "[&_[data-icon]]:text-white",
-          error: "[&_[data-icon]]:text-white",
-          warning: "[&_[data-icon]]:text-white",
-          info: "[&_[data-icon]]:text-white/80",
+          // 与原型一致:成功的对勾用深色底上的绿色,其余图标跟文字同色,靠形状区分
+          success: "[&_[data-icon]]:text-success-on-dark",
+          error: "[&_[data-icon]]:text-on-dark",
+          warning: "[&_[data-icon]]:text-on-dark",
+          info: "[&_[data-icon]]:text-on-dark-muted",
           actionButton:
-            "ml-1 shrink-0 rounded-full bg-white/15 px-3 py-1 text-[13px] font-medium text-white hover:bg-white/25",
+            "ml-1 shrink-0 rounded-xs bg-surface-dark-hover px-3 py-1 text-[13px] font-medium text-on-dark-strong hover:bg-line-dark",
           cancelButton:
-            "ml-1 shrink-0 rounded-full px-3 py-1 text-[13px] text-white/75 hover:bg-white/10",
+            "ml-1 shrink-0 rounded-xs px-3 py-1 text-[13px] text-on-dark-muted hover:bg-surface-dark-hover",
         },
       }}
     />

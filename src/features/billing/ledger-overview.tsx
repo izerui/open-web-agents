@@ -77,7 +77,10 @@ export function LedgerOverviewPanel({
           </Stat>
         </dl>
       )}
-      <section className="mb-4 rounded-2xl border border-border bg-card" aria-label="积分账目">
+      <section
+        className="mb-4 rounded-lg border border-line-soft bg-card shadow-card"
+        aria-label="积分账目"
+      >
         <CardHead
           title="积分账目"
           meta="按北京时间的自然月，与月度上限同一口径"
@@ -119,7 +122,7 @@ export function LedgerOverviewPanel({
           )
         ) : (
           <div className={tb.wrap}>
-            <table className={cn(tb.table, "min-w-[720px]")} data-testid="ledger-months">
+            <table className={cn("owa-tb", tb.table, "min-w-[720px]")} data-testid="ledger-months">
               <thead>
                 <tr>
                   {cols.map((c, i) => (
@@ -195,7 +198,7 @@ function Stat({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-border bg-card px-[18px] py-4">
+    <div className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[18px] py-4">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={cn(

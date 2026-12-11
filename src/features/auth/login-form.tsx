@@ -1,6 +1,15 @@
 "use client";
 
-import { BrandMark } from "@/components/shell/brand-mark";
+import {
+  Aurora,
+  BlurInText,
+  DotField,
+  type FeedEvent,
+  Grain,
+  LiveFeed,
+  MarkWord,
+} from "@/components/motion/effects";
+import { Wordmark } from "@/components/shell/brand-mark";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +19,17 @@ import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+
+/* 品牌区「刚刚在平台上」的动态(原型 login.html feed):装饰用,读屏不读 */
+const FEED: readonly FeedEvent[] = [
+  { agent: "expense-reviewer", name: "报销审核助手", text: "审完 12 张发票，2 张需审批" },
+  { agent: "meeting-notes", name: "会议纪要整理", text: "从 42 分钟录音里整理出 5 条待办" },
+  { agent: "code-review", name: "代码审查员", text: "在 PR #318 里找到 1 个并发问题" },
+  { agent: "sql-helper", name: "SQL 助手", text: "生成了「上月各部门报销总额」" },
+  { agent: "contract-diff", name: "合同条款比对", text: "标出 3 处对我方不利的修改" },
+  { agent: "weekly-report", name: "周报生成器", text: "第 45 周周报已发出" },
+  { agent: "kb-qa", name: "客服知识问答", text: "回答了「退货运费谁出」" },
+];
 import {
   type AuthFieldErrors,
   type AuthMode,
@@ -104,40 +124,51 @@ export function LoginForm({
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-8 max-md:items-start max-md:p-4">
-      <div className="grid min-h-[580px] w-full max-w-[980px] grid-cols-[minmax(0,1fr)_440px] overflow-hidden rounded-4xl border border-border bg-card shadow-[0_20px_60px_rgb(60_50_30/7%)] max-md:min-h-0 max-md:grid-cols-1">
+      <div className="grid min-h-[580px] w-full max-w-[980px] grid-cols-[minmax(0,1fr)_440px] overflow-hidden rounded-lg border border-line-soft bg-card shadow-pop max-md:min-h-0 max-md:grid-cols-1">
         {/* 手机上头图只留一行品牌,不把表单挤到首屏下半部分 */}
-        <section className="flex flex-col bg-band px-11 py-10 max-md:px-6 max-md:py-4">
-          <div className="flex items-center gap-2.5 text-[15px] font-semibold">
-            {/* 和顶栏同一个徽标 —— 登录是第一眼,不该是唯一没有品牌的页面 */}
-            <BrandMark />
-            Open Web Agents
-          </div>
+        {/* 品牌区(原型 .lg-left,PawMaaS 登录页同款):深色面上的极光、点阵光场、颗粒、动态列表 */}
+        <section className="owa-dark-panel flex flex-col px-11 py-10 max-md:px-6 max-md:py-4">
+          <Aurora />
+          <DotField />
+          <Grain />
+          {/* 和顶栏同一个文字标 —— 登录是第一眼,不该是唯一没有品牌的页面 */}
+          <Wordmark className="text-on-dark-strong" />
           <AvatarRow
             size={54}
-            ringClassName="ring-band"
+            ringClassName="ring-surface-dark"
             avatarClassName="max-md:size-9"
             className="mt-14 max-md:hidden"
           />
-          <h1 className="mt-7 mb-3.5 font-display text-[38px] leading-[1.3] font-bold max-md:sr-only">
-            把要做的事，
-            <br />
-            交给会做事的 AI 同事。
+          <h1 className="mt-7 mb-3.5 font-display text-[38px] leading-[1.3] font-[650] tracking-[-0.018em] text-on-dark-strong max-md:sr-only">
+            <BlurInText>{"把要做的事，\n交给会做事的 "}</BlurInText>
+            <MarkWord>
+              <BlurInText>AI 同事</BlurInText>
+            </MarkWord>
+            <BlurInText>。</BlurInText>
           </h1>
-          <p className="text-[15px] leading-[1.7] text-muted-foreground max-md:hidden">
+          <p className="text-[15px] leading-[1.7] text-on-dark-muted max-md:hidden">
             在市场里找一个直接用，或者说清规则搭一个自己的：评测通过再发布，用 API 接进你的系统。
           </p>
-          <p className="mt-auto pt-6 text-[13px] text-muted-foreground max-md:hidden">
+          <div className="max-md:hidden">
+            <LiveFeed events={FEED} />
+          </div>
+          <p className="mt-auto pt-6 text-[13px] text-on-dark-muted max-md:hidden">
             自部署版本，数据保存在你们自己的服务器上。
           </p>
         </section>
 
         <section className="flex flex-col px-11 pt-11 pb-9 max-md:px-6 max-md:pt-7 max-md:pb-8">
-          <h2 className="mb-1.5 font-display text-[28px] leading-tight font-bold">{copy.title}</h2>
+          <h2 className="mb-1.5 font-display text-[28px] leading-[1.25] font-[650] tracking-[-0.018em]">
+            {copy.title}
+          </h2>
           <p className="mb-6 text-sm text-muted-foreground">{copy.lead}</p>
 
           {mode === "register" && firstRun && (
-            <div className="mb-[18px] flex gap-2.5 rounded-xl bg-surface-panel px-3.5 py-3 text-sm text-ink-secondary">
-              <ShieldCheck className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
+            <div className="mb-[18px] flex gap-2.5 rounded-md border border-accent-line bg-accent-soft px-3.5 py-3 text-sm text-ink-secondary">
+              <ShieldCheck
+                className="mt-0.5 size-[18px] shrink-0 text-primary"
+                aria-hidden="true"
+              />
               <p>
                 这是这台部署的第一个账号，会自动成为<b>平台管理员</b>
                 ，可以管理账号、模型与提供者、市场上架和计费。
@@ -149,7 +180,7 @@ export function LoginForm({
           {error && (
             <Alert
               variant="destructive"
-              className="mb-3.5 rounded-xl border-0 bg-destructive-soft px-3 py-2.5"
+              className="mb-3.5 rounded-sm border border-error-line bg-error-surface px-3 py-2.5"
             >
               <AlertTriangle />
               <AlertDescription className="break-words text-destructive">{error}</AlertDescription>
@@ -168,8 +199,8 @@ export function LoginForm({
               void submit();
             }}
           >
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] text-muted-foreground">邮箱</span>
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-foreground">邮箱</span>
               <Input
                 ref={emailRef}
                 type="email"
@@ -185,8 +216,8 @@ export function LoginForm({
               <FieldError id="login-email-error" message={fieldErrors.email} />
             </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] text-muted-foreground">密码</span>
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-foreground">密码</span>
               <Input
                 ref={passwordRef}
                 type="password"
@@ -202,8 +233,8 @@ export function LoginForm({
             </label>
 
             {needConfirm && (
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[13px] text-muted-foreground">再次输入密码</span>
+              <label className="flex flex-col gap-2">
+                <span className="text-sm font-medium text-foreground">再次输入密码</span>
                 <Input
                   ref={confirmRef}
                   type="password"
@@ -218,7 +249,11 @@ export function LoginForm({
               </label>
             )}
 
-            <Button type="submit" className="mt-1.5 h-[46px] w-full text-[15px]" disabled={busy}>
+            <Button
+              type="submit"
+              className="owa-sweep mt-1.5 h-[46px] w-full text-[15px]"
+              disabled={busy}
+            >
               {busy && (
                 <span
                   aria-hidden="true"
@@ -235,7 +270,7 @@ export function LoginForm({
               <Button
                 type="button"
                 variant="link"
-                className="h-auto px-0 text-sm max-md:min-h-11"
+                className="h-auto px-0 text-sm font-medium no-underline hover:underline max-md:min-h-11"
                 onClick={() => {
                   setMode(mode === "login" ? "register" : "login");
                   setError(null);

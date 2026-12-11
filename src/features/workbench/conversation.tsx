@@ -285,7 +285,7 @@ const ToolsCard = memo(function ToolsCard({
   const failed = calls.filter((c) => c.result?.isError).length;
   const live = running ? calls.filter((c) => !c.result).length : 0;
   return (
-    <div className="rounded-xl border border-border bg-surface-subtle">
+    <div className="rounded-md border border-border bg-surface-subtle">
       <button
         type="button"
         aria-expanded={open}
@@ -332,7 +332,7 @@ const ToolsCard = memo(function ToolsCard({
                   }}
                   className={cn(
                     "flex min-h-[34px] w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-surface-well",
-                    on && "bg-accent shadow-[inset_3px_0_0_var(--foreground)]",
+                    on && "bg-surface-selected shadow-[inset_3px_0_0_var(--primary)]",
                   )}
                 >
                   <CallStateIcon state={state} />
@@ -346,12 +346,12 @@ const ToolsCard = memo(function ToolsCard({
                   </span>
                   <span className="min-w-0 flex-1 truncate text-muted-foreground">{summary}</span>
                   {call.subagent && (
-                    <span className="shrink-0 rounded-full border border-border px-2 text-xs leading-5 text-muted-foreground max-md:hidden">
+                    <span className="shrink-0 rounded-chip border border-border px-2 text-xs leading-5 text-muted-foreground max-md:hidden">
                       由子代理 {call.subagent} 发起
                     </span>
                   )}
                   {state === "running" && awaiting?.includes(call.tool) && (
-                    <span className="shrink-0 rounded-full bg-warning-soft px-2 text-xs leading-5 text-warning-text">
+                    <span className="shrink-0 rounded-chip bg-warning-soft px-2 text-xs leading-5 text-warning-text">
                       等你确认
                     </span>
                   )}
@@ -540,7 +540,7 @@ function QuestionBlock({
       data-testid="question-card"
       data-question-tool={e.toolUseId}
       className={cn(
-        "rounded-xl border p-3.5",
+        "rounded-md border p-3.5",
         pending
           ? "border-warning-line bg-card shadow-[0_0_0_3px_var(--warning-soft)]"
           : "border-border bg-surface-muted",
@@ -573,7 +573,7 @@ function QuestionBlock({
           <p className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
             {q.question}
             {q.multiSelect && (
-              <span className="rounded-full border border-border px-2 text-xs leading-5 font-normal text-muted-foreground">
+              <span className="rounded-chip border border-border px-2 text-xs leading-5 font-normal text-muted-foreground">
                 可多选
               </span>
             )}
@@ -601,7 +601,7 @@ function QuestionBlock({
                         "min-h-[34px] rounded-md border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] max-md:min-h-11 max-md:w-full max-md:text-[15px]",
                         interactive && !busy ? "hover:border-line-hover" : "cursor-default",
                         on &&
-                          "border-foreground bg-card shadow-[inset_0_0_0_1px_var(--foreground)]",
+                          "border-accent-line bg-surface-selected text-primary-hover shadow-[inset_0_0_0_1px_var(--accent-line)]",
                       )}
                     >
                       {o.label}
@@ -617,7 +617,7 @@ function QuestionBlock({
                     className={cn(
                       "min-h-[34px] rounded-md border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] hover:border-line-hover max-md:min-h-11 max-md:w-full max-md:text-[15px]",
                       otherOpen[qi] &&
-                        "border-foreground bg-card shadow-[inset_0_0_0_1px_var(--foreground)]",
+                        "border-accent-line bg-surface-selected text-primary-hover shadow-[inset_0_0_0_1px_var(--accent-line)]",
                     )}
                   >
                     其他（自己填写）
@@ -712,7 +712,7 @@ function AnsweredOptions({
               className={cn(
                 "inline-flex min-h-[34px] items-center gap-1 rounded-md border px-3 py-1.5 text-[13px]",
                 on
-                  ? "border-foreground bg-card shadow-[inset_0_0_0_1px_var(--foreground)]"
+                  ? "border-accent-line bg-surface-selected text-primary-hover shadow-[inset_0_0_0_1px_var(--accent-line)]"
                   : "border-border bg-surface-subtle text-muted-foreground",
               )}
             >
@@ -740,13 +740,13 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
   if (event.status === "success") {
     const json = JSON.stringify(event.structured, null, 2);
     return (
-      <div className="rounded-xl border border-success-line bg-success-surface px-3.5 py-3">
+      <div className="rounded-md border border-success-line bg-success-surface px-3.5 py-3">
         <div className="flex items-center gap-1.5 text-sm font-semibold text-success-text">
           <Check className="size-4" strokeWidth={2} />
           结构化结果
           <button
             type="button"
-            className="ml-auto inline-flex h-[30px] items-center gap-1 rounded-full px-2.5 text-[13px] font-normal text-ink-tag hover:bg-success-soft"
+            className="ml-auto inline-flex h-[30px] items-center gap-1 rounded-sm px-2.5 text-[13px] font-normal text-ink-secondary hover:bg-success-soft"
             onClick={() =>
               void navigator.clipboard.writeText(json).then(
                 () => toast.success("已复制结构化结果"),
@@ -758,7 +758,7 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
             复制 JSON
           </button>
         </div>
-        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl bg-surface-dark px-4 py-3 font-mono text-sm leading-[1.65] text-on-dark">
+        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-surface-dark px-4 py-3 font-mono text-sm leading-[1.65] text-on-dark">
           {json}
         </pre>
       </div>
@@ -787,7 +787,7 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
           };
   const exit = event.status === "cancelled" ? null : failureExit(event.summary ?? "");
   return (
-    <div className={cn("rounded-xl border px-3.5 py-3", look.box)}>
+    <div className={cn("rounded-md border px-3.5 py-3", look.box)}>
       <div className={cn("flex items-center gap-1.5 text-sm font-semibold", look.title)}>
         <look.Icon className="size-4" />
         {look.text}
@@ -967,7 +967,7 @@ const TurnView = memo(function TurnView({
             {files.map((name) => (
               <span
                 key={name}
-                className="inline-flex h-[22px] items-center gap-1 rounded-full border border-border bg-white/70 px-2 text-xs text-muted-foreground"
+                className="inline-flex h-[22px] items-center gap-1 rounded-chip border border-border bg-card/70 px-2 text-xs text-muted-foreground"
               >
                 <File className="size-3" />
                 {name}
@@ -1139,7 +1139,7 @@ const TurnView = memo(function TurnView({
               {allText && (
                 <button
                   type="button"
-                  className="inline-flex h-[30px] items-center gap-1 rounded-full px-2.5 text-[13px] text-ink-tag hover:bg-accent max-md:h-11"
+                  className="inline-flex h-[30px] items-center gap-1 rounded-sm px-2.5 text-[13px] text-ink-secondary hover:bg-surface-hover max-md:h-11"
                   onClick={() => {
                     void navigator.clipboard.writeText(allText).then(
                       () => toast.success("回复已复制"),
@@ -1154,7 +1154,7 @@ const TurnView = memo(function TurnView({
               {turn.runId && onRerun && !readOnly && (
                 <button
                   type="button"
-                  className="inline-flex h-[30px] items-center gap-1 rounded-full px-2.5 text-[13px] text-ink-tag hover:bg-accent max-md:h-11"
+                  className="inline-flex h-[30px] items-center gap-1 rounded-sm px-2.5 text-[13px] text-ink-secondary hover:bg-surface-hover max-md:h-11"
                   onClick={() => onRerun(turnIndex)}
                 >
                   <RotateCcw className="size-3.5" />
@@ -1496,7 +1496,7 @@ export function ChatThread({
       {turns.length > 1 && (
         <nav
           aria-label="轮次导航"
-          className="absolute top-1/2 right-3 z-10 hidden max-h-[60%] -translate-y-1/2 flex-col gap-1 overflow-y-auto rounded-xl border border-border bg-card p-[5px] sm:flex"
+          className="absolute top-1/2 right-3 z-10 hidden max-h-[60%] -translate-y-1/2 flex-col gap-1 overflow-y-auto rounded-md border border-border bg-card p-[5px] sm:flex"
         >
           {railIndexes.map((index) => {
             const turn = turns[index];
@@ -1529,7 +1529,7 @@ export function ChatThread({
       {scrollMode !== "following" && (
         <button
           type="button"
-          className="absolute bottom-3 left-1/2 z-20 flex h-[34px] -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13px] shadow-[0_6px_18px_rgb(40_35_25/12%)] hover:bg-surface-selected"
+          className="absolute bottom-3 left-1/2 z-20 flex h-[34px] -translate-x-1/2 items-center gap-1.5 rounded-sm border border-border bg-card px-3.5 text-[13px] shadow-pop hover:bg-surface-selected"
           aria-label="回到最新消息"
           onClick={() => scrollToEnd(true)}
         >

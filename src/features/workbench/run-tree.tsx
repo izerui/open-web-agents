@@ -79,7 +79,11 @@ export function RunTree({
     );
     if (!el) return;
     el.scrollIntoView({ block: "center" });
-    el.animate([{ backgroundColor: "#FCE9B8" }, { backgroundColor: "transparent" }], {
+    // 「刚更新」闪一下：颜色取主题变量的当前值（深浅色各自的 fresh-flash）
+    const flash = getComputedStyle(document.documentElement)
+      .getPropertyValue("--fresh-flash")
+      .trim();
+    el.animate([{ backgroundColor: flash }, { backgroundColor: "transparent" }], {
       duration: 1600,
       easing: "ease-out",
     });
@@ -103,7 +107,7 @@ export function RunTree({
     return (
       <div className="px-6 py-10 text-center text-sm text-muted-foreground">
         <Activity className="mx-auto size-7" />
-        <p className="mt-2.5 mb-1 font-display text-[17px] text-foreground">
+        <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
           这个会话还没有调用过工具
         </p>
         <p>智能体调用工具、技能包、MCP 或子代理时，会按轮次列在这里。</p>
@@ -121,7 +125,7 @@ export function RunTree({
           </b>
         </span>
         {running && (
-          <span className="rounded-full bg-warning-soft px-2 text-xs leading-5 text-warning-text">
+          <span className="rounded-chip bg-warning-soft px-2 text-xs leading-5 text-warning-text">
             运行中
           </span>
         )}
@@ -150,7 +154,8 @@ export function RunTree({
                           className={cn(
                             "mb-1.5 overflow-hidden rounded-md border border-border",
                             n.state === "error" && "border-error-line",
-                            open && "border-ring shadow-[0_0_0_3px_var(--focus-halo)]",
+                            open &&
+                              "border-brand shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_45%,transparent)]",
                           )}
                         >
                           <button
@@ -174,12 +179,12 @@ export function RunTree({
                               {shortenPaths(summarizeToolInput(n.call.tool, n.call.input))}
                             </span>
                             {n.call.subagent && (
-                              <span className="shrink-0 rounded-full border border-border px-1.5 text-xs leading-5 text-muted-foreground">
+                              <span className="shrink-0 rounded-chip border border-border px-1.5 text-xs leading-5 text-muted-foreground">
                                 子代理
                               </span>
                             )}
                             {isAwaiting(n) && (
-                              <span className="shrink-0 rounded-full bg-warning-soft px-1.5 text-xs leading-5 text-warning-text">
+                              <span className="shrink-0 rounded-chip bg-warning-soft px-1.5 text-xs leading-5 text-warning-text">
                                 等你确认
                               </span>
                             )}

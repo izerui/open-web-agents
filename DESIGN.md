@@ -1,157 +1,94 @@
 ---
 version: alpha
 name: Open Web Agents
-description: 暖纸底色的智能体平台界面。米黄纸色画布上放白色卡片，靠细线和留白分层；近黑胶囊按钮是唯一的强调，彩色只用来表达成功、警示、错误三种状态。标题、智能体名、统计数字用思源宋体，正文用 Inter Tight + 苹方。每个智能体有一个带眼睛的圆形色块头像，处处一致。
+description: 暖色调的智能体平台界面，与 maas-api 原型（PawMaaS）同一套视觉。暖灰米色画布上放近白卡片，靠细线、三档阴影分层；深橙是唯一的强调色（主按钮、链接、选中线），浅橙表示选中；彩色只用来表达成功、警示、错误。控件 8px、卡片 12px 圆角。字体 Geist + 苹方，标题 600。有浅色、深色两套主题。每个智能体有一个带眼睛的圆形色块头像，处处一致。
 
 colors:
+  # 浅色（默认）。与 maas-api 原型（PawMaaS）同一套暖色体系；深色见下面的 dark 组，同名一一对应
   # 动作
-  primary: "#1C1C1C"
-  primary-hover: "#000000"
+  primary: "#A74F0C"
+  primary-hover: "#923F00"
+  primary-disabled: "#AE785A"
   on-primary: "#FFFFFF"
+  brand: "#C66A28"
   # 画布与表面
-  canvas: "#F7F6F2"
-  band: "#EFEEE8"
-  surface: "#FFFFFF"
-  surface-panel: "#F2F1EC"
-  surface-subtle: "#FBFAF7"
-  surface-muted: "#F6F5F1"
-  surface-row-hover: "#FAF9F6"
-  surface-selected: "#F4F2EC"
-  surface-hover: "#EFEDE7"
-  surface-hover-strong: "#F2F0EA"
-  surface-well: "#F1EFEA"
-  control-groove: "#ECEAE3"
-  nav-active: "#E9E7E0"
-  disabled: "#E3E0D8"
-  focus-halo: "#ECE9E1"
-  face: "#D9D1C1"
+  canvas: "#F1EFEC"
+  band: "#ECE6E0"
+  surface: "#FEFDFD"
+  surface-panel: "#F6F3F0"
+  surface-subtle: "#F8F6F4"
+  surface-muted: "#EFEBE6"
+  surface-row-hover: "#EFEBE6"
+  surface-selected: "#FBEBE1"
+  surface-hover: "#ECE6E0"
+  surface-hover-strong: "#E3DDD7"
+  surface-well: "#EFEBE6"
+  control-groove: "#ECE6E0"
+  nav-active: "#FEFDFD"
+  disabled: "#E3DDD7"
+  focus-halo: "#FBEBE1"
+  face: "#FBEBE1"
+  # 强调（选中、警示底、标注）
+  accent: "#FBEBE1"
+  accent-soft: "#FCF3EE"
+  accent-line: "#E5BAA1"
   # 线
-  line: "#E6E3DB"
-  line-soft: "#EFECE5"
-  line-strong: "#D9D5CB"
-  line-hover: "#BDB8AC"
-  line-dashed: "#C9C4B8"
-  control-border: "#B5B0A4"
-  ring: "#9C978B"
+  line: "#D5D0CC"
+  line-soft: "#E1DDD9"
+  line-strong: "#C2BCB7"
+  line-hover: "#C2BCB7"
+  line-dashed: "#BDB6B0"
+  control-border: "#D2CDC8"
+  ring: "#C66A28"
   # 文字
-  ink: "#1B1B1A"
-  ink-secondary: "#3C3A35"
-  ink-tag: "#4D4A43"
-  muted: "#6B6860"
-  disabled-text: "#57544D"
-  faint: "#8A867C"
+  ink: "#1D1A18"
+  ink-secondary: "#413C38"
+  ink-tag: "#413C38"
+  muted: "#675E58"
+  disabled-text: "#675E58"
+  faint: "#8C8079"
   # 状态：成功
-  success: "#3F7A57"
-  success-soft: "#E8EFE9"
-  success-text: "#2F6345"
-  success-surface: "#F3F7F3"
-  success-line: "#CFE0D3"
-  diff-add: "#EDF4EE"
-  diff-add-text: "#245437"
+  success: "#21763C"
+  success-soft: "#DFF6E2"
+  success-text: "#21763C"
+  success-surface: "#EFFAF1"
+  success-line: "#9ECBA6"
+  diff-add: "#DFF6E2"
+  diff-add-text: "#21763C"
   # 状态：警示
-  warning: "#B7791F"
-  warning-soft: "#FBF1DE"
-  warning-text: "#85570F"
-  warning-surface: "#FFF9EC"
-  warning-line: "#E7C78C"
+  warning: "#9B4805"
+  warning-soft: "#FBEBE1"
+  warning-text: "#9B4805"
+  warning-surface: "#FCF3EE"
+  warning-line: "#E6C2AD"
   # 状态：错误
-  error: "#B4442F"
-  error-soft: "#F8E7E2"
-  error-surface: "#FCF3F0"
-  error-line: "#EBC5BB"
-  error-button-line: "#E7C9C0"
-  diff-del: "#FAEDEA"
-  diff-del-text: "#8F3423"
+  error: "#BE2323"
+  error-soft: "#FFE9E5"
+  error-surface: "#FFF4F2"
+  error-line: "#F6C3BC"
+  error-button-line: "#F6C3BC"
+  diff-del: "#FFE9E5"
+  diff-del-text: "#BE2323"
   # AI 刚更新
-  fresh: "#FFF6E3"
-  fresh-flash: "#FCE9B8"
-  fresh-tag: "#FBE7BD"
-  fresh-text: "#7A4F0C"
+  fresh: "#FCF3EE"
+  fresh-flash: "#F9DCC8"
+  fresh-tag: "#FBEBE1"
+  fresh-text: "#A74F0C"
   # 对话
-  user-bubble: "#E2E9E3"
-  # 深色表面（代码块、Key、设计器头部）
-  surface-dark: "#1F1E1C"
-  surface-dark-hover: "#34322D"
-  line-dark: "#4A4842"
-  on-dark: "#EAE6DC"
-  on-dark-strong: "#F2EFE7"
-  code-keyword: "#E3B778"
+  user-bubble: "#FBEBE1"
+  # 深色表面（代码块、Key、设计器头部、登录页品牌区、提示条）
+  surface-dark: "#1B1816"
+  surface-dark-hover: "#272320"
+  line-dark: "#3B3734"
+  on-dark: "#EAE7E4"
+  on-dark-strong: "#FEFDFD"
+  on-dark-muted: "#B1A9A3"
+  success-on-dark: "#76CF8A"
+  code-keyword: "#EEAE7B"
   code-string: "#A9CFA4"
-  code-comment: "#A29D90"
-  # 原型新风格（与 maas-api 原型同一套暖色体系，2026-12-11）：原型已改用这两组；确认后替换上面的同名值并同步 src/app/globals.css
-  theme-light:
-    primary-disabled: "#AE785A"
-    primary: "#A74F0C"
-    primary-hover: "#923F00"
-    on-primary: "#FFFFFF"
-    canvas: "#F1EFEC"
-    band: "#ECE6E0"
-    surface: "#FEFDFD"
-    surface-panel: "#F6F3F0"
-    surface-subtle: "#F8F6F4"
-    surface-muted: "#EFEBE6"
-    surface-row-hover: "#EFEBE6"
-    surface-selected: "#FBEBE1"
-    surface-hover: "#ECE6E0"
-    surface-hover-strong: "#E3DDD7"
-    surface-well: "#EFEBE6"
-    control-groove: "#ECE6E0"
-    nav-active: "#FEFDFD"
-    disabled: "#E3DDD7"
-    focus-halo: "#FBEBE1"
-    face: "#FBEBE1"
-    line: "#D5D0CC"
-    line-soft: "#E1DDD9"
-    line-strong: "#C2BCB7"
-    line-hover: "#C2BCB7"
-    line-dashed: "#BDB6B0"
-    control-border: "#D2CDC8"
-    ring: "#C66A28"
-    ink: "#1D1A18"
-    ink-secondary: "#413C38"
-    ink-tag: "#413C38"
-    muted: "#675E58"
-    disabled-text: "#675E58"
-    faint: "#8C8079"
-    success: "#21763C"
-    success-soft: "#DFF6E2"
-    success-text: "#21763C"
-    success-surface: "#EFFAF1"
-    success-line: "#9ECBA6"
-    diff-add: "#DFF6E2"
-    diff-add-text: "#21763C"
-    warning: "#9B4805"
-    warning-soft: "#FBEBE1"
-    warning-text: "#9B4805"
-    warning-surface: "#FCF3EE"
-    warning-line: "#E6C2AD"
-    error: "#BE2323"
-    error-soft: "#FFE9E5"
-    error-surface: "#FFF4F2"
-    error-line: "#F6C3BC"
-    error-button-line: "#F6C3BC"
-    diff-del: "#FFE9E5"
-    diff-del-text: "#BE2323"
-    fresh: "#FCF3EE"
-    fresh-flash: "#F9DCC8"
-    fresh-tag: "#FBEBE1"
-    fresh-text: "#A74F0C"
-    user-bubble: "#FBEBE1"
-    surface-dark: "#1B1816"
-    surface-dark-hover: "#272320"
-    line-dark: "#3B3734"
-    on-dark: "#EAE7E4"
-    on-dark-strong: "#FEFDFD"
-    code-keyword: "#EEAE7B"
-    code-string: "#A9CFA4"
-    code-comment: "#B1A9A3"
-    brand: "#C66A28"
-    accent: "#FBEBE1"
-    accent-soft: "#FCF3EE"
-    accent-line: "#E5BAA1"
-    on-dark-muted: "#B1A9A3"
-    success-on-dark: "#76CF8A"
-  theme-dark:
+  code-comment: "#B1A9A3"
+  # 深色主题：<html data-theme="dark"> 时替换上面的同名值（跟随系统 / 浅色 / 深色，记在本机）
+  dark:
     primary-disabled: "#6E4E38"
     primary: "#E0955A"
     primary-hover: "#EDAA72"
@@ -236,153 +173,145 @@ colors:
     oat: "#DAD3C4"
     mint: "#B8DCD6"
     mustard: "#F0D58C"
+    # 智能体设计器的深色头像
+    architect: "#1F1E1C"
+    # 眼睛（深色瞳孔，深浅主题都不变）
+    eye: "#1B1B1A"
     default: "#E6E1D6"
 
 typography:
   display-hero:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 52px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.15
-    letterSpacing: 0.01em
   display-xl:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 40px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0.01em
   display-login:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 38px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: 0.01em
   display-lg:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 36px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0.01em
   headline-lg:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 30px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0.01em
   headline-md:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 28px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: 0.01em
   headline-sm:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 26px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0.01em
   title-xl:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 24px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: 0.01em
   title-lg:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 22px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: 0.01em
   title-md:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 20px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: 0.01em
   title-sm:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 19px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0.01em
   title-card:
-    fontFamily: "Noto Serif SC, Songti SC, STSong, serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 18px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: 0.01em
   body-lead:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 17px
     fontWeight: 400
     lineHeight: 1.6
   label-lg:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 16px
     fontWeight: 600
     lineHeight: 1.5
   body-lg:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 15px
     fontWeight: 400
     lineHeight: 1.55
   label-brand:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 15px
     fontWeight: 600
     lineHeight: 1.4
   body-chat:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 14.5px
     fontWeight: 400
     lineHeight: 1.7
   body-md:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 1.55
   button:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 14px
     fontWeight: 500
     lineHeight: 1
   label-md:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 13px
     fontWeight: 400
     lineHeight: 1.45
   label-table:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 12.5px
     fontWeight: 500
     lineHeight: 1.4
   caption:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 12px
     fontWeight: 400
     lineHeight: 1.45
   code-md:
-    fontFamily: "JetBrains Mono, SF Mono, ui-monospace, Menlo, monospace"
+    fontFamily: "Geist Mono, SF Mono, ui-monospace, Menlo, monospace"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 1.65
   code-sm:
-    fontFamily: "JetBrains Mono, SF Mono, ui-monospace, Menlo, monospace"
+    fontFamily: "Geist Mono, SF Mono, ui-monospace, Menlo, monospace"
     fontSize: 12.5px
     fontWeight: 400
     lineHeight: 1.55
   kbd:
-    fontFamily: "JetBrains Mono, SF Mono, ui-monospace, Menlo, monospace"
+    fontFamily: "Geist Mono, SF Mono, ui-monospace, Menlo, monospace"
     fontSize: 11px
     fontWeight: 400
     lineHeight: 1.4
   mobile-body-md:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 16px
     fontWeight: 400
     lineHeight: 1.5
   mobile-title-header:
-    fontFamily: "Inter Tight, PingFang SC, system-ui, sans-serif"
+    fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 17px
     fontWeight: 600
     lineHeight: 1.3
@@ -915,17 +844,18 @@ components:
 
 ## Overview
 
-**关键词：暖纸、安静、像一位可靠的同事在交付成果。**
+**关键词：暖色、安静、像一位可靠的同事在交付成果。** 视觉与 maas-api 原型（PawMaaS）同一套体系，两套系统互相跳转、整合时看不出违和。
 
 这是一个让企业用户搭建、试用、发布、调用 AI 智能体的平台。用户既有业务人员（在市场里找智能体、和它对话），也有开发者（签 Key、接 API）。界面要让人觉得**专业、可信、不吵**：智能体在后台干活，界面负责把进度和成果清楚地交代出来。
 
-- **暖纸画布**：整页是略带米黄的纸色（`{colors.canvas}` #F7F6F2），不是纯白也不是冷灰。内容放在白色卡片上，卡片之间靠细线和留白分隔，像在纸上放了几张白卡。
-- **黑白为主，颜色只表达状态**：主按钮和品牌都是近黑（`{colors.primary}` #1C1C1C）。成体系的彩色只有成功绿、警示琥珀、错误红三种状态色。没有品牌蓝、没有信息蓝、没有渐变。
-- **衬线标题 + 无衬线正文**：页面标题、智能体名字、统计数字用思源宋体，带一点书卷和编辑感；正文、按钮、表格用 Inter Tight + 苹方。
-- **胶囊与大圆角**：按钮、标签、导航项、分段控件都是全圆角胶囊；卡片 16–18px 圆角。没有直角硬边。
-- **克制的阴影**：平铺的东西不加阴影，只有浮起来的东西（悬停卡片、菜单、弹窗、抽屉）才有暖棕色的弥散阴影。
+- **暖色画布**：整页是偏暖的浅灰米色（`{colors.canvas}` #F1EFEC），内容放在近白卡片上，卡片之间靠细线和留白分隔。
+- **橙色是唯一的强调色**：主按钮、链接、选中线、焦点圈用深橙（`{colors.primary}` #A74F0C），选中项用浅橙底（`{colors.accent}`）。另外只有成功绿、警示橙、错误红三种状态色；没有品牌蓝、没有渐变（展示页的装饰效果除外）。
+- **一套无衬线字体**：Geist + 苹方。标题、智能体名、统计数字用 600 字重，正文 400，按钮和标签 500。
+- **控件 8px、卡片 12px**：按钮、输入框、导航项是 8px 圆角，标签 6px，卡片和弹窗 12px；只有头像、状态圆点、首页示例 chip 是全圆角。
+- **深浅两套主题**：默认跟随系统，顶栏按钮切换（从按钮处圆形扩散），账号菜单可选「跟随系统 / 浅色 / 深色」。深色是暖棕黑底，颜色见 `colors.dark`。
+- **三档阴影**：按钮、输入框、选中项一层细阴影；卡片一层很淡的卡片阴影；菜单、弹窗、⌘K、抽屉用浮层阴影。深色主题换成更深的值。
 - **智能体有脸**：每个智能体一个圆形色块头像，带两只眼睛，在市场、对话、工作室处处一致，是产品最有辨识度的元素。
-- **一个流程一页讲清**：构建页用「上线清单」逐项变绿表示进度；智能体设计器对草稿的改动以「刚更新」的暖黄高亮出现，用户逐节确认。
+- **一个流程一页讲清**：构建页用「上线清单」逐项变绿表示进度；智能体设计器对草稿的改动以「刚更新」的浅橙高亮出现，用户逐节确认。
 
 密度中等偏松：桌面以 1280px 为基准，正文 14px，组件内间距 8–14px，大分区之间 48px。
 
@@ -935,10 +865,12 @@ components:
 
 ### 动作与画布
 
-- **近黑 / Primary**（`{colors.primary}` #1C1C1C）：主按钮、toast、深色标签、发送按钮。一屏只有一个近黑主按钮。悬停变纯黑（`{colors.primary-hover}`）。
-- **纸底 / Canvas**（`{colors.canvas}` #F7F6F2）：整页背景、顶栏背景、侧栏背景。
-- **色带 / Band**（`{colors.band}` #EFEEE8）：首页整段色带分区。
-- **卡片白 / Surface**（`{colors.surface}` #FFFFFF）：卡片、输入框、弹层、侧栏和列表的选中项。
+- **深橙 / Primary**（`{colors.primary}` #A74F0C）：主按钮、发送按钮、链接、页签选中线、加载进度条。一屏只有一个实心主按钮。悬停加深（`{colors.primary-hover}`），禁用是褪色橙（`{colors.primary-disabled}`）+ 白字。
+- **品牌橙 / Brand**（`{colors.brand}` #C66A28）：输入框聚焦边、图表、效果里的光（追光、荧光笔、网格）。
+- **浅橙 / Accent**（`{colors.accent}`、`accent-soft`、`accent-line`）：选中项底色（表格选中行、⌘K 选中项、打开的面板开关）、警示标签底、提示框。
+- **画布 / Canvas**（`{colors.canvas}` #F1EFEC）：整页背景、顶栏（88% 半透明 + 毛玻璃）、侧栏背景。
+- **色带 / Band**（`{colors.band}` #ECE6E0）：首页整段色带分区。
+- **卡片 / Surface**（`{colors.surface}` #FEFDFD）：卡片、输入框、弹层、侧栏和导航的选中项。
 
 ### 表面层次（从浅到深）
 
@@ -1015,47 +947,46 @@ components:
 
 | 角色 | 字体 | 说明 |
 | --- | --- | --- |
-| 衬线 | 思源宋体 Noto Serif SC 700，字距 0.01em | 标题、智能体名、统计数字、版本号。只用 700 一个字重 |
-| 无衬线 | 英文数字 Inter Tight，中文苹方（回落 system-ui） | 正文、按钮、表格、表单 |
-| 等宽 | JetBrains Mono（回落 SF Mono / Menlo） | 代码、Key、diff、文件路径、快照、快捷键 |
+| 正文与标题 | Geist（可变字重），中文苹方 / Hiragino / Noto Sans SC 回落 | 标题、智能体名、统计数字 600；正文 400；按钮、标签、表头 500 |
+| 等宽 | Geist Mono（回落 SF Mono / Menlo） | 代码、Key、diff、文件路径、快照 |
 
-三套字体都随仓库分发（`src/app/fonts/`，SIL OFL 1.1），构建和运行都不连外网。思源宋体按 Google Fonts 的方式切成 101 个分片（`noto-serif-sc.css` 按 unicode-range 声明），浏览器只下载页面上出现的字所在的分片；不要合并成单个大文件，也不要换成在线引用。原型 `owa.css` 引用的是同一批文件。
+两套字体随仓库分发（`src/app/fonts/`，SIL OFL 1.1，与原型、maas-api 原型同一批文件），构建和运行都不连外网。不再用衬线体。数字默认等宽（`tabular-nums`）。
 
 ### 层级
 
-| token | 字号 / 行高 | 字体 | 用在哪 |
+| token | 字号 / 行高 | 字重 | 用在哪 |
 | --- | --- | --- | --- |
-| `display-hero` | 52 / 1.15 | 衬线 | 探索首页主标题（全站仅此一处） |
-| `display-xl` | 40 / 1.2 | 衬线 | 市场详情页智能体名 |
-| `display-login` | 38 / 1.3 | 衬线 | 登录页左侧主标语 |
-| `display-lg` | 36 / 1.2 | 衬线 | 首页色带分区标题 |
-| `headline-lg` | 30 / 1.2 | 衬线 | 管理、账户、开发者页 `h1` |
-| `headline-md` | 28 / 1.25 | 衬线 | 登录卡标题、空会话标题、积分余额、详情页价格 |
-| `headline-sm` | 26 / 1.2 | 衬线 | 构建页阶段标题、统计卡数字 |
-| `title-xl` | 24 / 1.25 | 衬线 | 档案卡里的智能体名 |
-| `title-lg` | 22 / 1.3 | 衬线 | 弹窗标题、导出文档标题 |
-| `title-md` | 20 / 1.3 | 衬线 | 空状态标题 |
-| `title-sm` | 19 / 1.2 | 衬线 | 构建页页头智能体名 |
-| `title-card` | 18 / 1.3 | 衬线 | 市场卡片智能体名 |
-| `body-lead` | 17 / 1.6 | 无衬线 | 首页副标题、首页大输入框 |
-| `label-lg` | 16 / 1.5，600 | 无衬线 | 清单项标题、区块小标题 |
-| `body-lg` | 15 / 1.55 | 无衬线 | 页面副标题、详情页说明、列表里加重的名称 |
-| `label-brand` | 15，600 | 无衬线 | 顶栏品牌名、对话标题 |
-| `body-chat` | 14.5 / 1.7 | 无衬线 | 对话消息正文、思考块 |
-| **`body-md`** | **14 / 1.55** | 无衬线 | **默认**：按钮、输入框、表格、列表、说明 |
-| `button` | 14，500 | 无衬线 | 按钮文字 |
-| `label-md` | 13 / 1.45 | 无衬线 | 小按钮、表单标签、分段控件、chip、工具摘要 |
-| `label-table` | 12.5，500 | 无衬线 | 表头 |
-| `caption` | 12 / 1.45 | 无衬线 | 时间、标签、阶段徽标 |
+| `display-hero` | 52 / 1.15 | 600 | 探索首页主标题（全站仅此一处） |
+| `display-xl` | 40 / 1.2 | 600 | 市场详情页智能体名 |
+| `display-login` | 38 / 1.3 | 600 | 登录页左侧主标语 |
+| `display-lg` | 36 / 1.2 | 600 | 首页色带分区标题 |
+| `headline-lg` | 30 / 1.2 | 600 | （保留档位，页面标题已改用 `title-xl` 24px） |
+| `headline-md` | 28 / 1.25 | 600 | 登录卡标题、空会话标题、积分余额、详情页价格 |
+| `headline-sm` | 26 / 1.2 | 600 | 构建页阶段标题、统计卡数字 |
+| `title-xl` | 24 / 1.25 | 600 | 管理、账户、开发者页 `h1`；档案卡里的智能体名 |
+| `title-lg` | 22 / 1.3 | 600 | 弹窗标题、导出文档标题 |
+| `title-md` | 20 / 1.3 | 600 | 空状态标题 |
+| `title-sm` | 19 / 1.2 | 600 | 构建页页头智能体名 |
+| `title-card` | 18 / 1.3 | 600 | 市场卡片智能体名 |
+| `body-lead` | 17 / 1.6 | 正文 | 首页副标题、首页大输入框 |
+| `label-lg` | 16 / 1.5，600 | 正文 | 清单项标题、区块小标题 |
+| `body-lg` | 15 / 1.55 | 正文 | 页面副标题、详情页说明、列表里加重的名称 |
+| `label-brand` | 15，600 | 正文 | 顶栏品牌名、对话标题 |
+| `body-chat` | 14.5 / 1.7 | 正文 | 对话消息正文、思考块 |
+| **`body-md`** | **14 / 1.55** | 正文 | **默认**：按钮、输入框、表格、列表、说明 |
+| `button` | 14，500 | 正文 | 按钮文字 |
+| `label-md` | 13 / 1.45 | 正文 | 小按钮、表单标签、分段控件、chip、工具摘要 |
+| `label-table` | 12.5，500 | 正文 | 表头 |
+| `caption` | 12 / 1.45 | 正文 | 时间、标签、阶段徽标 |
 | `code-md` | 14 / 1.65 | 等宽 | 代码块、Key、快照 |
 | `code-sm` | 12.5 / 1.55 | 等宽 | diff |
-| `kbd` | 11 | 等宽 | 快捷键提示（最小字号，仅此处） |
+| `kbd` | 12 | 正文 | 快捷键键帽（⌘K、Esc、↑↓↵） |
 
 ### 原则
 
-- 字重只用 400 / 500 / 600 / 700。衬线固定 700；无衬线强调用 600，按钮 500。
+- 字重只用 400 / 500 / 600（文字标 700；工作室与登录页大标题 650，字距 -0.018em）。
 - **成段的说明文字不小于 14px**；12px 只给时间、标签这类短元信息。
-- 要强调时，先考虑换成衬线、加大一级，再考虑加粗。
+- 要强调时，先加大一级或换成 600，再考虑用主色。
 - 移动端正文 16px / 1.5（`typography.mobile-body-md`），页头标题 17px / 600。
 
 ## Layout
@@ -1063,7 +994,7 @@ components:
 ### 骨架
 
 - **桌面整页即应用**：最小宽 1280px，`100vh` 不整页滚动，各内容区自己滚动。
-- **顶栏**：高 60px，左右 28px，纸底加下细线；左边品牌 + 空间导航（探索 / 对话 / 工作室），右边积分胶囊（高 34px）和用户头像（34px）。
+- **顶栏**：高 56px，左右 28px，画布色 88% 半透明 + 12px 毛玻璃，下细线；左边文字标「Open Web **Agents**」+ 空间导航（8px 圆角，选中白底细阴影），右边深浅色按钮、搜索（⌘K）、积分（34px 高、8px 圆角、白底细边细阴影）和头像（32px，浅橙底深橙字）。
 - **各空间的分栏**：
 
 | 空间 | 分栏 |
@@ -1089,39 +1020,35 @@ components:
 
 层次主要靠**表面明暗 + 1px 细线**表达，阴影只给浮起来的东西。
 
-| 层级 | 阴影 | 代码 token | 用于 |
+| 层级 | 浅色取值 | 代码 token | 用于 |
 | --- | --- | --- | --- |
-| 0 平铺 | 无，靠细线 | — | 卡片、面板、表格、输入框 |
-| 1 轻浮 | `0 1px 2px rgba(0,0,0,.06)` ~ `0 1px 3px rgba(0,0,0,.07)` | `shadow-xs` / `shadow-sm` | 分段控件选中项、列表选中项 |
-| 2 悬停 | `0 10px 30px rgba(60,50,30,.08)` | `shadow-md` | 市场卡片悬停、斜杠命令菜单 |
-| 3 浮层 | `0 14px 40px rgba(40,35,25,.14)` | `shadow-lg` | 账号菜单、下拉菜单 |
-| 4 模态 | `0 20px 60px rgba(40,35,25,.18–.2)` | — | 弹窗、⌘K 面板 |
-| 侧向 | `-20px 0 50px rgba(40,35,25,.08)` | — | 右侧抽屉 |
+| 0 平铺 | 无，靠细线 | — | 表格、面板内部、输入框之外的平铺内容 |
+| 1 细阴影 | `0 1px 2px rgba(0,0,0,.05)` | `shadow-xs` | 按钮、输入框、选中的导航 / 列表项 / 分段滑块 |
+| 2 卡片 | `0 1px 2px rgba(40,25,10,.04), 0 4px 14px rgba(40,25,10,.04)` | `shadow-card` | 卡片、统计读数带、表格外框 |
+| 3 浮层 | `0 2px 6px rgba(40,25,10,.07), 0 14px 36px rgba(40,25,10,.12)` | `shadow-pop` | 菜单、弹窗、⌘K、抽屉、提示条、市场卡片悬停 |
 
-- 阴影一律暖棕（`rgba(40,35,25,…)` / `rgba(60,50,30,…)`），不用纯黑冷阴影。遮罩统一 `rgba(27,27,26,.28)`。
-- 首页大输入框带一层很淡的 `0 8px 30px rgba(60,50,30,.05)`，是唯一的例外。
+- 深色主题三档换成更深的纯黑阴影（`globals.css` 的 `--sh-*`）。遮罩是深色表面 40%：弹窗加 6px 毛玻璃，⌘K 只压暗不模糊。
 - 叠放顺序：抽屉 20 · 菜单 70 · 弹窗 80 · toast 90 · ⌘K 95。
 
 ## Shapes
 
-形状语言是**柔和的胶囊**：能点的小东西都是全圆角，装内容的容器是大圆角，没有直角。
+形状语言是**控件 8px、卡片 12px**（与 PawMaaS 同一套）：能点的控件 8px，标签 6px，装内容的卡片和浮层 12px；全圆角只给头像、状态圆点、进度条两端、首页示例 chip。
 
 | token | 值 | 用在哪 |
 | --- | --- | --- |
 | `xxs` | 3px | 进度条、图表柱、拖拽柄、提示箭头等细小装饰 |
-| `xs` | 5px | 快捷键提示、行内代码、接口方法标记、缩略图 |
-| `sm` | 8px | 文件树行、工具栏、小图标底 |
+| `xs` | 5px | 快捷键键帽、行内代码、菜单项、加载占位灰条 |
+| `chip` | 6px | 标签、分段按钮与滑块、页签顶角 |
+| `sm` | 8px | 按钮、输入框、下拉、导航项、侧栏项、⌘K 条目、代码块 |
 | `well` | 9px | 档案节图标底 |
-| `md` | 10px | 输入框、下拉、提问选项、菜单项 |
-| `lg` | 12px | 列表块、代码块、侧栏项、工具摘要 |
-| `xl` | 14px | 菜单、提问卡、横幅、构建页列表项、用户气泡 |
-| `2xl` | 16px | 卡片、统计卡、对话输入区 |
-| `3xl` | 18px | 大面板、市场卡片、弹窗、⌘K |
-| `4xl` | 22px | 首页大输入框、登录大卡片、拖放上传框、移动端输入框与底部面板 |
-| `full` | 9999px | 按钮、标签、导航项、分段控件、头像、toast |
+| `md` | 10px | 横幅、菜单、提问卡、工具摘要、设计器对话区、发送按钮 |
+| `lg` | 12px | 卡片、统计读数带、表格外框、弹窗、⌘K、登录卡、会话列表项 |
+| `xl` | 14px | 首页工作列表项、构建页左栏列表项 |
+| `2xl` `3xl` `4xl` | 16 / 18 / 22px | 保留档位（移动端底部面板等），桌面卡片不再用 |
+| `full` | 9999px | 头像、状态圆点、开关、首页示例 chip |
 
 - 用户气泡右下角收小：`14px 14px 4px 14px`（移动端 `18px 18px 6px 18px`），表示从右边发出。
-- **胶囊一律用 `full`**，不写「高度的一半」这种值（比如 40px 高的按钮不写 20px）——改高度时不会忘了改圆角。
+- **全圆角一律用 `full`**，不写「高度的一半」这种值——改高度时不会忘了改圆角。
 - 例外只有两个：用户气泡的小尾巴（见上）、原型里展示用的手机外框。
 - 代码里的圆角类名与本表**名字和尺寸完全一致**（`rounded-sm` 就是 8px），不要写 `rounded-[Npx]`。
 - **图标**：线性图标，24 栅格，描边 1.7，圆头圆角，默认 18px，颜色跟随文字。不用填充图标，不用 emoji 当图标。
@@ -1141,7 +1068,7 @@ components:
 | `fresh-flash` | 1200ms ease-out | 「刚更新」从亮黄渐回暖黄 |
 | `spinner` | 800ms linear 循环 | 加载圈 |
 | `load-progress` | 1400ms 减速曲线走到 75%，补满 180ms，淡出 250ms | 顶部 2px 加载进度条：页面上有加载占位时出现 |
-| `run-sweep` | 1800ms 循环 | 智能体运行中，主区顶部 1px 近黑扫描线 |
+| `run-sweep` | 1800ms 循环 | 智能体运行中，主区顶部 1px 品牌橙扫描线 |
 
 - **加载 = 占位 + 顶部进度条，数据到了直接出现**。工作页（控制台、工作室、对话、开发者、账户、管理）第一次打开不做内容块错峰、表格逐行、标题逐字这类浮现；只保留统计数字滚动和图表长出。展示页（探索首页、智能体详情、登录）的大标题逐字浮现、首页展示区块整块浮现一次。
 - **页内刷新、重试不加动效**：占位保持原表头、原行数和行高，整块区域原地变灰、工具栏留着，页面不缩不弹；结果直接替换，不闪行、不滚数字、不重播标题，只弹「已刷新」。
@@ -1185,56 +1112,55 @@ components:
 
 ### 按钮 → `@docs/design/prototype/design-preview.html#button-primary`
 
-- 主按钮 `button-primary`：40px 高近黑胶囊，悬停纯黑；小号 `button-primary-sm` 32px。**一屏只有一个**。
-- 幽灵 `button-ghost`：白底 + 1px `line` 边，次要操作都用它。
-- 成功 `button-success`：只用于「已就绪、去下一步」的正向确认，比如评测通过后「去上线清单」、签发 Key 后「我已保存」。
-- 危险 `button-danger`：白底红字 + `error-button-line` 边，**不用红色实底**。
-- 禁用 `button-disabled`：`disabled` 底 + `disabled-text` 字，无边框。
-- 图标胶囊 `button-icon` 30px；关闭 `button-close` 36px 圆；发送 `button-send` 40px 近黑圆（对话框里 34px）。
-- 链接：墨色文字 + 下划线（偏移 3px，下划线色 `line-dashed`），不用蓝色链接。
+- 主按钮 `button-primary`：40px 高、8px 圆角、深橙底白字、细阴影，悬停加深，按下轻缩到 0.98；小号 36px。禁用是褪色橙 + 白字。**一屏只有一个**；每屏最重要的那个带扫光（`.owa-sweep`），首页发送和「发布」再加沿边框绕圈的光点。
+- 描边 `button-ghost`：白底 + 1px `line` 边 + 细阴影，悬停 `surface-muted` 底、边加深到 `line-hover`；禁用整体半透明。次要操作都用它。
+- 成功 `button-success`：只用于「已就绪、去下一步」的正向确认。
+- 危险 `button-danger`：白底红字 + `error-line` 边，悬停浅红底，**不用红色实底**。
+- 无底小按钮（工具栏、行内操作）32px 高、8px 圆角、`ink-secondary` 字，悬停 `surface-hover`。关闭按钮 36px、8px 圆角。发送按钮 40px（对话框里 34px）、10px 圆角、深橙。
+- 链接：深橙文字 + `accent-line` 下划线（偏移 3px），悬停加深；表格里的链接平时不画下划线。按钮按下时从按下处荡开一圈涟漪。
 
 ### 输入 → `@docs/design/prototype/design-preview.html#text-input`
 
-- 输入框 38px 高、10px 圆角、`line` 边；聚焦时边变 `ring`，外加 3px `focus-halo` 光晕。下拉选择框同输入框（38px 高，小号 32px）。多行文本同样式、行高 1.6、可纵向拉伸。
-- 表单项：标签在上（13px `muted`），间距 6px，项间距 14px；必填用红色星号。
-- 单选：16px 圆点，未选 1.5px `control-border` 边，选中为 5px `ink` 粗边。
-- 首页大输入框 `ask-box`：780px 宽、22px 圆角、17px 字；对话输入区 `composer`：16px 圆角，右下近黑圆形发送钮。
+- 输入框 36px 高、8px 圆角、`line` 边、细阴影；悬停边加深到 `line-hover`；聚焦边变 `brand`，外加 3px `ring` 45% 光圈；禁用、只读为 `surface-muted` 底。下拉选择框、多行文本同样式。
+- 表单项：标签在上（14px / 500 正文色），间距 8px，项间距 14px；必填用红色星号。
+- 单选：16px 圆点，未选 1.5px `control-border` 边，选中为 5px 深橙粗边。开关 40×24，关是 `line-strong`、开是 `success`，白色圆钮带细阴影。
+- 首页大输入框 `ask-box`：780px 宽、12px 圆角、`line-soft` 边、卡片阴影、17px 字，占位文字逐字打出并轮换示例；对话输入区 `composer`：右下深橙发送钮（10px 圆角）。
 
 ### 标签、徽标与分段 → `@docs/design/prototype/design-preview.html#tag`
 
-- 标签 22px 高胶囊、12px 字；`tag-ok` / `tag-warn` / `tag-bad` 用状态浅底 + 浅底文字色；`tag-dark` 近黑；描边款为透明底 + `line` 边 + `muted` 字。
-- 分段控件：`control-groove` 槽 + 3px 内边距；选中项白底、墨色 600、轻浮阴影。构建页阶段条是放大版（40px），每项可带状态徽标。
-- 下划线页签：38px 高，选中为墨色 600 + 2px 墨色下边线。
+- 标签 22px 高、6px 圆角、12px / 500；默认 `surface-muted` 底正文色；`tag-ok` 成功浅底绿字、`tag-warn` 浅橙底橙字、`tag-bad` 浅红底红字；`tag-dark` 深色表面（深色主题下改成 `surface-hover-strong`，不反色）；描边款透明底 + `line` 边 + `muted` 字。
+- 分段控件：`surface-hover` 槽、3px 内边距、8px 圆角；按钮 30px 高、6px 圆角、14px / 500；选中白底细阴影，白色滑块从旧位置滑到新位置（0.22 秒，不回弹）。构建页阶段条是放大版（40px），10px 槽、8px 滑块。
+- 下划线页签：40px 高、左右 12px、14px / 500；选中线 2px 深橙、两端各缩 8px、2px 圆头，切换时滑过去。
 
 ### 卡片与面板 → `@docs/design/prototype/design-preview.html#card`
 
-- 通用卡片 16px 圆角、`line` 边、无阴影；大面板 18px。
-- 市场卡片：18px 圆角、20px 内边距，悬停上浮 2px + 第 2 层阴影；名称 18px 衬线，说明 14px `ink-tag`，下方价格 / 版本标签。
-- 统计卡：数字用 26px 衬线。
-- 交付卡 `deliver-card`、失败卡 `fail-card`、审批条 `approval-bar` 用对应状态的浅表面 + 状态边。
+- 通用卡片 12px 圆角、`line-soft` 边、卡片阴影；大面板同样 12px。
+- 市场卡片：12px 圆角、20px 内边距，悬停上浮 2px + 浮层阴影 + 边加深，鼠标附近的卡片边框追光；名称 18px / 600，说明 14px，下方价格 / 版本标签。
+- 统计格：标签 12px `muted`，数字 26px / 600 / 行高 1.35，等宽数字；几格挨着放时连成一条读数带（外框 12px、格间竖线），首次出现时数字从 0 滚到当前值。
+- 交付卡 `deliver-card`、失败卡 `fail-card`、审批条 `approval-bar` 用对应状态的浅表面 + 状态边；需要你处理的那一下（审批、等你回答）主按钮外一圈脉冲。
 
 ### 列表、导航与表格 → `@docs/design/prototype/design-preview.html#list-item-active`
 
-- **选中 = 白底 + 1px 细边**（可带极轻阴影），不用色块填充；悬停 `surface-hover`。
-- 顶栏空间导航：36px 胶囊，选中 `nav-active` 底 + 墨色 600。侧栏 220px，项高 40px，分组标题 12px `muted`。
-- 表格：表头 12.5px / 500 `muted`，下边 `line`；单元格下边 `line-soft`；可点行悬停 `surface-row-hover`，选中 `surface-selected`。
+- **选中 = 白底 + 细阴影**（侧栏、导航、会话列表），图标变深橙；悬停 `surface-hover`，按下 `control-groove`。
+- 顶栏空间导航：34px 高、8px 圆角、500 字重，选中白底细阴影 600。侧栏 220px，项高 38px、8px 圆角，分组标题 12px / 500 `muted`。
+- 表格（PawMaaS 列表同款，代码统一挂 `.owa-tb`）：表头 40px、12px / 500 `muted`、下边 `line`；行 42px、单元格上下 8 左右 8（首尾列 16）、下边 `line-soft`；整行悬停 `surface-subtle`，可点行悬停 `surface-muted`；选中浅橙底 + 左侧 3px 深橙条；勾选行 `accent-soft`。
 
 ### 状态反馈 → `@docs/design/prototype/design-preview.html#banner-ok`
 
-- 勾选圈 18px（上线清单 28px）：完成为绿底白勾 + `check-pop`；等待为 1.5px `line-dashed` 空心圈；警示为琥珀浅底 + `warning-line` 边。
-- 横幅：14px 圆角，`banner-ok` / `banner-warn` / `banner-info`（中性浅底，不是蓝色）。
-- 进度条 6px，`control-groove` 槽 + `success` 填充。加载圈 16px，`line-strong` 底圈 + 墨色转动段。
-- 空状态：居中，上下 56px，20px 衬线标题 + `muted` 说明 + 一个下一步按钮。
-- toast：底部居中近黑胶囊，14px 白字。
+- 勾选圈 18px（上线清单 28px）：完成为绿底 + 对勾弹一下；等待为 1.5px `line-dashed` 空心圈；警示为浅橙底 + `warning-line` 边。
+- 横幅：10px 圆角，`banner-ok`（成功浅底绿字）/ `banner-warn`（浅橙底橙字）/ `banner-info`（中性浅底）。
+- 加载：按真实版式的灰条占位（浅灰光带扫过）+ 顶部 2px 深橙进度条；加载圈用深橙转动段。
+- 空状态：居中，上下 48px，15px / 600 标题 + `muted` 说明 + 一个下一步按钮，整块淡入。
+- toast：底部居中深色表面、10px 圆角、浮层阴影，成功对勾是 `success-on-dark`；深色主题加一圈 `line-dark` 细边。复制成功时复制图标换成绿色对勾弹一下。
 
 ### 浮层 → `@docs/design/prototype/design-preview.html#modal`
 
-弹窗默认 520px，按内容在 440–720px 之间取（表单窄、表格和对比宽），18px 圆角，内边距 `26px 28px`，底部按钮右对齐、间距 10px；菜单 14px 圆角、项高 38px；抽屉从右侧滑入，默认 440px，详情多的加宽到 460–560px；⌘K 面板（同 PawMaaS）640px、最高 72% 屏高、距顶 120px、实底，遮罩只压暗不模糊；输入行 52px 高 15px 字，左边放大镜、右边 `Esc` 键帽；条目最少 40px 高，带图标，右侧灰字写所属空间，选中项浅橙底、图标变主色、右侧出现回车符，鼠标移到哪选中就跟到哪；输入时命中的字标主色；底部一行键盘提示「↑ ↓ 选择 · ↵ 打开」。
+弹窗默认 520px，按内容在 440–720px 之间取（表单窄、表格和对比宽），12px 圆角、`line-soft` 边、浮层阴影，内边距 `20px 24px`，标题 17px / 600，底部按钮右对齐、间距 8px；打开时上移淡入、里面的块错峰出现，关闭时下沉淡出。菜单 10px 圆角、4px 内边距、项高 36px（5px 圆角），半透明毛玻璃底；抽屉从右侧滑入，顶栏下方贴右，默认 440px，详情多的加宽到 460–560px；⌘K 面板（同 PawMaaS）640px、最高 72% 屏高、距顶 120px、实底，遮罩只压暗不模糊；输入行 52px 高 15px 字，左边放大镜、右边 `Esc` 键帽；条目最少 40px 高，带图标，右侧灰字写所属空间，选中项浅橙底、图标变主色、右侧出现回车符，鼠标移到哪选中就跟到哪；输入时命中的字标主色；底部一行键盘提示「↑ ↓ 选择 · ↵ 打开」。
 
 ### 对话与构建专用 → `@docs/design/prototype/design-preview.html#user-bubble`
 
 - 用户消息：右对齐 `user-bubble` 气泡，最大宽 84%。智能体消息：左侧头像 + 12px 发送者名 + 正文，不加气泡。
-- 提问卡：白底细边 14px 圆角；选项 34px 高、10px 圆角，选中为墨色描边；待回答时外加 3px `warning-soft` 光晕。
+- 提问卡：白底细边 10px 圆角；选项 34px 高、8px 圆角，选中为浅橙底深橙字 + `accent-line` 描边；待回答时外加 3px `warning-soft` 光晕。
 - diff：等宽 12.5px，新增 / 删除行见颜色一节；底部「应用到草稿 / 先不改」。
 - 档案节：标题行最小 52px，左侧 30px 图标底，节名固定宽 96px，摘要单行省略；空节图标为虚线框；刚更新的节见「AI 刚更新」。
 - 上线清单：最大宽 720px，28px 勾选圈 + 16px / 600 标题 + 14px 说明，完成后标题变 `success-text`。
@@ -1297,11 +1223,11 @@ components:
 
 **提示词模板**
 
-> 按项目根目录 DESIGN.md 实现：暖纸底 `#F7F6F2`，白卡片 1px `#E6E3DB` 边、16px 圆角、无阴影；标题用思源宋体 700，正文 14px Inter Tight + 苹方；主按钮 40px 高近黑 `#1C1C1C` 胶囊，次要按钮白底细边；状态用浅底深字标签（成功 `#E8EFE9`/`#2F6345`，警示 `#FBF1DE`/`#85570F`，错误 `#F8E7E2`/`#B4442F`）；选中项白底细边、悬停 `#EFEDE7`；只有浮层有暖棕弥散阴影；文案平实，按钮写结果。
+> 按项目根目录 DESIGN.md 实现（与 maas-api 原型同一套）：暖色画布 `#F1EFEC`，近白卡片 1px `#E1DDD9` 边、12px 圆角、卡片阴影；字体 Geist + 苹方，标题 600；主按钮 40px 高、8px 圆角、深橙 `#A74F0C` 白字，次要按钮白底细边细阴影；输入框 36px、聚焦橙边光圈；标签 22px 高 6px 圆角、状态浅底；表格表头 40px、行 42px、选中浅橙底左侧深橙条；颜色、圆角、阴影一律用 globals.css 的 token，深浅两套主题都要看。
 
 ## Known Gaps
 
-- **深色模式**：没有设计，也不在计划内。
+- **深色模式**：已有（`colors.dark`，与原型同值），浅深两套都过对比度检查（`src/app/__tests__/tokens.test.ts`）。平台管理几页的深色没有在真实产品里目测过。
 - **悬停和按下状态**只覆盖了按钮、导航、列表、表格、菜单；其他组件的悬停按「边框加深到 `line-hover`」或「底色到 `surface-hover`」处理。
 - **边框色不在组件参数里**：官方格式的组件参数还不支持边框色，所以 `line-hover`、`line-dashed`、`control-border`、`ring`、`focus-halo`、`line-dark` 和各状态的 `-line` 色只在正文和颜色表里说明，官方检查工具会把它们标成「没有被组件引用」（10 条），这是预期内的提示。
 - **动效参数**：`motion` 是规范里有的段落，但官方检查工具 0.4.0 还不认识，会提示一条「不是可识别的字段」；工具更新后这条提示会消失。

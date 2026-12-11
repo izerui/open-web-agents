@@ -1,6 +1,7 @@
 "use client";
 
 import { AgentAvatar } from "@/components/agent-avatar";
+import { Marquee } from "@/components/motion/effects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,15 +62,28 @@ export function MarketSection() {
 
   return (
     <section
+      data-reveal
       className="px-20 pt-12 pb-16 max-lg:px-8 max-md:px-5 max-md:pt-9"
       aria-labelledby="market-title"
     >
-      <h2 id="market-title" className="font-display text-4xl font-bold max-md:text-[28px]">
+      <h2 id="market-title" className="font-display text-4xl font-semibold max-md:text-[28px]">
         招募你的 AI 同事
       </h2>
       <p className="mt-1.5 text-base text-muted-foreground">
         管理员上架的智能体，点开就能聊，也可以克隆一份改成自己的，或者用 API 接进你的系统。
       </p>
+      {/* 市场正在被用(原型 #marquee):上架的智能体排成一行向左滚,悬停暂停,点开进详情 */}
+      {items.length > 0 && (
+        <Marquee>
+          {items.map((m) => (
+            <Link key={m.id} href={`/market/${encodeURIComponent(m.id)}`} className="it">
+              <AgentAvatar id={m.id} icon={m.icon} size={28} />
+              <b>{m.name}</b>
+              {formatUseCount(m.useCount)}
+            </Link>
+          ))}
+        </Marquee>
+      )}
 
       <div className="mt-5 mb-[22px] flex flex-wrap items-center gap-2.5">
         <Tabs
@@ -77,11 +91,7 @@ export function MarketSection() {
           onValueChange={(v) => setCategory(v === "all" ? "" : v)}
           className="max-w-full min-w-0"
         >
-          <TabsList
-            variant="segment"
-            aria-label="分类"
-            className="max-w-full justify-start overflow-x-auto [scrollbar-width:none]"
-          >
+          <TabsList variant="segment" aria-label="分类" className="justify-start">
             <TabsTrigger value="all" className={TRIGGER}>
               全部
             </TabsTrigger>
@@ -109,7 +119,7 @@ export function MarketSection() {
             maxLength={200}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="rounded-full pl-[38px] max-md:h-11"
+            className="pl-[38px] max-md:h-11"
           />
         </div>
         <Tabs value={sort} onValueChange={(v) => setSort(v as MarketSort)}>
@@ -145,7 +155,7 @@ export function MarketSection() {
             {SKELETON_KEYS.map((key) => (
               <div
                 key={key}
-                className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-5"
+                className="flex flex-col gap-3 rounded-lg border border-line-soft bg-card shadow-card p-5"
               >
                 <div className="flex items-center gap-3">
                   <div className="size-12 animate-pulse rounded-full bg-muted" />
@@ -226,8 +236,8 @@ function StateCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-3xl border border-border bg-card px-6 py-12 text-center">
-      <p className="mb-1.5 font-display text-[22px] font-bold">{title}</p>
+    <div className="rounded-lg border border-line-soft bg-card shadow-card px-6 py-12 text-center">
+      <p className="mb-1.5 font-display text-[22px] font-semibold">{title}</p>
       <p className="mb-[18px] text-[15px] text-muted-foreground">{text}</p>
       <div className="flex flex-wrap justify-center gap-2">{children}</div>
     </div>
@@ -243,7 +253,7 @@ function MarketCard({ item, sort }: { item: MarketAgent; sort: MarketSort }) {
     // 整张卡可点进详情;卡里的按钮与链接各管各的
     // biome-ignore lint/a11y/useKeyWithClickEvents: 键盘用户经名称链接进入详情
     <li
-      className="flex cursor-pointer flex-col gap-2.5 rounded-3xl border border-border bg-card p-5 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgb(60_50_30/8%)]"
+      className="owa-glow-card relative flex cursor-pointer flex-col gap-2.5 rounded-lg border border-line-soft bg-card p-5 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:border-line-hover hover:shadow-pop"
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("a,button,[role=dialog]")) return;
         router.push(href);
@@ -252,7 +262,7 @@ function MarketCard({ item, sort }: { item: MarketAgent; sort: MarketSort }) {
       <div className="flex min-w-0 items-center gap-3">
         <AgentAvatar id={item.id} icon={item.icon} size={48} />
         <div className="min-w-0">
-          <h3 className="font-display text-lg leading-tight font-bold break-words">
+          <h3 className="font-display text-lg leading-tight font-semibold break-words">
             <Link href={href} className="hover:underline">
               {item.name}
             </Link>

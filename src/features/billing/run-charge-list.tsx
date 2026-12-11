@@ -78,7 +78,7 @@ export function RunChargeList({
 
   return (
     <section
-      className="mb-6 scroll-mt-4 rounded-2xl border border-border bg-card"
+      className="mb-6 scroll-mt-4 rounded-lg border border-line-soft bg-card shadow-card"
       aria-label="运行计费明细"
       id="run-charge-list"
     >
@@ -87,13 +87,13 @@ export function RunChargeList({
         meta={
           drill ? (
             <span
-              className="inline-flex h-8 items-center gap-2 rounded-full bg-primary pr-1.5 pl-3 text-[13px] text-primary-foreground"
+              className="inline-flex h-8 items-center gap-2 rounded-sm border border-accent-line bg-surface-selected pr-1.5 pl-3 text-[13px] text-primary-hover"
               data-testid="run-charge-drill"
             >
               只看：{drill.label}
               <button
                 type="button"
-                className="h-6 rounded-full bg-white/15 px-2.5 text-xs"
+                className="h-6 rounded-xs bg-card px-2.5 text-xs text-foreground hover:bg-surface-muted"
                 onClick={onClearDrill}
               >
                 看全部
@@ -136,7 +136,7 @@ export function RunChargeList({
         )
       ) : (
         <div className={tb.wrap}>
-          <table className={cn(tb.table, "min-w-[960px]")}>
+          <table className={cn("owa-tb", tb.table, "min-w-[960px]")}>
             <caption className="sr-only">运行计费明细</caption>
             <thead>
               <tr>

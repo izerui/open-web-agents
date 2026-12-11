@@ -157,17 +157,17 @@ export function AgentCard({
   onDeleteAction: (agent: StudioAgent) => void;
 }) {
   return (
-    <article className="group relative flex flex-col gap-2.5 rounded-3xl border border-border bg-card px-5 pt-5 pb-4 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_30px_rgba(60,50,30,0.08)] focus-within:shadow-[0_10px_30px_rgba(60,50,30,0.08)]">
+    <article className="group relative flex flex-col gap-2.5 rounded-lg border border-line-soft bg-card px-5 pt-5 pb-4 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:border-line-hover hover:shadow-pop focus-within:shadow-[0_10px_30px_rgba(60,50,30,0.08)]">
       <button
         type="button"
-        className="absolute inset-0 rounded-3xl outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
+        className="absolute inset-0 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
         aria-label={`打开 ${agent.name}`}
         onClick={() => onOpenAction(agent)}
       />
       <div className="flex items-start gap-3">
         <AgentAvatar id={agent.id} icon={agent.icon} size={48} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-lg leading-snug font-bold">{agent.name}</h2>
+          <h2 className="truncate font-display text-lg leading-snug font-semibold">{agent.name}</h2>
           <p className="truncate text-xs text-muted-foreground">
             <span className="font-mono">{agent.id}</span>
             {sharedByText(agent) && `，${sharedByText(agent)}`}
@@ -213,8 +213,8 @@ export function AgentTable({
   onDeleteAction: (agent: StudioAgent) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card">
-      <table className="w-full table-fixed text-sm">
+    <div className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card">
+      <table className="owa-tb w-full table-fixed text-sm">
         <thead>
           <tr className="border-b border-border text-left text-xs text-muted-foreground">
             <th className="px-4 py-2.5 font-medium">智能体</th>

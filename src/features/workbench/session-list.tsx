@@ -83,7 +83,7 @@ export function SessionList({
         <span className="flex items-center gap-1.5 overflow-hidden text-xs leading-[1.4] whitespace-nowrap text-muted-foreground">
           {busy && <Spin className="size-3.5 border-[1.5px]" />}
           {waiting && (
-            <span className="shrink-0 rounded-full bg-warning-soft px-1.5 leading-[18px] text-warning-text">
+            <span className="shrink-0 rounded-chip bg-warning-soft px-1.5 leading-[18px] text-warning-text">
               {waiting === "approval" ? "待你确认" : "等你回答"}
             </span>
           )}
@@ -94,8 +94,8 @@ export function SessionList({
       </>
     );
     const rowClass = cn(
-      "group relative flex min-h-[46px] items-center gap-2 rounded-xl border border-transparent py-2 pr-2 pl-2.5 hover:bg-accent",
-      on && "border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/4%)] hover:bg-card",
+      "group relative flex min-h-[46px] items-center gap-2 rounded-lg border border-transparent py-2 pr-2 pl-2.5 hover:bg-accent",
+      on && "border-transparent bg-card shadow-xs hover:bg-card",
     );
     const avatar = <AgentAvatar id={s.agentId} icon={agent?.icon} size={26} className="shrink-0" />;
     return (
@@ -108,7 +108,7 @@ export function SessionList({
             e.preventDefault();
             onOpenAction(s.id);
           }}
-          className="flex min-w-0 flex-1 items-center gap-2 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-[3px] focus-visible:after:ring-line-strong"
+          className="flex min-w-0 flex-1 items-center gap-2 outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-line-strong"
         >
           {avatar}
           <span className="min-w-0 flex-1">{meta}</span>
@@ -186,7 +186,7 @@ export function SessionList({
         <li
           key="draft"
           aria-current="page"
-          className="relative flex min-h-[46px] items-center gap-2 rounded-xl border border-border bg-card py-2 pr-2 pl-2.5 shadow-[0_1px_3px_rgb(0_0_0/4%)]"
+          className="relative flex min-h-[46px] items-center gap-2 rounded-lg border border-border bg-card py-2 pr-2 pl-2.5 shadow-xs"
         >
           <AgentAvatar id={draft.agentId} icon={draft.icon} size={26} className="shrink-0" />
           <span className="min-w-0 flex-1">
@@ -243,7 +243,7 @@ export function SessionList({
         <button
           type="button"
           onClick={() => onViewChangeAction(view === "archived" ? "active" : "archived")}
-          className="flex h-9 w-full items-center gap-1.5 rounded-full px-2.5 text-[13px] text-ink-tag hover:bg-accent max-md:h-11"
+          className="flex h-9 w-full items-center gap-1.5 rounded-sm px-2.5 text-[13px] text-ink-secondary hover:bg-surface-hover max-md:h-11"
         >
           {view === "archived" ? (
             <>

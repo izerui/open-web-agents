@@ -114,7 +114,7 @@ export function PendingCharges({ onSelectAccount }: { onSelectAccount?: (id: str
         )
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs" data-testid="pending-charges">
+          <table className="owa-tb w-full text-left text-xs" data-testid="pending-charges">
             <caption className="sr-only">待核对计费记录</caption>
             <thead>
               <tr className="border-b text-muted-foreground">

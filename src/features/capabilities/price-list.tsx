@@ -1,6 +1,7 @@
 "use client";
 
 import { LoadError } from "@/components/load-error";
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,22 +79,13 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
 
   return (
     <>
-      <div className="mb-3 flex items-center gap-2 overflow-x-auto overflow-y-hidden border-b border-border">
-        <fieldset aria-label="模型类型" className="flex">
+      <div className="mb-3 flex items-end gap-2 overflow-x-auto overflow-y-hidden border-b border-line-soft">
+        <fieldset aria-label="模型类型" className="owa-tabs -mb-px border-b-0">
           {KIND_ORDER.map((k) => {
             const all = (items ?? []).filter((i) => i.kind === k);
             const on = all.filter((i) => i.available).length;
             return (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={kind === k}
-                onClick={() => setKind(k)}
-                className={cn(
-                  "-mb-px h-11 shrink-0 border-b-2 border-transparent px-3.5 text-sm whitespace-nowrap text-muted-foreground",
-                  kind === k && "border-foreground font-semibold text-foreground",
-                )}
-              >
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
                 {KIND_LABEL[k]}{" "}
                 {items && (
                   <span className="text-xs font-normal text-muted-foreground">
@@ -103,6 +95,7 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
               </button>
             );
           })}
+          <SlideIndicator kind="ink" memoKey="price-kind" />
         </fieldset>
         <Button
           variant="ghost"
@@ -117,7 +110,7 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
       </div>
       <section
         aria-label={`${KIND_LABEL[kind]}价目`}
-        className="rounded-2xl border border-border bg-card"
+        className="rounded-lg border border-line-soft bg-card shadow-card"
       >
         {error ? (
           <div className="p-2">
@@ -149,7 +142,7 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
               )}
             </div>
             <div className={tb.wrap}>
-              <table className={cn(tb.table, "min-w-[780px]")}>
+              <table className={cn("owa-tb", tb.table, "min-w-[780px]")}>
                 <caption className="sr-only">{KIND_LABEL[kind]}模型价目</caption>
                 <thead>
                   <tr>

@@ -4,14 +4,21 @@ import { CommandGroup, CommandItem, CommandSeparator } from "@/components/ui/com
 import { requestClientNavigation } from "@/lib/client-navigation";
 import { type PaletteEntry, paletteEntries } from "@/lib/nav/routes";
 import { useMe } from "@/lib/use-me";
-import { CornerDownLeft } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import { EnterHint, Highlight, PaletteMeta } from "./palette-parts";
 
 /**
  * ⌘K 里的「页面」部分。页面清单来自 paletteEntries(按角色过滤),
  * 全站外壳的面板和对话页自己的命令面板共用这一份,不会一边多一边少。
  */
-export function NavigationCommands({ onSelectedAction }: { onSelectedAction: () => void }) {
+export function NavigationCommands({
+  onSelectedAction,
+  query = "",
+}: {
+  onSelectedAction: () => void;
+  /** 当前输入,用来给命中的字标色 */
+  query?: string;
+}) {
   const router = useRouter();
   const { me } = useMe();
   const pathname = usePathname();
@@ -36,8 +43,10 @@ export function NavigationCommands({ onSelectedAction }: { onSelectedAction: () 
               router.push(item.href);
             }}
           >
-            <CornerDownLeft className="text-muted-foreground" />
-            <span>{item.label}</span>
+            <item.icon />
+            <Highlight text={item.label} query={query} />
+            <PaletteMeta>{heading}</PaletteMeta>
+            <EnterHint />
           </CommandItem>
         ))}
       </CommandGroup>

@@ -501,7 +501,7 @@ export function EvalStage({
           <div
             key={c.id}
             className={cn(
-              "mb-2 overflow-hidden rounded-xl border border-border transition-colors",
+              "mb-2 overflow-hidden rounded-md border border-border transition-colors",
               st === "passed" && "border-success-line",
               bad && "border-error-line",
             )}
@@ -509,7 +509,7 @@ export function EvalStage({
             <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
               <span className="grid size-[18px] shrink-0 place-items-center">
                 {st === "passed" ? (
-                  <span className="grid size-[18px] place-items-center rounded-full bg-success text-white">
+                  <span className="grid size-[18px] place-items-center rounded-full bg-success text-primary-foreground">
                     <Check className="size-3" strokeWidth={3} />
                   </span>
                 ) : bad ? (
@@ -612,8 +612,8 @@ export function EvalStage({
           </span>
         </span>
       </SubHead>
-      <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[560px] border-collapse text-sm">
+      <div className="overflow-x-auto rounded-md border border-border">
+        <table className="owa-tb w-full min-w-[560px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-line-soft text-left text-xs text-muted-foreground">
               <th className="px-3 py-2 font-normal">目标</th>
@@ -689,7 +689,7 @@ export function EvalStage({
               {history?.run.casesChanged ? "，之后用例改动过" : ""}
             </DialogDescription>
           </DialogHeader>
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-md border border-border">
             {(history?.results ?? []).map((r) => {
               const bad = r.status === "failed" || r.status === "error";
               return (
@@ -699,7 +699,7 @@ export function EvalStage({
                 >
                   <span className="mt-0.5">
                     {r.status === "passed" ? (
-                      <span className="grid size-[18px] place-items-center rounded-full bg-success text-white">
+                      <span className="grid size-[18px] place-items-center rounded-full bg-success text-primary-foreground">
                         <Check className="size-3" strokeWidth={3} />
                       </span>
                     ) : bad ? (
@@ -755,7 +755,7 @@ export function EvalStage({
               个用例：每个用例会真实调用一次模型，花费记在你名下。
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-xl bg-surface-muted px-3.5 py-3 text-sm">
+          <div className="rounded-md bg-surface-muted px-3.5 py-3 text-sm">
             {confirm?.estimate?.totalMicroCredits ? (
               <>
                 预计约 <b>{creditsText(confirm.estimate.totalMicroCredits)} 积分</b>

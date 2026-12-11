@@ -263,7 +263,7 @@ export function ModelDialog({ providerId, kind, model, onClose, onSaved }: Props
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="owa-tb w-full text-left text-sm">
             <caption className="sr-only">成本单价与积分换算</caption>
             <thead>
               <tr className="border-b text-xs text-muted-foreground">

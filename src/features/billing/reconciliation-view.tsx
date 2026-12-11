@@ -179,7 +179,7 @@ export function ReconciliationView() {
       )}
       {lines && lines.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs" data-testid="reconciliation">
+          <table className="owa-tb w-full text-left text-xs" data-testid="reconciliation">
             <caption className="sr-only">对账</caption>
             <thead>
               <tr className="border-b text-muted-foreground">

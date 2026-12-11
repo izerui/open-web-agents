@@ -5,7 +5,8 @@ function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
     <kbd
       data-slot="kbd"
       className={cn(
-        "pointer-events-none inline-flex h-[18px] w-fit min-w-[18px] items-center justify-center gap-1 rounded-xs border border-border bg-background/40 px-1 font-mono text-[11px] text-muted-foreground select-none",
+        /* 键帽(原型 .kbd):正文字体 12px、5px 圆角、浅底细边 */
+        "pointer-events-none inline-flex h-[20px] w-fit min-w-[20px] items-center justify-center gap-1 rounded-xs border border-border bg-surface-muted px-[5px] font-sans text-xs leading-[18px] text-muted-foreground select-none",
         "[&_svg:not([class*='size-'])]:size-3",
         className
       )}

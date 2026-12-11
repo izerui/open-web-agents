@@ -1,5 +1,6 @@
 "use client";
 
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FileNode, FilePreview } from "./types";
 import { isFreshFile, latestPreviewable } from "./workbench.logic";
@@ -119,7 +120,7 @@ function PathBar({
         {label}
       </code>
       {live && (
-        <span className="rounded-full bg-warning-soft px-2 text-xs leading-5 text-warning-text">
+        <span className="rounded-chip bg-warning-soft px-2 text-xs leading-5 text-warning-text">
           运行中，实时刷新
         </span>
       )}
@@ -371,7 +372,9 @@ export function FilePanel({
         <PathBar label="尚未创建" />
         <div className="px-6 py-10 text-center text-muted-foreground">
           <FolderOpen className="mx-auto size-7" />
-          <p className="mt-2.5 mb-1 font-display text-[17px] text-foreground">还没有工作目录</p>
+          <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
+            还没有工作目录
+          </p>
           <p>
             发出第一条消息后，会为这个会话创建独立的工作目录，上传的附件和智能体生成的文件都在这里。
           </p>
@@ -481,7 +484,7 @@ export function FilePanel({
             ) : (
               <FileWarning className="mx-auto size-7 text-destructive" />
             )}
-            <p className="mt-2.5 mb-1 font-display text-[17px] text-foreground">
+            <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
               {notFound ? "工作空间不存在" : "工作空间读取失败"}
             </p>
             <p>{notFound ? "这个会话的工作目录已被清理，或还没产生任何文件" : error}</p>
@@ -493,7 +496,9 @@ export function FilePanel({
         ) : rootNodes?.length === 0 ? (
           <div className="px-6 py-10 text-center text-muted-foreground">
             <FolderOpen className="mx-auto size-7" />
-            <p className="mt-2.5 mb-1 font-display text-[17px] text-foreground">空目录</p>
+            <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
+              空目录
+            </p>
             <p>这个会话还没有生成文件。</p>
             {onSuggestAction && (
               <Button variant="outline" size="sm" className="mt-3" onClick={onSuggestAction}>
@@ -551,7 +556,7 @@ export function FilePanel({
               {name}
             </b>
             {(isHtml || isMarkdown) && (
-              <fieldset className="mr-1 inline-flex rounded-full bg-secondary p-[3px]">
+              <fieldset className="owa-seg mr-1">
                 <legend className="sr-only">预览方式</legend>
                 {(
                   [
@@ -564,15 +569,12 @@ export function FilePanel({
                     type="button"
                     aria-pressed={showRendered === rendered}
                     onClick={() => setShowRendered(rendered)}
-                    className={cn(
-                      "h-7 rounded-full px-3 text-[13px] text-muted-foreground",
-                      showRendered === rendered &&
-                        "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgb(0_0_0/6%)]",
-                    )}
+                    className="h-7! px-3!"
                   >
                     {label}
                   </button>
                 ))}
+                <SlideIndicator kind="thumb" />
               </fieldset>
             )}
             {/* 复制按钮放头部而不是浮在代码上 —— 侧栏太窄,浮动按钮会直接压住第一行 */}
@@ -666,7 +668,7 @@ export function FilePanel({
             ) : preview.text === null ? (
               <div className="px-4 py-8 text-center text-muted-foreground">
                 <FileText className="mx-auto size-7" />
-                <p className="mt-2.5 mb-1 font-display text-[17px] text-foreground">
+                <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
                   无法预览这个文件
                 </p>
                 <p>

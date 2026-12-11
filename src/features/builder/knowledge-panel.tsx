@@ -307,7 +307,7 @@ export function KnowledgePanel({
         </div>
       )}
       {outCount > 0 && (
-        <div className="flex items-start gap-2 rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13px] text-warning-text">
+        <div className="flex items-start gap-2 rounded-md bg-warning-soft px-3.5 py-2.5 text-[13px] text-warning-text">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
           <span>
             超出篇数上限 {maxDocs} 篇：最早的 {outCount} 篇<b>不参与检索</b>
@@ -324,7 +324,7 @@ export function KnowledgePanel({
 
       {msg && <p className="m-0 text-[13px] text-destructive">{msg}</p>}
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-md border border-border">
         {!loaded && <div className="px-3 py-2.5 text-muted-foreground">载入中…</div>}
         {loaded && docs.length === 0 && (
           <div className="px-3 py-2.5 text-muted-foreground">还没有知识文档</div>
@@ -354,7 +354,7 @@ export function KnowledgePanel({
                 {d.chars.toLocaleString()} 字
               </span>
               {!d.searchable && (
-                <span className="shrink-0 rounded-full bg-warning-soft px-2 py-px text-xs text-warning-text">
+                <span className="shrink-0 rounded-chip bg-warning-soft px-2 py-px text-xs text-warning-text">
                   不参与检索
                 </span>
               )}

@@ -64,7 +64,7 @@ export function AccountSecurityView() {
     <SpacePage side="account" title="账号安全" subtitle={who}>
       <section
         aria-label="修改密码"
-        className="max-w-[520px] rounded-2xl border border-border bg-card px-[26px] py-6 max-md:px-4"
+        className="max-w-[520px] rounded-lg border border-line-soft bg-card shadow-card px-[26px] py-6 max-md:px-4"
       >
         <h2 className="mb-1 text-base font-semibold">修改密码</h2>
         <p className="mb-[18px] text-sm text-muted-foreground">
@@ -78,8 +78,8 @@ export function AccountSecurityView() {
             void submit();
           }}
         >
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] text-muted-foreground">当前密码</span>
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-foreground">当前密码</span>
             <Input
               type="password"
               autoComplete="current-password"
@@ -92,8 +92,8 @@ export function AccountSecurityView() {
             />
             {currentErr && <span className="text-xs text-destructive">{currentErr}</span>}
           </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] text-muted-foreground">新密码</span>
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-foreground">新密码</span>
             <Input
               type="password"
               autoComplete="new-password"
@@ -107,8 +107,8 @@ export function AccountSecurityView() {
             />
             {nextErr && <span className="text-xs text-destructive">{nextErr}</span>}
           </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] text-muted-foreground">再次输入新密码</span>
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-foreground">再次输入新密码</span>
             <Input
               type="password"
               autoComplete="new-password"
