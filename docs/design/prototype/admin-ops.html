@@ -14,6 +14,8 @@ a.btn{text-decoration:none}
 table.tb th.op-num{text-align:right}
 .op-mono{font-family:var(--mono);font-size:12.5px;color:var(--c-ink-tag)}
 .op-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.owa-boot .op-days span{visibility:hidden}
+.owa-boot .op-days{animation:owa-pulse .6s ease-in-out infinite alternate}
 .op-h{font-size:15px;font-weight:600;margin:0;padding:14px 16px 6px}
 .op-days{display:flex;align-items:flex-end;gap:6px;height:150px;padding:10px 16px 0}
 .op-days .d{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
@@ -80,7 +82,7 @@ function render() {
   history.replaceState(null, "", "#" + S.tab);
   $("#op-main").innerHTML = `<div class="ph"><div><h1>平台运行与用量</h1><p class="muted" style="margin:6px 0 0">全平台的 token 用量、所有账号的运行和操作记录。会话内容是私有的，这里看不到对话。</p></div></div>
     <div class="tabs" role="tablist">${[["usage", "平台用量"], ["runs", "平台运行"], ["audit", "平台审计"]].map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? "on" : ""}" data-a="op-tab" data-v="${k}">${t}</button>`).join("")}</div>
-    ${S.loading ? `<div class="card" style="overflow:hidden">${OWA.skel.table(6, 6)}</div>` : S.tab === "usage" ? usage() : S.tab === "runs" ? runs() : audit()}`;
+    <div style="display:contents" ${S.loading ? 'class="owa-boot" aria-busy="true"' : ""}>${S.tab === "usage" ? usage() : S.tab === "runs" ? runs() : audit()}</div>`;   /* 刷新时原地变成加载占位，版式不动 */
   if (S.tab === "runs" && S.sel) runDrawer(); else closeDrawer();
 }
 

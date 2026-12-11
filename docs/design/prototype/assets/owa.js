@@ -461,14 +461,31 @@ OWA.motion = (() => {
   /* 改动行闪一下：同一张表重画时，只有一两行内容变了（或新增），就闪这几行；筛选、翻页这类大变化不闪 */
   const tables = new Map();
   const rowsOf = (tb) => new Map($$("tbody tr[data-id]", tb).map((r) => [r.dataset.id, r.textContent.replace(/\s+/g, " ")]));
+  /* 刷新、重试时的加载占位沿用原表格的样子（PawMaaS 同款）：表头不动，灰条行数、行高和原来一样，页面不会先缩再弹 */
+  const shapes = new Map();
+  function keepShape(tb, key) {
+    if (!tb.classList.contains("owa-skel-tb")) {
+      const bd = tb.tBodies[0], prev = shapes.get(key);
+      if (prev?.el !== tb && tb.tHead && bd?.rows.length)
+        shapes.set(key, { el: tb, head: tb.tHead.outerHTML.replace("<thead", "<thead inert"), cols: tb.tHead.rows[0]?.cells.length || 5, rows: bd.rows.length, rh: bd.offsetHeight / bd.rows.length });
+      return;
+    }
+    const s = shapes.get(key);
+    if (!s || tb.dataset.owaShaped || !tb.tBodies[0]) return;
+    tb.dataset.owaShaped = "1";
+    const w = [58, 72, 46, 64, 38, 52];
+    tb.tBodies[0].innerHTML = Array.from({ length: Math.min(s.rows, 25) }, (_, r) => `<tr style="height:${Math.round(s.rh)}px">${Array.from({ length: s.cols }, (_, c) => `<td><span class="owa-skel-bar" style="width:${w[(r + c) % w.length]}%"></span></td>`).join("")}</tr>`).join("");
+    tb.insertAdjacentHTML("afterbegin", s.head);
+  }
   function checkTables() {
     $$("table.tb").forEach((tb) => {
       const host = tb.closest(HAS_ID);
       if (!host) return;
       const key = host.id + "|" + $$("table.tb", host).indexOf(tb);
+      keepShape(tb, key);
       const now = rowsOf(tb), before = tables.get(key);
       tables.set(key, now);
-      if (!before || !now.size || tb.dataset.owaSeen) return;
+      if (!before || !before.size || !now.size || tb.dataset.owaSeen) return;   /* 上一次是加载占位（刷新、重试）：结果直接出现，不当改动闪行 */
       tb.dataset.owaSeen = "1";
       const changed = [...now].filter(([id, txt]) => before.get(id) !== txt).map(([id]) => id);
       const kept = [...now.keys()].filter((id) => before.has(id)).length;
@@ -878,7 +895,8 @@ OWA.fx = (() => {
     $$(".keybox code, #dk-plain").forEach(scramble);
     const acc = $("[data-fx=integrate]");
     if (acc) beamDiagram(acc, acc.dataset.agent, acc.dataset.name);
-    if (performance.now() - T0 < 1500) $$(".hero h1, .ph h1, .md-hero h1, .lg-left h1").forEach((h) => { if (once(h, "blur") && !h.querySelector(".owa-bt")) OWA.motion.blurIn(h); });
+    /* 标题逐字浮现只用在展示页（探索、智能体详情、登录），工作页标题直接显示；只在第一次进入时播，页内刷新、重试重画标题不再重播 */
+    if (OWA.ready !== true && performance.now() - T0 < 1500) $$(".hero h1, .md-hero h1, .lg-left h1").forEach((h) => { if (once(h, "blur") && !h.querySelector(".owa-bt")) OWA.motion.blurIn(h); });
   }
   let pend = 0;
   new MutationObserver(() => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; scan(); }); }).observe(document.documentElement, { childList: true, subtree: true });

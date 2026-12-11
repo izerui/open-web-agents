@@ -428,22 +428,13 @@ table.tb tr[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:
 .owa-skel-tb td{padding:15px 12px}
 .owa-skel-lines{display:flex;flex-direction:column;gap:12px;padding:20px}
 
-/* ---- ② 数据到了：内容块错峰浮现，表格逐行淡入（只在第一次打开时） ---- */
+/* ---- ② 数据到了：工作类页面（列表、表格、卡片、侧栏、对话）占位消失后内容直接出现，不浮现、不逐行；
+   只有探索首页的展示区块（大标题区、正在工作、分区）整块错峰浮现一次 ---- */
 @keyframes owa-in{from{opacity:0;transform:translateY(6px)}}
-@keyframes owa-row{from{opacity:0;transform:translateY(4px)}}
 @keyframes owa-fade{from{opacity:0;transform:translateY(3px)}}
-.owa-reveal :is(.main,.rscroll,.wpane,.sec2,.band,.bcols,.hero,.blist,.slist,.cside,.cmain) > *{animation:owa-in .24s var(--ease) backwards}
-.owa-reveal :is(.main,.rscroll,.wpane,.sec2,.band,.bcols,.hero,.blist,.slist,.cside,.cmain) > :nth-child(2){animation-delay:40ms}
-.owa-reveal :is(.main,.rscroll,.wpane,.sec2,.band,.bcols,.hero,.blist,.slist,.cside,.cmain) > :nth-child(3){animation-delay:80ms}
-.owa-reveal :is(.main,.rscroll,.wpane,.sec2,.band,.bcols,.hero,.blist,.slist,.cside,.cmain) > :nth-child(n+4){animation-delay:120ms}
-.owa-reveal :is(table.tb tbody tr,.mgrid > *,.st-grid > *,.lst .li){animation:owa-row .2s var(--ease) backwards}
-.owa-reveal :is(table.tb tbody tr,.mgrid > *,.st-grid > *,.lst .li):nth-child(2){animation-delay:20ms}
-.owa-reveal :is(table.tb tbody tr,.mgrid > *,.st-grid > *,.lst .li):nth-child(3){animation-delay:40ms}
-.owa-reveal :is(table.tb tbody tr,.mgrid > *,.st-grid > *,.lst .li):nth-child(4){animation-delay:60ms}
-.owa-reveal :is(table.tb tbody tr,.mgrid > *,.st-grid > *,.lst .li):nth-child(5){animation-delay:80ms}
-.owa-reveal :is(table.tb tbody tr,.mgrid > *,.st-grid > *,.lst .li):nth-child(6){animation-delay:100ms}
-.owa-reveal :is(table.tb tbody tr,.mgrid > *,.st-grid > *,.lst .li):nth-child(7){animation-delay:120ms}
-.owa-reveal :is(table.tb tbody tr,.mgrid > *,.st-grid > *,.lst .li):nth-child(n+8){animation-delay:140ms}
+.owa-reveal :is(.wpane,.sec2,.band,.hero) > *{animation:owa-in .24s var(--ease) backwards}
+.owa-reveal :is(.wpane,.sec2,.band,.hero) > :nth-child(2){animation-delay:40ms}
+.owa-reveal :is(.wpane,.sec2,.band,.hero) > :nth-child(n+3){animation-delay:80ms}
 .owa-num{font-variant-numeric:tabular-nums}
 /* 图表第一次出现时从底部 / 左侧长出（0.35 秒，之后切换范围不再长） */
 @keyframes owa-grow-y{from{transform:scaleY(0)}}

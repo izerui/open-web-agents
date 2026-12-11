@@ -134,7 +134,7 @@ function account() {
         <div class="ab-err" id="ab-g-err"></div></div>
     </div>
     <div class="ab-sub" role="tablist">${[["ov", "概览"], ["runs", "运行消耗"], ["led", "流水"]].map(([k, t]) => `<button role="tab" aria-selected="${S.sub === k}" class="${S.sub === k ? "on" : ""}" data-a="ab-sub" data-v="${k}">${t}</button>`).join("")}</div>
-    ${S.acctLoading ? `<div class="card" style="overflow:hidden">${OWA.skel.table(5, 5)}</div>` : S.sub === "ov" ? acctOv(a) : S.sub === "runs" ? acctRuns(a) : acctLed(a)}`;
+    <div style="display:contents" ${S.acctLoading ? 'class="owa-boot" aria-busy="true"' : ""}>${S.sub === "ov" ? acctOv(a) : S.sub === "runs" ? acctRuns(a) : acctLed(a)}</div>`;   /* 刷新时原地变成加载占位，版式不动 */
 }
 function acctOv(a) {
   const lim = a.legacy ? `<span style="color:var(--warnt)">旧上限 $2.00</span>` : a.limit === null ? "不限" : a.limit === 0 ? "禁止消费" : n(a.limit);
