@@ -226,7 +226,8 @@ export function MarketActions({
     >
       <Button
         size={size}
-        className={cn(mobile, stack && "max-md:flex-1")}
+        // 详情页的「立即使用」是这屏最重要的按钮:扫光 + 沿边框绕圈的光点(原型 .md-acts > .btn)
+        className={cn(mobile, stack && "owa-sweep owa-cta-ring max-md:flex-1")}
         disabled={busy !== null}
         onClick={() => void start(agentId)}
       >

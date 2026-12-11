@@ -184,61 +184,60 @@ export function ChargeSummary({
     </dl>
   );
 
+  // 原型 admin-billing 概览:时间段分段 +「维度」分段 + 刷新排在最上面一行,下面是读数带,再下面是表格
+  const toolbar = (
+    <div className="mb-4 flex flex-wrap items-center gap-3">
+      <fieldset className="owa-seg" aria-label="时间范围">
+        {(Object.keys(WINDOW_LABEL) as SummaryWindow[]).map((w) => (
+          <button
+            key={w}
+            type="button"
+            aria-pressed={range === w}
+            className="max-md:h-10"
+            onClick={() => setRange(w)}
+          >
+            {WINDOW_LABEL[w]}
+          </button>
+        ))}
+        <SlideIndicator kind="thumb" memoKey="charge-range" />
+      </fieldset>
+      <span className="text-[13px] text-muted-foreground">维度</span>
+      <fieldset className="owa-seg" aria-label="汇总维度">
+        {dimensions.map((d) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={by === d}
+            className="max-md:h-10"
+            onClick={() => setBy(d)}
+          >
+            {DIMENSION_LABEL[d]}
+          </button>
+        ))}
+        <SlideIndicator kind="thumb" memoKey="charge-dimension" />
+      </fieldset>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="ml-auto"
+        title="刷新消耗汇总"
+        aria-label="刷新消耗汇总"
+        disabled={loading}
+        onClick={() => void load()}
+      >
+        <RefreshCw className={cn("size-4", loading && "animate-spin")} />
+      </Button>
+    </div>
+  );
+
   return (
     <>
+      {toolbar}
       {stats}
       <section
-        className="mb-4 rounded-lg border border-line-soft bg-card shadow-card"
+        className="mb-2.5 overflow-hidden rounded-lg border border-line-soft bg-card shadow-card"
         aria-label={platform ? "全平台消耗汇总" : "消耗汇总"}
       >
-        <CardHead
-          title={platform ? "全平台消耗汇总" : "消耗汇总"}
-          meta={
-            showWaived
-              ? "合计 = 实际扣除 + 欠额 + 已免除 + 冻结中"
-              : "合计 = 实际扣除 + 欠额 + 冻结中"
-          }
-          actions={
-            <>
-              <fieldset className="owa-seg" aria-label="汇总维度">
-                {dimensions.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={by === d}
-                    className="max-md:h-10"
-                    onClick={() => setBy(d)}
-                  >
-                    {DIMENSION_LABEL[d]}
-                  </button>
-                ))}
-                <SlideIndicator kind="thumb" memoKey="charge-dimension" />
-              </fieldset>
-              <NativeSelect
-                aria-label="时间范围"
-                value={range}
-                onChange={(e) => setRange(e.target.value as SummaryWindow)}
-                className="w-auto min-w-28"
-              >
-                {(Object.keys(WINDOW_LABEL) as SummaryWindow[]).map((w) => (
-                  <option key={w} value={w}>
-                    {WINDOW_LABEL[w]}
-                  </option>
-                ))}
-              </NativeSelect>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                title="刷新消耗汇总"
-                aria-label="刷新消耗汇总"
-                disabled={loading}
-                onClick={() => void load()}
-              >
-                <RefreshCw className={cn("size-4", loading && "animate-spin")} />
-              </Button>
-            </>
-          }
-        />
         {error && (
           <div className="px-[22px] pb-4">
             <LoadError compact what="消耗汇总" message={error} onRetryAction={() => void load()} />
@@ -296,7 +295,8 @@ export function ChargeSummary({
                       {clickable(r) ? (
                         <button
                           type="button"
-                          className="inline-flex min-h-8 items-center gap-1.5 text-left hover:underline"
+                          // 表格里的链接(原型 .lk):深橙 500,平时不画下划线,悬停才有
+                          className="inline-flex min-h-8 items-center gap-1.5 text-left font-medium text-primary underline-offset-[3px] hover:text-primary-hover hover:underline"
                           title="查看这部分的运行明细"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -371,6 +371,12 @@ export function ChargeSummary({
           </div>
         )}
       </section>
+      <p className="mb-4 text-sm text-muted-foreground">
+        {showWaived
+          ? "合计 = 实际扣除 + 欠额 + 已免除 + 冻结中。"
+          : "合计 = 实际扣除 + 欠额 + 冻结中。"}
+        {platform && "点一个账号，跳到「账户」查看它这段时间的消耗和流水。"}
+      </p>
     </>
   );
 }
@@ -387,11 +393,12 @@ function SummaryStat({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[18px] py-4">
+    // 统计格(原型 .stat):挨着放连成读数带
+    <div className="owa-stat min-w-0 rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={cn(
-          "mt-1 break-all font-display text-2xl font-semibold",
+          "mt-0.5 break-all text-[26px] leading-[1.35] font-semibold tabular-nums",
           tone === "bad" && "text-destructive",
         )}
       >

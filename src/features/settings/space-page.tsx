@@ -41,7 +41,11 @@ export function SpacePage({
               <p className="mt-1.5 text-sm text-muted-foreground max-md:text-base">{subtitle}</p>
             )}
           </div>
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+          {actions && (
+            <div className="flex flex-wrap items-center gap-2 [&_[data-slot=button]]:h-9 [&_[data-slot=button]]:px-3">
+              {actions}
+            </div>
+          )}
         </header>
         {children}
       </div>

@@ -249,7 +249,7 @@ export function Composer({
                   type="button"
                   aria-label="取消这条排队消息"
                   onClick={() => onUnqueueAction(q.id)}
-                  className="flex size-[26px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-border hover:text-foreground max-md:size-11"
+                  className="flex size-[26px] shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-border hover:text-foreground max-md:size-11"
                 >
                   <X className="size-3.5" />
                 </button>

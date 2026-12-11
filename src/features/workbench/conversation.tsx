@@ -652,7 +652,7 @@ function QuestionBlock({
             size="sm"
             onClick={() => void submit()}
             disabled={!complete || busy}
-            className="max-md:h-11 max-md:flex-1"
+            className={cn("max-md:h-11 max-md:flex-1", pending && "owa-pulse-btn")}
           >
             {!complete ? "请先回答每个问题" : pending ? "提交回答" : "作为新消息发送"}
           </Button>

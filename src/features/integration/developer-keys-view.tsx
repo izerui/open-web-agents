@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrambleText } from "@/components/motion/effects";
 import {
   Check,
   ChevronRight,
@@ -390,7 +391,10 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
               位（列表里显示为 <code className="font-mono text-foreground">{issued.hint}</code>）。
             </p>
             <div className="my-2.5 flex flex-wrap items-center gap-3 rounded-md bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
-              <code className="min-w-0 flex-1 basis-60 break-all">{issued.plaintext}</code>
+              {/* 明文出现时从乱码「破译」成真实内容(原型 #scramble) */}
+              <code className="min-w-0 flex-1 basis-60 break-all">
+                <ScrambleText text={issued.plaintext} />
+              </code>
               <Button size="sm" variant="outline" onClick={() => void copyIssued()}>
                 <Copy className="size-[15px]" />
                 复制
@@ -408,7 +412,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
               </Button>
               {issued.agentId && (
                 <Link
-                  className="text-sm underline decoration-line-dashed underline-offset-[3px]"
+                  className="text-sm underline underline-offset-[3px]"
                   href={agentHref({ id: issued.agentId, stage: "access" })}
                 >
                   查看「{issuedAgent?.name ?? issued.agentId}」的接入说明

@@ -66,7 +66,7 @@ export function ChatHeader({
         type="button"
         aria-label="会话列表"
         onClick={onOpenListAction}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent md:hidden"
+        className="flex size-11 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-hover md:hidden"
       >
         <PanelLeft className="size-5" />
       </button>
@@ -96,7 +96,8 @@ export function ChatHeader({
               )}
             >
               {badge.label === "运行中" && <Spin className="size-[11px] border-[1.5px]" />}
-              {badge.label}
+              {/* 运行中的文字上一道扫光(原型 #shimmer) */}
+              <span className={cn(badge.label === "运行中" && "owa-shimmer")}>{badge.label}</span>
             </span>
           )}
           <ModelPrice model={model} className="whitespace-nowrap max-md:hidden" />

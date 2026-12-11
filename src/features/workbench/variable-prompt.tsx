@@ -126,7 +126,7 @@ export function VariablePrompt({
           </span>
           <button
             type="button"
-            className="shrink-0 underline decoration-line-dashed underline-offset-[3px] max-md:min-h-11"
+            className="shrink-0 underline underline-offset-[3px] max-md:min-h-11"
             onClick={() => setOpen(true)}
           >
             填写变量
@@ -140,7 +140,7 @@ export function VariablePrompt({
           </span>
           <button
             type="button"
-            className="shrink-0 underline decoration-line-dashed underline-offset-[3px] max-md:min-h-11"
+            className="shrink-0 underline underline-offset-[3px] max-md:min-h-11"
             onClick={() => setOpen(true)}
           >
             管理变量

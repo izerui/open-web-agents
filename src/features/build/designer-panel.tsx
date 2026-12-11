@@ -196,7 +196,7 @@ export function DesignerPanel({
             onClick={onToggleWide}
             aria-label={wide ? "收起设计器" : "展开设计器"}
             title={wide ? "收起设计器，回到档案编辑" : "展开设计器，放大对话"}
-            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
+            className="grid size-[30px] shrink-0 place-items-center rounded-sm text-on-dark hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
           >
             {wide ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </button>
@@ -207,7 +207,7 @@ export function DesignerPanel({
             onClick={onCollapse}
             aria-label="收起到侧边"
             title="收起到侧边"
-            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
+            className="grid size-[30px] shrink-0 place-items-center rounded-sm text-on-dark hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -527,7 +527,7 @@ export function DesignerPanel({
                 title="停止"
                 disabled={g.busy}
                 onClick={() => void g.stop()}
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground max-md:size-11"
+                className="grid size-9 shrink-0 place-items-center rounded-md bg-primary shadow-xs hover:bg-primary-hover text-primary-foreground max-md:size-11"
               >
                 <Square className="size-3.5 fill-current" />
               </button>
@@ -540,7 +540,7 @@ export function DesignerPanel({
                   (!g.prompt.trim() && !g.files.length && !g.carried.length) ||
                   v?.legacy
                 }
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:bg-disabled disabled:text-disabled-text max-md:size-11"
+                className="grid size-9 shrink-0 place-items-center rounded-md bg-primary shadow-xs hover:bg-primary-hover text-primary-foreground disabled:bg-primary-disabled disabled:text-primary-foreground max-md:size-11"
               >
                 <ArrowUp className="size-4" strokeWidth={2.4} />
               </button>
@@ -741,7 +741,7 @@ function NextStepBar({
           type="button"
           aria-label="关闭提示"
           onClick={onDismiss}
-          className="-m-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent max-md:size-11"
+          className="-m-1 grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-surface-hover max-md:size-11"
         >
           <X className="size-4" />
         </button>
@@ -863,7 +863,7 @@ function TrialFeedback({
           type="button"
           aria-label="关闭"
           onClick={onClose}
-          className="ml-auto grid size-8 place-items-center rounded-full hover:bg-accent max-md:size-11"
+          className="ml-auto grid size-8 place-items-center rounded-sm hover:bg-surface-hover max-md:size-11"
         >
           <X className="size-3.5" />
         </button>

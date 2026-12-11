@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrambleText } from "@/components/motion/effects";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,8 +32,9 @@ export function OneTimeSecretDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <code className="block break-all rounded-sm border border-border bg-muted/40 px-3 py-2 font-mono text-sm">
-          {secret}
+        {/* 与签发页同一个样子(原型 .keybox):深色底等宽字,明文从乱码「破译」出来 */}
+        <code className="block break-all rounded-sm bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
+          <ScrambleText text={secret ?? ""} />
         </code>
         <DialogFooter>
           <Button

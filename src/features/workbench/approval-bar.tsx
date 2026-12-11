@@ -77,7 +77,8 @@ function ApprovalNote({
         <div className="font-semibold">{title}</div>
         <div className="mt-0.5 mb-2.5 break-words text-[13px] text-muted-foreground">{detail}</div>
         <div className="flex items-center gap-2">
-          <Button size="sm" onClick={onApprove}>
+          {/* 需要你处理的那一下:主按钮外一圈脉冲(原型 #buttons ③) */}
+          <Button size="sm" className="owa-pulse-btn" onClick={onApprove}>
             批准
           </Button>
           <Button size="sm" variant="outline" onClick={onDeny}>
@@ -470,7 +471,7 @@ export function ApprovalBar({
                   aria-label="展开审批详情"
                   aria-expanded={false}
                   onClick={() => setOpen((cur) => new Set(cur).add(p.id))}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-warning-soft"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-warning-soft"
                 >
                   <ChevronDown className="size-4" />
                 </button>
@@ -502,7 +503,7 @@ export function ApprovalBar({
                         return next;
                       })
                     }
-                    className="-my-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-warning-soft"
+                    className="-my-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-warning-soft"
                   >
                     <ChevronDown className="size-4 rotate-180" />
                   </button>

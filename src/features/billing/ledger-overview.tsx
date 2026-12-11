@@ -198,11 +198,11 @@ function Stat({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[18px] py-4">
+    <div className="owa-stat min-w-0 rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={cn(
-          "mt-1 break-all font-display text-2xl font-semibold",
+          "mt-0.5 break-all text-[26px] leading-[1.35] font-semibold tabular-nums",
           warn && "text-warning-text",
         )}
         title={title}

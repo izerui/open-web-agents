@@ -311,7 +311,6 @@ export function BillingView({
       )}
       {admin && (
         <div id="billing-overview" hidden={adminView !== "overview"}>
-          <LedgerOverviewPanel version={ledgerVersion} />
           <ChargeSummary
             platform
             defaultBy="account"
@@ -324,6 +323,8 @@ export function BillingView({
               })
             }
           />
+          {/* 积分账目(原型没有,产品功能保留):放在汇总后面 */}
+          <LedgerOverviewPanel version={ledgerVersion} />
         </div>
       )}
       {admin && (
@@ -689,9 +690,12 @@ function StatBox({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[18px] py-4">
+    <div className="owa-stat min-w-0 rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 break-all font-display text-2xl font-semibold" title={title}>
+      <dd
+        className="mt-0.5 break-all text-[26px] leading-[1.35] font-semibold tabular-nums"
+        title={title}
+      >
         {children}
       </dd>
     </div>

@@ -411,11 +411,11 @@ export function PackagesAdmin() {
               </table>
             )}
           </TableCard>
-          <p className="mt-2.5 text-xs text-muted-foreground">
+          <p className="mt-2.5 text-sm text-muted-foreground">
             用户在「账户」的积分与套餐里只能看到上架中的套餐。
             <Link
               href="/account/billing?tab=packages"
-              className="ml-1 text-foreground underline underline-offset-2"
+              className="ml-1 underline underline-offset-2"
             >
               看用户视角
             </Link>

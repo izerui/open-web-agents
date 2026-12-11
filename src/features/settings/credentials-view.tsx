@@ -48,16 +48,10 @@ export function CredentialsView({ configured }: { configured: boolean }) {
                 : "管理员还没配置模型提供者，现在发起运行会失败。"}
             </p>
             <nav aria-label="费用相关页面" className="flex flex-wrap gap-x-3.5 gap-y-2 text-sm">
-              <Link
-                className="underline decoration-line-dashed underline-offset-[3px]"
-                href="/account/usage"
-              >
+              <Link className="underline underline-offset-[3px]" href="/account/usage">
                 用量分析
               </Link>
-              <Link
-                className="underline decoration-line-dashed underline-offset-[3px]"
-                href="/account/billing"
-              >
+              <Link className="underline underline-offset-[3px]" href="/account/billing">
                 积分与套餐
               </Link>
             </nav>

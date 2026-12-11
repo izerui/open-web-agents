@@ -337,8 +337,8 @@ export function BuildPage({
     runs7d: currentId ? (usage.stats?.runs ?? null) : 0,
   });
   const pendingCount = designer.pending.reduce((n, p) => n + p.changes.length, 0);
-  const designerVisible =
-    designerOpen ?? (stage === "orch" || stage === "eval" || stage === "publish");
+  // 与原型一致(build.html chatCol 默认 true):各阶段默认都展开设计器栏,用户手动收起后才收
+  const designerVisible = designerOpen ?? true;
   const name = (readOnly ? agent?.name : d.name.trim()) || agent?.name || "新智能体";
   const icon = readOnly ? agent?.icon : d.icon || agent?.icon;
   const avatarId = currentId ?? (d.id || "new-agent");
@@ -615,7 +615,7 @@ export function BuildPage({
         href="/agents"
         aria-label="返回工作室"
         title="返回工作室"
-        className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-accent max-md:size-11"
+        className="grid size-10 shrink-0 place-items-center rounded-sm hover:bg-surface-hover max-md:size-11"
       >
         <ChevronLeft className="size-5" />
       </Link>
@@ -648,7 +648,7 @@ export function BuildPage({
             <button
               type="button"
               aria-label="更多操作"
-              className="grid size-10 place-items-center rounded-full border border-border bg-card hover:bg-surface-hover-strong max-md:size-11"
+              className="grid size-10 place-items-center rounded-sm border border-border bg-card hover:bg-surface-hover-strong max-md:size-11"
             >
               <MoreHorizontal className="size-[18px]" />
             </button>

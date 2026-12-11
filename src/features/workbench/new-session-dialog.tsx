@@ -126,7 +126,7 @@ export function NewSessionDialog({
         <DialogFooter className="items-center sm:justify-between">
           <Link
             href="/"
-            className="text-sm underline decoration-line-dashed underline-offset-[3px]"
+            className="text-sm underline underline-offset-[3px]"
             onClick={() => onOpenChangeAction(false)}
           >
             去探索找更多智能体

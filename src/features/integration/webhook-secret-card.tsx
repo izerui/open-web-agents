@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrambleText } from "@/components/motion/effects";
 import { Check, Clock, Copy, RefreshCw, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -144,7 +145,9 @@ export function WebhookSecretCard() {
               新密钥只显示这一次
             </p>
             <div className="my-2.5 flex items-center gap-3 rounded-md bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
-              <code className="min-w-0 flex-1 break-all">{revealedSecret}</code>
+              <code className="min-w-0 flex-1 break-all">
+                <ScrambleText text={revealedSecret} />
+              </code>
               <Button size="sm" variant="outline" onClick={() => void copySecret()}>
                 <Copy className="size-[15px]" />
                 复制

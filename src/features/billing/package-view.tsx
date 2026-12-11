@@ -798,7 +798,7 @@ function UserPackages({
         {onOpenAccount && (
           <button
             type="button"
-            className="ml-1 underline decoration-line-dashed underline-offset-[3px]"
+            className="ml-1 underline underline-offset-[3px]"
             onClick={onOpenAccount}
           >
             查看积分账户

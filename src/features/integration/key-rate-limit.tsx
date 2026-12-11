@@ -24,7 +24,7 @@ export function PenButton({ label, onClick }: { label: string; onClick: () => vo
       title={label}
       aria-label={label}
       onClick={onClick}
-      className="inline-grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-11"
+      className="inline-grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground max-md:size-11"
     >
       <Pencil className="size-[15px]" />
     </button>

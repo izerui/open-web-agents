@@ -5,6 +5,7 @@ import { LoadError } from "@/components/load-error";
 import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { SpaceShell } from "@/components/space-shell";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Banner, CardHead, SpacePage, StatCard, tb } from "@/features/settings/space-page";
 import { shortTime } from "@/features/settings/time-format";
@@ -17,7 +18,7 @@ import {
 } from "@/lib/modules/usage/domain/aggregate";
 import type { PublicCreditEstimate } from "@/lib/modules/usage/domain/public-estimate";
 import { cn } from "@/lib/utils";
-import { ChevronRight, Info } from "lucide-react";
+import { ChevronRight, Info, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -73,21 +74,35 @@ const RUN_STATUS: Record<
  * 个人页直接用 AppShell(SpacePage);平台页仍在 SpaceShell 里,阶段 7 再换。
  */
 export function UsageView({ scope = "self" }: { scope?: "self" | "all" }) {
-  const [days, setDays] = useState(30);
+  // 平台用量默认看最近 7 天(原型 admin-ops),个人用量默认 30 天(原型 account-usage)
+  const [days, setDays] = useState(scope === "all" ? 7 : 30);
+  const [nonce, setNonce] = useState(0);
   const windowPicker = <WindowPicker days={days} onChange={setDays} />;
-  const body = <UsageContent scope={scope} days={days} />;
   if (scope === "all") {
+    // 平台用量(原型 admin-ops「平台用量」):时间窗、刷新、估算说明排成一行,不另起横幅
+    const toolbar = (
+      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+        {windowPicker}
+        <Button variant="outline" size="sm" onClick={() => setNonce((n) => n + 1)}>
+          <RefreshCw />
+          刷新
+        </Button>
+        <span className="ml-auto text-xs text-muted-foreground">
+          花费按模型价目估算，实际扣费以
+          <Link className="mx-1 underline" href="/admin/billing">
+            计费
+          </Link>
+          为准
+        </span>
+      </div>
+    );
     return (
-      <SpaceShell
-        area="admin"
-        title="全平台 token 用量"
-        subtitle="所有用户的运行，按北京时间的日期统计"
-        actions={windowPicker}
-      >
-        {body}
+      <SpaceShell area="admin" title="全平台 token 用量">
+        <UsageContent scope={scope} days={days} nonce={nonce} toolbar={toolbar} />
       </SpaceShell>
     );
   }
+  const body = <UsageContent scope={scope} days={days} nonce={nonce} />;
   return (
     <SpacePage
       side="account"
@@ -119,7 +134,19 @@ function WindowPicker({ days, onChange }: { days: number; onChange: (d: number) 
   );
 }
 
-function UsageContent({ scope, days }: { scope: "self" | "all"; days: number }) {
+function UsageContent({
+  scope,
+  days,
+  nonce,
+  toolbar,
+}: {
+  scope: "self" | "all";
+  days: number;
+  /** 变一下就重新取(平台用量的「刷新」) */
+  nonce: number;
+  /** 平台用量把工具条放在内容最上面,代替估算说明横幅 */
+  toolbar?: React.ReactNode;
+}) {
   const [data, setData] = useState<UsageData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -142,9 +169,10 @@ function UsageContent({ scope, days }: { scope: "self" | "all"; days: number }) 
     }
   }, [days, scope]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: nonce 只用来触发重新取数
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, nonce]);
 
   const t = data?.totals;
   const rate = t ? successRate(t) : null;
@@ -152,18 +180,21 @@ function UsageContent({ scope, days }: { scope: "self" | "all"; days: number }) 
 
   return (
     <div aria-busy={loading}>
-      <Banner icon={<Info />}>
-        <span data-testid="usage-billing-note">
-          这里是按模型价目估算的成本（美元），用来看用量趋势；<b>实际扣费以积分页为准</b>，见
-          <Link
-            className="ml-1 underline decoration-line-dashed underline-offset-[3px]"
-            href={scope === "all" ? "/admin/billing" : "/account/billing?tab=runs"}
-          >
-            {scope === "all" ? "计费" : "积分与套餐的运行消耗"}
-          </Link>
-          。
-        </span>
-      </Banner>
+      {toolbar}
+      {!toolbar && (
+        <Banner icon={<Info />}>
+          <span data-testid="usage-billing-note">
+            这里是按模型价目估算的成本（美元），用来看用量趋势；<b>实际扣费以积分页为准</b>，见
+            <Link
+              className="ml-1 underline underline-offset-[3px]"
+              href={scope === "all" ? "/admin/billing" : "/account/billing?tab=runs"}
+            >
+              {scope === "all" ? "计费" : "积分与套餐的运行消耗"}
+            </Link>
+            。
+          </span>
+        </Banner>
+      )}
 
       {error && <LoadError what="用量" message={error} onRetryAction={() => void load()} />}
 
@@ -225,8 +256,17 @@ function UsageContent({ scope, days }: { scope: "self" | "all"; days: number }) 
           </dl>
 
           <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-            <ByAgent buckets={data.byAgent} />
-            <ByDay buckets={data.byDay} days={shown} />
+            {scope === "all" ? (
+              <>
+                <AdminByAgent buckets={data.byAgent} />
+                <ByDay buckets={data.byDay} days={shown} recentTable />
+              </>
+            ) : (
+              <>
+                <ByAgent buckets={data.byAgent} />
+                <ByDay buckets={data.byDay} days={shown} />
+              </>
+            )}
           </div>
 
           <RunDetailSection runs={data.runs ?? []} scope={scope} />
@@ -339,7 +379,65 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
   );
 }
 
-function ByDay({ buckets, days }: { buckets: UsageBucket[]; days: number }) {
+/** 平台用量的「按智能体」(原型 admin-ops):表格,失败率超过 2% 的失败数标红 */
+function AdminByAgent({ buckets }: { buckets: UsageBucket[] }) {
+  return (
+    <section
+      aria-label="按智能体"
+      className="min-w-0 overflow-hidden rounded-lg border border-line-soft bg-card shadow-card"
+    >
+      <h2 className="px-4 pt-3.5 pb-1.5 text-[15px] font-semibold">按智能体</h2>
+      {buckets.length === 0 ? (
+        <p className="px-4 pb-4 text-sm text-muted-foreground">窗口内没有运行记录</p>
+      ) : (
+        <table className="owa-tb w-full border-collapse">
+          <thead>
+            <tr>
+              <th scope="col" className="text-left">
+                智能体
+              </th>
+              <th scope="col" className="text-right">
+                运行
+              </th>
+              <th scope="col" className="text-right">
+                失败
+              </th>
+              <th scope="col" className="text-right">
+                失败率
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {buckets.map((b) => {
+              const rate = b.runs ? (b.failed / b.runs) * 100 : 0;
+              return (
+                <tr key={b.key}>
+                  <td className="max-w-0 truncate">{b.label}</td>
+                  <td className="text-right tabular-nums">{b.runs.toLocaleString()}</td>
+                  <td className={cn("text-right tabular-nums", rate > 2 && "text-destructive")}>
+                    {b.failed.toLocaleString()}
+                  </td>
+                  <td className="text-right tabular-nums">{rate.toFixed(1)}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function ByDay({
+  buckets,
+  days,
+  recentTable,
+}: {
+  buckets: UsageBucket[];
+  days: number;
+  /** 平台用量:图下面再列最近 4 天的运行与失败(原型 admin-ops) */
+  recentTable?: boolean;
+}) {
   const series = fillDays(buckets, days, Date.now());
   const max = Math.max(1, ...series.map((d) => d.runs));
   const ticks = dayTicks(series.map((d) => d.key));
@@ -406,6 +504,35 @@ function ByDay({ buckets, days }: { buckets: UsageBucket[]; days: number }) {
               </span>
             ))}
           </div>
+          {recentTable && (
+            <table className="owa-tb -mx-[22px] mt-2 -mb-5 w-[calc(100%+44px)] border-collapse max-md:-mx-4 max-md:w-[calc(100%+32px)]">
+              <thead>
+                <tr>
+                  <th scope="col" className="text-left">
+                    日期
+                  </th>
+                  <th scope="col" className="text-right">
+                    运行
+                  </th>
+                  <th scope="col" className="text-right">
+                    失败
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {series
+                  .slice(-4)
+                  .reverse()
+                  .map((d) => (
+                    <tr key={d.key}>
+                      <td>{d.key.slice(5)}</td>
+                      <td className="text-right tabular-nums">{d.runs.toLocaleString()}</td>
+                      <td className="text-right tabular-nums">{d.failed.toLocaleString()}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          )}
         </>
       )}
     </section>
@@ -598,10 +725,7 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
       )}
       {scope === "self" && (
         <div className="flex justify-center p-3.5">
-          <Link
-            className="text-xs underline decoration-line-dashed underline-offset-[3px]"
-            href="/developer/runs"
-          >
+          <Link className="text-xs underline underline-offset-[3px]" href="/developer/runs">
             在运行记录里看全部运行
           </Link>
         </div>

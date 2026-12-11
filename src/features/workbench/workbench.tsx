@@ -1325,7 +1325,7 @@ export function Workbench() {
           <span className="min-w-0 flex-1">这个会话已归档，恢复后才能继续对话</span>
           <button
             type="button"
-            className="shrink-0 underline decoration-line-dashed underline-offset-[3px]"
+            className="shrink-0 underline underline-offset-[3px]"
             onClick={() => void restoreSession(sessionId)}
           >
             恢复会话
@@ -1515,7 +1515,7 @@ export function Workbench() {
             type="button"
             aria-label="会话列表"
             onClick={() => setListOpen(true)}
-            className="flex size-11 items-center justify-center rounded-full hover:bg-surface-hover-strong"
+            className="flex size-11 items-center justify-center rounded-sm hover:bg-surface-hover-strong"
           >
             <MessageSquare className="size-[18px]" />
           </button>
@@ -1526,7 +1526,11 @@ export function Workbench() {
   ) : (
     <div
       data-conversation-shell=""
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-soft bg-card shadow-card max-md:rounded-none max-md:border-0"
+      className={cn(
+        "relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-soft bg-card shadow-card max-md:rounded-none max-md:border-0",
+        // 智能体正在跑:边框上流光绕圈,跑完收起(原型 #beam .ccard:has(.ch-live))
+        running && "owa-beam",
+      )}
     >
       <ChatHeader
         title={activeSession ? sessionLabel(activeSession) : "新会话"}
@@ -1606,7 +1610,7 @@ export function Workbench() {
         aria-label="关闭面板"
         title="关闭面板"
         onClick={() => setRightTab(null)}
-        className="ml-auto flex size-8 items-center justify-center rounded-full hover:bg-surface-hover-strong max-md:size-11"
+        className="ml-auto flex size-8 items-center justify-center rounded-sm hover:bg-surface-hover-strong max-md:size-11"
       >
         <X className="size-4" />
       </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AgentAvatar } from "@/components/agent-avatar";
+import { BlurInText, useLongPage } from "@/components/motion/effects";
 import { AppShell } from "@/components/shell/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { formatPerRun, formatUseCount } from "@/lib/modules/market/domain/displa
 import { cn } from "@/lib/utils";
 import { Braces, ChevronLeft, ChevronRight, Copy, MessageSquare, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MarketActions, useAgentActions } from "./market-actions";
 
@@ -39,6 +40,12 @@ function dateText(ms: number | null): string | null {
 export function MarketDetail({ id }: { id: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [refresh, setRefresh] = useState(0);
+  // 长页面(原型 longPage):顶栏下的滚动进度条、往下滚时各段浮现一次
+  const scroller = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    scroller.current = document.getElementById("main-content");
+  }, []);
+  useLongPage(scroller);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: refresh 只用来重试
   useEffect(() => {
@@ -165,7 +172,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
         <AgentAvatar id={agent.id} icon={agent.icon} size={112} className="max-md:size-[72px]" />
         <div className="min-w-0 flex-1">
           <h1 className="mb-1.5 font-display text-[40px] leading-tight font-semibold break-words max-md:text-[28px]">
-            {agent.name}
+            <BlurInText>{agent.name}</BlurInText>
           </h1>
           <p className="text-[15px] text-muted-foreground">
             {[
@@ -199,7 +206,7 @@ function Detail({ agent }: { agent: MarketAgent }) {
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-10 pt-[30px] max-lg:grid-cols-1">
-        <div className="min-w-0">
+        <div className="min-w-0" data-reveal>
           <section className="mb-[34px]">
             <h2 className="mb-3 font-display text-[22px] font-semibold">它能做什么</h2>
             {paragraphs.length ? (
@@ -416,7 +423,7 @@ function PriceCard({ agent, price }: { agent: MarketAgent; price: string | null 
       {balance !== null && <Kv label="你的余额">{balance} 积分</Kv>}
       <Link
         href="/account/prices"
-        className="mt-1 inline-block text-[13px] underline decoration-line-dashed underline-offset-[3px] hover:decoration-foreground"
+        className="mt-1 inline-block text-[13px] underline underline-offset-[3px] hover:decoration-current"
       >
         查看全部模型价格
       </Link>

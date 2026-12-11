@@ -359,6 +359,20 @@
     text-wrap: balance;
   }
 
+  /* 文字链接（原型 .link）：深橙字 + 浅橙下划线（偏移 3px），悬停加深、下划线跟字同色。
+     放在 base 层：页面上明确写了别的颜色的（工具类）照样生效 */
+  a.underline,
+  button.underline {
+    color: var(--primary);
+    text-decoration-color: var(--accent-line);
+    text-underline-offset: 3px;
+  }
+  a.underline:hover,
+  button.underline:hover {
+    color: var(--primary-hover);
+    text-decoration-color: currentColor;
+  }
+
   /* 键盘焦点：主色 2px 外框（原型 :focus-visible） */
   :focus-visible {
     outline: 2px solid var(--primary);
@@ -1691,4 +1705,95 @@
   box-shadow: var(--sh-hair);
   pointer-events: none;
   transition: transform 0.22s var(--ease-out-soft), width 0.22s var(--ease-out-soft);
+}
+
+/* 脉冲按钮（原型 #buttons ③）：需要你处理的那一下（审批、等你回答）主按钮外一圈品牌橙脉冲 */
+.owa-pulse-btn {
+  position: relative;
+  overflow: visible;
+}
+.owa-pulse-btn:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: owa-pulse-brand 2s ease-out infinite;
+}
+@keyframes owa-pulse-brand {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+/* 文字扫光（原型 #shimmer）：「正在工作 / 正在思考」这类运行中的文字 */
+.owa-shimmer {
+  background: linear-gradient(
+      90deg,
+      currentColor 0%,
+      currentColor 40%,
+      var(--foreground) 50%,
+      currentColor 60%,
+      currentColor 100%
+    )
+    0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: owa-shimmer 2.2s linear infinite;
+}
+.owa-shimmer :is(svg, [data-slot="spinner"]) {
+  -webkit-text-fill-color: initial;
+}
+@keyframes owa-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+/* 流光边框（原型 #beam）：智能体正在跑的区域，边框上两道品牌橙光绕圈；跑完收起 */
+.owa-beam {
+  position: relative;
+}
+.owa-beam::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 3;
+  background: conic-gradient(
+      from var(--owa-ang),
+      transparent 0 70%,
+      var(--brand) 82%,
+      var(--accent-line) 88%,
+      transparent 94%
+    ),
+    conic-gradient(
+      from calc(var(--owa-ang) + 180deg),
+      transparent 0 78%,
+      color-mix(in srgb, var(--brand) 60%, transparent) 90%,
+      transparent 96%
+    );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: owa-beam 3s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .owa-pulse-btn::before,
+  .owa-beam::after {
+    display: none;
+  }
+  .owa-shimmer {
+    animation: none;
+    -webkit-text-fill-color: currentColor;
+  }
 }
