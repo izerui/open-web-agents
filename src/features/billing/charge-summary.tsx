@@ -284,10 +284,7 @@ export function ChargeSummary({
                     key={r.key ?? "none"}
                     data-testid="charge-summary-row"
                     aria-selected={isActive(r) || undefined}
-                    className={cn(
-                      clickable(r) && "cursor-pointer",
-                      isActive(r) && tb.selRow,
-                    )}
+                    className={cn(clickable(r) && "cursor-pointer", isActive(r) && tb.selRow)}
                     onClick={clickable(r) ? () => open(r) : undefined}
                     onKeyDown={clickable(r) ? (e) => e.key === "Enter" && open(r) : undefined}
                   >

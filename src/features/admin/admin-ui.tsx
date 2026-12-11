@@ -33,7 +33,8 @@ export function AdminPage({
 }) {
   return (
     <AppShell side="admin">
-      <div className="mx-auto w-full max-w-[1280px] px-[34px] pt-7 pb-12 max-md:px-4 max-md:pt-5">
+      {/* 宽屏:铺满主区(原型 .main 28px 34px),不再限宽居中 */}
+      <div className="w-full px-[34px] pt-7 pb-12 max-md:px-4 max-md:pt-5">
         {back && <div className="mb-4">{back}</div>}
         <header className="mb-[18px] flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="min-w-0 flex-1 basis-80">

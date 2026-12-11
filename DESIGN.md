@@ -1014,6 +1014,8 @@ components:
 
 ### 留白与限宽
 
+**宽屏（与 maas 一致）**：页面不整页限宽居中，主区铺满，左右各 34px（工作室 56px、市场详情 40px）；卡片网格按最小宽度自动加列（工作室卡片最少 380px、市场卡片最少 290px，1440 下分别 3 / 4 列，1920 下 4 / 5 列）。只有单列表单（账号安全、默认模型路由）、对话正文（780px）、登录卡片这类本来就该窄的内容限宽。
+
 阅读型内容限宽：上线清单 720px，首页大输入框 780px，chips 820px，空状态上下留 56px。宁可留白，不要把一屏塞满。
 
 ## Elevation & Depth
@@ -1143,7 +1145,7 @@ components:
 
 - **选中 = 白底 + 细阴影**（侧栏、导航、会话列表），图标变深橙；悬停 `surface-hover`，按下 `control-groove`。
 - 顶栏空间导航：34px 高、8px 圆角、500 字重，选中白底细阴影 600。侧栏 220px，项高 38px、8px 圆角，分组标题 12px / 500 `muted`。
-- 表格（PawMaaS 列表同款，代码统一挂 `.owa-tb`）：表头 40px、12px / 500 `muted`、下边 `line`；行 42px、单元格上下 8 左右 8（首尾列 16）、下边 `line-soft`；整行悬停 `surface-subtle`，可点行悬停 `surface-muted`；选中浅橙底 + 左侧 3px 深橙条；勾选行 `accent-soft`。
+- 表格（PawMaaS 列表同款，代码统一挂 `.owa-tb`）：表头 40px、12px / 500 `muted`、下边 `line`；行 42px、单元格上下 8 左右 8（首尾列 16）、下边 `line-soft`。行的状态与 maas 列表（`.ltable`）逐条一致：所有行悬停 `surface-muted`；可点行按下 `surface-hover`；键盘聚焦 2px 主色内描边；选中 `accent` 浅橙底 + 左侧 3px 深橙条，选中行悬停为 `accent` 80% 混 `accent-line`；勾选行 `accent-soft`，悬停变 `accent`。代码里选中行加 `owa-sel`（或 `aria-selected` / `data-selected`），可点行加 `cursor-pointer`，底色不要在页面里另写。
 
 ### 状态反馈 → `@docs/design/prototype/design-preview.html#banner-ok`
 

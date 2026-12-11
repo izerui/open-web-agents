@@ -5,7 +5,7 @@
 <title>我的智能体 · 工作室 · Open Web Agents</title>
 <link rel="stylesheet" href="assets/owa.css">
 <style>
-.st-wrap{padding:34px 56px 64px;max-width:1440px}
+.st-wrap{padding:34px 56px 64px}
 .st-head{display:flex;align-items:flex-end;gap:16px;margin-bottom:22px}
 .st-head h1{font-family:var(--serif);font-size:36px;font-weight:650;letter-spacing:-.018em;margin:0;line-height:1.2}
 .st-head p{margin:6px 0 0;font-size:15px;color:var(--sub)}
@@ -14,7 +14,8 @@
 .st-search{position:relative;width:280px;margin-left:auto}
 .st-search span{position:absolute;left:12px;top:10px;color:var(--sub)}
 .st-search .inp{padding-left:38px}
-.st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+/* 宽屏：卡片最少 380px 宽，屏幕越宽列越多（1440 下 3 列，1920 下 4 列），不再限宽居中 */
+.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}
 .st-card{background:var(--c-surface);border:1px solid var(--c-line-soft);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:20px 20px 16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:box-shadow .2s,transform .2s;position:relative}
 .st-card:hover{box-shadow:var(--sh-pop);border-color:var(--c-line-hover);transform:translateY(-2px)}
 .st-card.st-skel:hover{box-shadow:var(--sh-card);border-color:var(--c-line-soft);transform:none}

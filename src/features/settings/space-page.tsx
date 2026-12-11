@@ -30,8 +30,9 @@ export function SpacePage({
     <AppShell side={side}>
       <div
         className={cn(
-          "mx-auto w-full px-[34px] pt-7 pb-12 max-md:px-4 max-md:pt-5",
-          width === "wide" ? "max-w-[1240px]" : "max-w-3xl",
+          // 宽屏(与原型、maas 一致):铺满主区,左右各 34px,不再限宽居中;narrow 只给单列表单用
+          "w-full px-[34px] pt-7 pb-12 max-md:px-4 max-md:pt-5",
+          width === "narrow" && "max-w-3xl",
         )}
       >
         <header className="mb-[18px] flex flex-wrap items-end gap-x-4 gap-y-3">

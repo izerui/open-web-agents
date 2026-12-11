@@ -164,7 +164,7 @@ select.inp{appearance:none;background:var(--c-surface) url("data:image/svg+xml,%
 .deliver .t{color:var(--ok);display:flex;align-items:center;gap:6px;font-weight:500}
 .sec2{padding:48px 80px 60px}
 .mfilter{display:flex;align-items:center;gap:8px;margin:20px 0 22px}
-.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
 .mcard{background:var(--c-surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:box-shadow .2s, transform .2s}
 .mcard:hover{box-shadow:0 10px 30px rgba(60,50,30,.08);transform:translateY(-2px)}
 .mcard .nm{font-family:var(--serif);font-weight:700;font-size:18px;line-height:1.3}

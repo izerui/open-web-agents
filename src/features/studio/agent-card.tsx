@@ -229,10 +229,7 @@ export function AgentTable({
         </thead>
         <tbody>
           {agents.map((a) => (
-            <tr
-              key={a.id}
-              className="border-b border-line-soft last:border-0"
-            >
+            <tr key={a.id} className="border-b border-line-soft last:border-0">
               <td className="px-4 py-3">
                 <button
                   type="button"

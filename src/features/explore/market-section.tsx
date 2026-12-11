@@ -151,7 +151,7 @@ export function MarketSection() {
             <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-foreground" />
             正在加载…
           </p>
-          <div className="grid grid-cols-4 gap-4 max-xl:grid-cols-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))] gap-4">
             {SKELETON_KEYS.map((key) => (
               <div
                 key={key}
@@ -216,7 +216,7 @@ export function MarketSection() {
           </Button>
         </StateCard>
       ) : (
-        <ul className="grid grid-cols-4 gap-4 max-xl:grid-cols-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))] gap-4">
           {visible.map((item) => (
             <MarketCard key={item.id} item={item} sort={sort} />
           ))}

@@ -69,9 +69,9 @@ export function SpaceShell({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div
           className={cn(
-            "mx-auto w-full space-y-6 px-[34px] pt-7 pb-10 max-md:px-4 max-md:py-5",
+            // 宽屏(与原型、maas 一致):铺满主区,左右各 34px,不再限宽居中
+            "w-full space-y-6 px-[34px] pt-7 pb-10 max-md:px-4 max-md:py-5",
             width === "narrow" && "max-w-3xl",
-            width === "wide" && "max-w-[1180px]",
           )}
         >
           <div className="flex flex-wrap items-end gap-4">

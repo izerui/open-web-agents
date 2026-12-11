@@ -50,7 +50,7 @@ export function ReadonlyAccess({ agent }: { agent: BuildAgent }) {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-7 max-md:px-3.5">
-      <div className="mx-auto max-w-[920px]">
+      <div>
         <StageTitle
           title="接入"
           desc={

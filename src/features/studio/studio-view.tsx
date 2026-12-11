@@ -183,7 +183,7 @@ export function StudioView({
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           正在加载智能体…
         </p>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] gap-4">
           {Array.from({ length: 6 }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: 占位骨架没有身份
             <SkeletonCard key={i} />
@@ -237,7 +237,7 @@ export function StudioView({
     );
   } else if (view === "card") {
     body = (
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] gap-4">
         {shown.map((a) => (
           <AgentCard key={a.id} agent={a} onOpenAction={open} onDeleteAction={setDeleting} />
         ))}
@@ -249,7 +249,8 @@ export function StudioView({
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-[1440px] px-4 pt-6 pb-16 md:px-14 md:pt-[34px]">
+      {/* 宽屏:铺满主区(原型 .st-wrap 34px 56px),不再限 1440 */}
+      <div className="w-full px-4 pt-6 pb-16 md:px-14 md:pt-[34px]">
         <header className="mb-[22px] flex flex-wrap items-end gap-4">
           <div className="min-w-0">
             <h1 className="font-display text-[28px] leading-tight font-[650] tracking-[-0.018em] md:text-[36px]">

@@ -75,7 +75,8 @@ export function MarketDetail({ id }: { id: string }) {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-[1180px] px-10 pt-[22px] pb-16 max-md:px-5">
+      {/* 宽屏:铺满主区(原型 .md-wrap),不再限 1180 居中 */}
+      <div className="w-full px-10 pt-[22px] pb-16 max-md:px-5">
         <Link
           href="/"
           className="-ml-2 inline-flex h-[34px] items-center gap-1.5 rounded-full pr-3 pl-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground max-md:h-11"

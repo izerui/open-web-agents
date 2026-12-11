@@ -141,10 +141,7 @@ export function GroupsPanel({
                   <tr
                     key={g.id}
                     onClick={() => setSelectedId(active ? null : g.id)}
-                    className={cn(
-                      "cursor-pointer",
-                      active && "owa-sel",
-                    )}
+                    className={cn("cursor-pointer", active && "owa-sel")}
                   >
                     <td className={TD}>
                       <button
