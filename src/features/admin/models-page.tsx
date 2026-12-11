@@ -231,7 +231,7 @@ function ProvidersTab({
                   // biome-ignore lint/a11y/useKeyWithClickEvents: 整行可点只是鼠标的便利,键盘用行内的按钮或链接
                   <tr
                     key={p.id}
-                    className="cursor-pointer hover:bg-surface-row-hover"
+                    className="cursor-pointer"
                     onClick={() => router.push(providerHref(p.id))}
                   >
                     <td className={TD}>

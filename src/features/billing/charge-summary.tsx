@@ -285,7 +285,7 @@ export function ChargeSummary({
                     data-testid="charge-summary-row"
                     aria-selected={isActive(r) || undefined}
                     className={cn(
-                      clickable(r) && "cursor-pointer hover:[&>td]:bg-surface-row-hover",
+                      clickable(r) && "cursor-pointer",
                       isActive(r) && tb.selRow,
                     )}
                     onClick={clickable(r) ? () => open(r) : undefined}

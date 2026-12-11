@@ -159,7 +159,7 @@ export const tb = {
   last: "pr-[22px] max-md:pr-4",
   num: "tabular-nums whitespace-nowrap",
   right: "text-right",
-  clickRow:
-    "cursor-pointer hover:[&>td]:bg-surface-row-hover focus-visible:outline-none focus-visible:[&>td]:bg-surface-row-hover",
-  selRow: "[&>td]:bg-surface-selected",
+  /* 可点行、选中行的底色由 globals.css 的 .owa-tb 统一给(与 maas 列表同一套:悬停、按下、聚焦、选中) */
+  clickRow: "cursor-pointer",
+  selRow: "owa-sel",
 } as const;

@@ -410,8 +410,8 @@ function AccountsPanel({
                       key={a.id}
                       onClick={() => setSelectedId(active ? null : a.id)}
                       className={cn(
-                        "cursor-pointer hover:bg-surface-row-hover",
-                        active && "bg-surface-selected hover:bg-surface-selected",
+                        "cursor-pointer",
+                        active && "owa-sel",
                         a.disabled && "text-muted-foreground",
                       )}
                     >

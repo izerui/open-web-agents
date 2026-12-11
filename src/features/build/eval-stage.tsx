@@ -638,7 +638,7 @@ export function EvalStage({
                 onClick={() => void openHistory(r.id)}
                 onKeyDown={(e) => e.key === "Enter" && void openHistory(r.id)}
                 className={cn(
-                  "cursor-pointer border-b border-line-soft last:border-0 hover:bg-surface-row-hover",
+                  "cursor-pointer border-b border-line-soft last:border-0",
                   detail?.run.id === r.id && "bg-surface-muted",
                 )}
               >

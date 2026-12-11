@@ -142,8 +142,8 @@ export function GroupsPanel({
                     key={g.id}
                     onClick={() => setSelectedId(active ? null : g.id)}
                     className={cn(
-                      "cursor-pointer hover:bg-surface-row-hover",
-                      active && "bg-surface-selected hover:bg-surface-selected",
+                      "cursor-pointer",
+                      active && "owa-sel",
                     )}
                   >
                     <td className={TD}>

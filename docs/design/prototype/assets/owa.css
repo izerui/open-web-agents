@@ -404,14 +404,13 @@ table.tb tr.click:active td{background:var(--c-surface-hover)}
 :is(.link,.tabs button,.stg,.lg-switch button):active{opacity:.7}
 :is(:disabled,[aria-disabled=true],.dis){cursor:not-allowed}
 :is(a[href],button,summary,[role=button],[role=tab],[tabindex="0"]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-table.tb tr[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+table.tb tr[tabindex]:focus-visible{outline:2px solid var(--c-primary);outline-offset:-2px}
 @media (hover:hover){
   .btn.ok:hover{background:var(--c-success-text)}
   .btn.danger:hover{background:var(--badbg)}
   .seg button:not(.on):hover,.tabs button:not(.on):hover,.tbar button:not(.on):hover{color:var(--ink)}
   :is(.inp,.ta):hover:not(:focus):not(:disabled){border-color:var(--c-line-dashed)}
   .link:hover{text-decoration-color:var(--ink)}
-  table.tb tbody tr:not(.click):hover td{background:var(--c-surface-subtle)}
 }
 
 /* ---- 页签选中线、分段滑块：滑过去，不回弹 ---- */
@@ -795,7 +794,6 @@ table.tb tr.sel td{background:var(--c-accent)}
 table.tb tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--c-primary)}
 table.tb tr.sel:hover td{background:color-mix(in srgb,var(--c-accent) 80%,var(--c-accent-line))}
 table.tb tr.click:active td{background:var(--c-surface-hover)}
-@media (hover:hover){table.tb tbody tr:not(.click):hover td{background:var(--c-surface-subtle)}}
 
 /* ---- 列表项（会话、构建页左栏、首页工作列表、文件树）：选中用卡片底 + 细阴影 ---- */
 :is(.sit,.bl-it,.witem,.ch-row).on{background:var(--c-surface);border-color:transparent;box-shadow:var(--sh-1)}
@@ -936,7 +934,6 @@ table.tb tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--c-primary)}
 table.tb tr:has(input[type=checkbox]:checked) td{background:var(--c-accent-soft)}
 table.tb tr.click:has(input[type=checkbox]:checked):hover td{background:var(--c-accent)}
 table.tb input[type=checkbox]{accent-color:var(--c-primary);width:16px;height:16px;margin:0;vertical-align:middle;cursor:pointer}
-@media (hover:hover){table.tb tbody tr:not(.click):hover td{background:var(--c-surface-subtle)}}
 /* 复选框、单选：悬停外圈、按下轻缩 */
 label:has(> input[type=checkbox]:not(:disabled)),label:has(> input[type=radio]:not(:disabled)){cursor:pointer}
 label:has(> input[type=checkbox]:not(:disabled)):hover > input,label:has(> input[type=radio]:not(:disabled)):hover > input{outline:3px solid var(--c-surface-muted);outline-offset:0;border-radius:3px}
@@ -990,3 +987,16 @@ table.tb a.link:hover,table.tb .link:hover{color:var(--c-primary-hover);text-dec
 .btn[disabled],.btn.dis{background:var(--c-primary-disabled);color:var(--c-on-primary);border-color:transparent;box-shadow:var(--sh-1)}
 .btn.ghost[disabled],.btn.ghost.dis{background:var(--c-surface);color:var(--ink);border-color:var(--line);opacity:.5}
 .btn.danger[disabled],.btn.danger.dis{background:var(--c-surface);color:var(--c-error);border-color:var(--c-error-line);opacity:.5}
+
+/* 表格行的状态：与 maas-api 原型 .ltable 逐条对齐（悬停、按下、键盘聚焦、选中、选中悬停、勾选、勾选悬停）
+   所有行悬停都是 surface-muted（不分可点不可点）；可点行按下加深到 surface-hover；
+   选中浅橙底 + 左侧 3px 深橙条，选中行悬停比选中底色再深一点；勾选行 accent-soft，悬停变浅橙 */
+table.tb tbody tr td{transition:background-color .1s}
+table.tb tbody tr:hover td{background:var(--c-surface-muted)}
+table.tb tbody tr.click:active td{background:var(--c-surface-hover)}
+table.tb tbody tr:focus-visible{outline:2px solid var(--c-primary);outline-offset:-2px}
+table.tb tbody tr:has(input[type=checkbox]:checked) td{background:var(--c-accent-soft)}
+table.tb tbody tr:has(input[type=checkbox]:checked):hover td{background:var(--c-accent)}
+table.tb tbody tr.sel td{background:var(--c-accent)}
+table.tb tbody tr.sel:hover td{background:color-mix(in srgb,var(--c-accent) 80%,var(--c-accent-line))}
+table.tb tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--c-primary)}

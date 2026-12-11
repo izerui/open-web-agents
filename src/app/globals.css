@@ -1649,28 +1649,34 @@
 .owa-tb :is(th, td):last-child {
   padding-right: 16px;
 }
-@media (hover: hover) {
-  .owa-tb tbody tr:hover > td {
-    background: var(--surface-subtle);
-  }
-}
-.owa-tb tbody tr:is([tabindex], [data-clickable], .cursor-pointer):hover > td {
+/* 行的状态（与 maas-api 原型 .ltable 逐条对齐）：
+   悬停 surface-muted；可点行按下 surface-hover；键盘聚焦 2px 主色内描边；
+   选中（.owa-sel / aria-selected / data-selected）浅橙底 + 左侧 3px 深橙条，选中行悬停再深一点；
+   勾选（行里的复选框勾上）accent-soft，悬停变浅橙 */
+.owa-tb tbody tr:hover > td {
   background: var(--surface-muted);
 }
-.owa-tb tbody tr:is([tabindex], [data-clickable], .cursor-pointer):active > td {
+.owa-tb tbody tr:is(.cursor-pointer, [data-clickable], [tabindex]):active > td {
   background: var(--surface-hover);
 }
-.owa-tb tbody tr:is([aria-selected="true"], [data-selected="true"], [data-state="selected"]) > td {
-  background: var(--surface-selected);
-}
-.owa-tb
-  tbody
-  tr:is([aria-selected="true"], [data-selected="true"], [data-state="selected"])
-  > td:first-child {
-  box-shadow: inset 3px 0 0 var(--primary);
+.owa-tb tbody tr:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 .owa-tb tbody tr:has(input[type="checkbox"]:checked) > td {
   background: var(--accent-soft);
+}
+.owa-tb tbody tr:has(input[type="checkbox"]:checked):hover > td {
+  background: var(--surface-selected);
+}
+.owa-tb tbody tr:is(.owa-sel, [aria-selected="true"], [data-selected="true"]) > td {
+  background: var(--surface-selected);
+}
+.owa-tb tbody tr:is(.owa-sel, [aria-selected="true"], [data-selected="true"]):hover > td {
+  background: color-mix(in srgb, var(--surface-selected) 80%, var(--accent-line));
+}
+.owa-tb tbody tr:is(.owa-sel, [aria-selected="true"], [data-selected="true"]) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 .owa-tb input[type="checkbox"] {
   accent-color: var(--primary);
