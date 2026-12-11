@@ -13,7 +13,7 @@
 2. **改原型**：在 `prototype/` 里修改对应页面，样式取值参照 `DESIGN.md`
 3. **确认**：浏览器打开原型页面，确认效果；涉及颜色、字号、组件样式等规范时，同步更新 `DESIGN.md` 和 `src/app/globals.css`
 4. **改代码**：按原型实现到 `src/`，颜色、字号等用 `globals.css` 的 token
-5. **检查**：`pnpm design:check`（原型、预览页、代码颜色变量是否都与 `DESIGN.md` 一致；加 `-- --write` 先重新生成预览页参数）和 `pnpm design:lint`（官方格式检查）
+5. **检查**：`pnpm design:check`（原型、预览页、代码颜色变量是否都与 `DESIGN.md` 一致；加 `-- --write` 先重新生成预览页参数）和 `pnpm design:lint`（官方格式检查）；改了原型交互时再跑 `pnpm design:interaction`（逐页检查能点的东西有没有手型光标和悬停样式，需要 Playwright）
 
 ## 目录结构
 
@@ -22,7 +22,8 @@
 | `prototype/` | 22 页完整 HTML 原型，入口 `index.html` | 改界面之前先来这里 |
 | `prototype/design-preview.html` | `DESIGN.md` 的可视化目录：色板、字号、圆角、组件样例 | 改了规范或想看全局效果时 |
 | `gaps.md` | 改版时的历史差异及原型 A1–A17 标注说明 | 查询原型标注的由来，不代表当前待办 |
-| `spec/` | 信息架构及旧路由迁移说明（含历史背景） | 查页面归属；当前界面以原型为准 |
+| `spec/` | 信息架构及旧路由迁移说明（含历史背景）；`spec/motion.md` 是交互状态与动效的时机和规则 | 查页面归属；加动效前先看 motion.md |
+| `frontend-effects/` | 前端效果词典（46 个动效，MIT，作者 xianxie6），动效参考 | 挑效果、对参数 |
 
 ## 原型入口
 

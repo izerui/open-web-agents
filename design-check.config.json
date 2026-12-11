@@ -1,0 +1,16 @@
+{
+  "说明": "目前只给交互巡检 scripts/check-interaction-states.mjs 用；颜色、字号一致检查 scripts/check-design-tokens.mjs 的规则写在脚本里",
+  "prototypeDir": "docs/design/prototype",
+  "previewFile": "docs/design/prototype/design-preview.html",
+  "ignoreDirs": ["node_modules", "shots"],
+  "interaction": {
+    "ignorePages": ["design-preview.html"],
+    "ignoreSelectors": [],
+    "ignoreDelegated": [],
+    "openers": ["[data-a=new]", "#newBtn"],
+    "urlQuery": "",
+    "readyExpression": "typeof OWA === 'undefined' || OWA.ready !== false",
+    "settleMs": 500,
+    "viewport": [1440, 900]
+  }
+}

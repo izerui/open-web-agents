@@ -12,12 +12,12 @@ a.btn{text-decoration:none}
 .op-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .op-num{text-align:right;font-variant-numeric:tabular-nums}
 table.tb th.op-num{text-align:right}
-.op-mono{font-family:var(--mono);font-size:12.5px;color:#4D4A43}
+.op-mono{font-family:var(--mono);font-size:12.5px;color:var(--c-ink-tag)}
 .op-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
 .op-h{font-size:15px;font-weight:600;margin:0;padding:14px 16px 6px}
 .op-days{display:flex;align-items:flex-end;gap:6px;height:150px;padding:10px 16px 0}
 .op-days .d{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
-.op-days .b{width:100%;max-width:34px;background:#C9C4B8;border-radius:5px 5px 3px 3px;position:relative}
+.op-days .b{width:100%;max-width:34px;background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface));border-radius:5px 5px 3px 3px;position:relative}
 .op-days .b i{position:absolute;left:0;right:0;bottom:0;background:var(--bad);border-radius:0 0 3px 3px;opacity:.75}
 .op-days .l{font-size:12px;color:var(--sub)}
 .op-sel{height:36px;width:auto;min-width:130px}
@@ -27,7 +27,7 @@ table.tb th.op-num{text-align:right}
 .op-md ul{margin:4px 0;padding-left:20px}
 .op-kv{display:grid;grid-template-columns:80px minmax(0,1fr);gap:6px 10px;font-size:14px}
 .op-kv .k{color:var(--sub)}
-.op-exp td{background:#FAF9F6}
+.op-exp td{background:var(--c-surface-row-hover)}
 </style>
 </head>
 <body>
@@ -80,7 +80,7 @@ function render() {
   history.replaceState(null, "", "#" + S.tab);
   $("#op-main").innerHTML = `<div class="ph"><div><h1>平台运行与用量</h1><p class="muted" style="margin:6px 0 0">全平台的 token 用量、所有账号的运行和操作记录。会话内容是私有的，这里看不到对话。</p></div></div>
     <div class="tabs" role="tablist">${[["usage", "平台用量"], ["runs", "平台运行"], ["audit", "平台审计"]].map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? "on" : ""}" data-a="op-tab" data-v="${k}">${t}</button>`).join("")}</div>
-    ${S.loading ? `<div class="card empty-state row" style="justify-content:center"><span class="spin"></span><span class="muted">正在加载…</span></div>` : S.tab === "usage" ? usage() : S.tab === "runs" ? runs() : audit()}`;
+    ${S.loading ? `<div class="card" style="overflow:hidden">${OWA.skel.table(6, 6)}</div>` : S.tab === "usage" ? usage() : S.tab === "runs" ? runs() : audit()}`;
   if (S.tab === "runs" && S.sel) runDrawer(); else closeDrawer();
 }
 
@@ -96,17 +96,17 @@ function usage() {
       <div class="stat"><div class="muted small">运行次数</div><div class="n">${Math.round(tot * f).toLocaleString()}</div><div class="s">成功率 ${(100 - (fail / tot) * 100).toFixed(1)}%</div></div>
       <div class="stat"><div class="muted small">输入 tokens</div><div class="n">${(51.6 * f).toFixed(1)}M</div><div class="s">含缓存读取 ${(22.1 * f).toFixed(1)}M</div></div>
       <div class="stat"><div class="muted small">输出 tokens</div><div class="n">${(9.2 * f).toFixed(1)}M</div><div class="s">&nbsp;</div></div>
-      <div class="stat" ${S.queued > 10 ? 'style="border-color:#E7C78C;background:#FFF9EC"' : ""}><div class="muted small">队列（实时）</div><div class="n">${S.queued} <span class="muted" style="font-size:14px;font-family:var(--sans)">排队</span>，${S.running} <span class="muted" style="font-size:14px;font-family:var(--sans)">在跑</span></div>
+      <div class="stat" ${S.queued > 10 ? 'style="border-color:var(--c-warning-line);background:var(--c-warning-surface)"' : ""}><div class="muted small">队列（实时）</div><div class="n">${S.queued} <span class="muted" style="font-size:14px;font-family:var(--sans)">排队</span>，${S.running} <span class="muted" style="font-size:14px;font-family:var(--sans)">在跑</span></div>
         <div class="s" ${S.queued > 10 ? 'style="color:var(--warnt)"' : ""}>${S.queued > 10 ? "排队超过 10 个，考虑加 worker" : "队列正常"}</div></div></div>
     <div class="op-two">
       <div class="card" style="overflow:hidden"><h3 class="op-h">按智能体</h3><table class="tb"><thead><tr><th>智能体</th><th class="op-num">运行</th><th class="op-num">失败</th><th class="op-num">失败率</th></tr></thead><tbody>
         ${BYAGENT.map((r) => `<tr><td>${r[0]}</td><td class="op-num">${Math.round(r[1] * f).toLocaleString()}</td><td class="op-num" ${r[2] / r[1] > 0.02 ? 'style="color:var(--bad)"' : ""}>${Math.round(r[2] * f)}</td><td class="op-num">${((r[2] / r[1]) * 100).toFixed(1)}%</td></tr>`).join("")}</tbody></table></div>
-      <div class="card" style="overflow:hidden"><h3 class="op-h">按天（UTC）<span class="muted small" style="font-weight:400;margin-left:8px">深色为失败</span></h3>
+      <div class="card" style="overflow:hidden"><h3 class="op-h">按天（UTC）<span class="muted small" style="font-weight:400;margin-left:8px">红色为失败</span></h3>
         <div class="op-days">${DAYS.map((d) => `<div class="d" title="${d[0]}：${d[1]} 次，失败 ${d[2]}"><span class="small muted">${d[1].toLocaleString()}</span><div class="b" style="height:${(d[1] / mx) * 100}px"><i style="height:${Math.max(2, (d[2] / mx) * 100 * 4)}px"></i></div><span class="l">${d[0]}</span></div>`).join("")}</div>
         <table class="tb" style="margin-top:8px"><thead><tr><th>日期</th><th class="op-num">运行</th><th class="op-num">失败</th></tr></thead><tbody>${DAYS.slice().reverse().slice(0, 4).map((d) => `<tr><td>${d[0]}</td><td class="op-num">${d[1].toLocaleString()}</td><td class="op-num">${d[2]}</td></tr>`).join("")}</tbody></table></div></div>
     <div class="card" style="overflow:hidden"><h3 class="op-h">运行明细 <span class="muted small" style="font-weight:400;margin-left:8px">点一行展开每个模型的 tokens</span></h3><table class="tb"><thead><tr><th>时间</th><th>账号</th><th>智能体</th><th class="op-num">输入</th><th class="op-num">输出</th><th class="op-num">花费</th><th></th></tr></thead><tbody>
       ${RUNS.filter((r) => r.tok !== "—").slice(0, 6).map((r, i) => `<tr class="click" data-a="op-exp" data-i="${i}"><td class="muted">${r.at}</td><td>${r.who}</td><td>${r.ag} <span class="muted small">${r.v}</span></td><td class="op-num">${r.tok}</td><td class="op-num">${(parseFloat(r.tok) * 0.18).toFixed(1)}k</td><td class="op-num">$ ${(parseFloat(r.tok) * 0.0061).toFixed(3)}${r.tok.includes("部分") ? ' <span class="tag warn">部分</span>' : ""}</td><td style="color:var(--sub);text-align:right">${ic(S.exp === i ? "down" : "chev", 15)}</td></tr>
-        ${S.exp === i ? `<tr class="op-exp"><td colspan="7"><table class="tb" style="background:#fff;border:1px solid var(--line2);border-radius:10px"><thead><tr><th>模型</th><th class="op-num">输入</th><th class="op-num">输出</th><th class="op-num">缓存读取</th><th class="op-num">缓存写入</th></tr></thead><tbody>
+        ${S.exp === i ? `<tr class="op-exp"><td colspan="7"><table class="tb" style="background:var(--c-surface);border:1px solid var(--line2);border-radius:10px"><thead><tr><th>模型</th><th class="op-num">输入</th><th class="op-num">输出</th><th class="op-num">缓存读取</th><th class="op-num">缓存写入</th></tr></thead><tbody>
           <tr><td class="op-mono">claude-sonnet-4-5</td><td class="op-num">${(parseFloat(r.tok) * 0.62).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.15).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.41).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.08).toFixed(1)}k</td></tr>
           <tr><td class="op-mono">claude-haiku-4-5（子代理）</td><td class="op-num">${(parseFloat(r.tok) * 0.2).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.03).toFixed(1)}k</td><td class="op-num">0</td><td class="op-num">0</td></tr></tbody></table></td></tr>` : ""}`).join("")}</tbody></table></div>`;
 }
@@ -134,7 +134,7 @@ function runDrawer() {
       <div class="row" style="margin-bottom:12px"><span class="tag ${ST[r.st]}">${r.st}</span><span class="muted small">耗时 ${r.dur}，${r.tok} tokens</span>
         ${live ? `<button class="btn danger sm" style="margin-left:auto" data-a="op-cancel">${ic("stop", 14)}取消运行</button>` : ""}</div>
       <div class="dsec"><h4>输入</h4><div class="snap" style="margin:6px 0 0">${esc(r.input)}</div></div>
-      ${r.err ? `<div class="dsec" style="border-color:#EBC5BB"><h4 style="color:var(--bad)">错误 <span class="tag bad" style="margin-left:6px">${r.err}</span></h4><p style="margin:6px 0 0">${esc(r.errMsg)}</p></div>` : ""}
+      ${r.err ? `<div class="dsec" style="border-color:var(--c-error-line)"><h4 style="color:var(--bad)">错误 <span class="tag bad" style="margin-left:6px">${r.err}</span></h4><p style="margin:6px 0 0">${esc(r.errMsg)}</p></div>` : ""}
       ${r.ans ? (r.struct ? `<div class="dsec"><h4>结构化结果</h4><pre class="code" style="margin-top:6px;white-space:pre-wrap">${esc(r.ans)}</pre></div>` : `<div class="dsec"><h4>最终回答</h4><div class="op-md">${md(r.ans)}</div></div>`) : live ? `<div class="dsec"><h4>最终回答</h4><p class="muted" style="margin:6px 0 0">${r.st === "排队中" ? "还在排队，前面有 " + S.queued + " 个运行。" : "运行中，完成后显示。"}</p></div>` : ""}
       <div class="dsec"><h4>标识</h4><div class="op-kv" style="margin-top:6px"><span class="k">runId</span><span class="op-mono">${r.id}</span><span class="k">taskId</span><span class="op-mono">${r.task}</span></div></div>
       <div class="dsec"><h4>完整过程</h4>${r.own ? `<p class="muted small" style="margin:4px 0 10px">这是你自己的运行，可以在对话里查看完整过程。</p><a class="btn ghost sm" href="chat.html">${ic("chat", 14)}在对话里查看</a>`

@@ -55,8 +55,16 @@ SKILL.md 给出主线，这里是每个阶段具体做什么、产出放哪、�
 4. 写 `docs/design/gaps.md`：原型里有、产品还没有（或不一样）的地方，编号 A1、A2……，在原型里用醒目的虚线小标标出来（这个小标不属于产品界面）。逐条问用户要不要做。
 5. 截图：桌面（1440 宽）和手机（375 宽）每页一张，存 `docs/design/prototype/shots/`。
 6. 自己先看截图挑问题、改一轮，再交给用户确认。
+7. **交互状态与动效**：按 `motion-and-interaction.md` 过一遍——
+   - 定原则：工作台快而克制，展示页才用装饰效果；时机和参数收进共用组件和样式。
+   - 每个能点的东西都有手型、悬停、按下、焦点、禁用状态；表格以状态最全的那个为标杆统一。
+   - 动效只在约定时机出现（首次加载有占位加错峰浮现，之后筛选翻页只有占位）。
+   - 效果从 `assets/frontend-effects/index.html` 挑，参数照词典做全；列「在用 / 不用及原因」表。
+   - 做性能自查，跑 `check-interaction-states.mjs` 到 0 处。
+   - 写一份动效说明（`docs/design/spec/motion.md`）：时机表、效果清单、实测数据、没验证的浏览器和设备。
+8. 后端还不支持的功能，问用户是否保留；保留的标「待后端对接」并列清单。
 
-**做完的标志**：用户确认原型；gaps.md 每条都有「做 / 不做」的结论。
+**做完的标志**：用户确认原型；gaps.md 每条都有「做 / 不做」的结论；交互巡检 0 处（或剩下的已核实并加进忽略名单）。
 
 ## 阶段 3 · 打地基与分阶段落地
 
@@ -81,7 +89,7 @@ SKILL.md 给出主线，这里是每个阶段具体做什么、产出放哪、�
 
 **目的**：把「照着原型做」变成可以查、可以拦的规则，以后谁改都不会悄悄走样。
 
-1. **写 `DESIGN.md`**（项目根目录）：从 `assets/DESIGN.template.md` 开始，采用 Google 的 DESIGN.md 格式。参数从原型 CSS 里收：颜色（相近的先合并）、字号层级、圆角档位、间距、组件参数。正文解释用法，组件章节用 `@预览页#id` 指到样例。
+1. **写 `DESIGN.md`**（项目根目录）：从 `assets/DESIGN.template.md` 开始，采用 Google 的 DESIGN.md 格式。参数从原型 CSS 里收：颜色（相近的先合并）、字号层级、圆角档位、间距、组件参数。正文解释用法，组件章节用 `@预览页#id` 指到样例。Motion 章节写阶段 2 定下的时机表和时长、曲线（从动效说明里收）。
 2. **收敛原型**：原型里规范外的零散颜色、字号改成规范里的值。改完原型就是规范的实物。
 3. **预览页**：`node <skill>/scripts/check-design-tokens.mjs --init-preview` 生成 `design-preview.html`，再手写组件样例区。
 4. **检查脚本**：
@@ -90,8 +98,10 @@ SKILL.md 给出主线，这里是每个阶段具体做什么、产出放哪、�
    - package.json 加：
      ```json
      "design:check": "node scripts/check-design-tokens.mjs",
-     "design:lint": "npx -y -p @google/design.md designmd lint DESIGN.md"
+     "design:lint": "npx -y -p @google/design.md designmd lint DESIGN.md",
+     "design:interaction": "node scripts/check-interaction-states.mjs"
      ```
+   - 交互巡检要浏览器，比较慢（几十页约一分钟），放在改了原型交互之后跑，不必每次都跑。
 5. **让代码向规范看齐**：跑 `design:check`，按报告把写死的色值换成 token 名、相近颜色合并、圆角和字号收到档位里、文案按规则改。每类问题一个提交。
 6. **逐步加规则**：发现新的一类走样（圆角、文案、组件尺寸），先在配置里加规则让它报出来，再改代码，保证它以后不会回来。
 7. `design:lint` 里属于预期的提示（比如边框色没被组件引用），写进 DESIGN.md 的 Known Gaps 并注明条数和原因。
@@ -115,3 +125,5 @@ SKILL.md 给出主线，这里是每个阶段具体做什么、产出放哪、�
 
 - 优先级：原型 > DESIGN.md > 现有代码。原型和规范对不上就改规范；代码和规范对不上就改代码。
 - 新颜色、新字号是最后手段：先在现有层次里找能用的。
+- 新增的动效先对照 DESIGN.md 的 Motion 时机表；不在表里的时机，先问用户再加。
+- 用户指出一处问题（没有悬停、效果只做了一半、卡），先全站排查同类，列清单一起修。

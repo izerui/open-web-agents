@@ -5,35 +5,41 @@
 <title>探索 · Open Web Agents</title>
 <link rel="stylesheet" href="assets/owa.css">
 <style>
-.ex-attach{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:#F2F0EA;font-size:13px;color:#3C3A35}
+.ex-attach{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:var(--c-surface-hover-strong);font-size:13px;color:var(--c-ink-secondary)}
 .ex-attach button{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--sub)}
-.ex-attach button:hover{background:#E3E0D8}
+.ex-attach button:hover{background:var(--c-disabled)}
 .suggest .hd{font-size:13px;color:var(--sub);padding:6px 12px 2px}
-.ex-designer{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;background:#F4F2EC;border:1px solid #E6E3DB}
-.ex-designer .t{font-family:var(--serif);font-weight:700;font-size:17px}
-.ex-designer .d{font-size:14px;color:#4D4A43;margin-top:2px}
+.ex-designer{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:10px;background:var(--c-accent-soft);border:1px solid var(--c-accent-line)}
+.ex-designer .t{font-family:var(--serif);font-weight:650;font-size:17px}
+.ex-designer .d{font-size:14px;color:var(--c-ink-tag);margin-top:2px}
 .ex-tools{display:flex;align-items:center;gap:10px;margin:20px 0 22px;flex-wrap:wrap}
 .ex-search{position:relative;width:260px;margin-left:auto}
 .ex-search span{position:absolute;left:12px;top:10px;color:var(--sub)}
-.ex-search .inp{padding-left:38px;border-radius:999px}
-.ex-ref{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:#3C3A35}
-.ex-ref:hover{background:#F2F0EA}
+.ex-search .inp{padding-left:38px}
+.ex-ref{width:38px;height:38px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--c-surface);box-shadow:var(--sh-1);display:grid;place-items:center;color:var(--c-ink-secondary)}
+.ex-ref:hover{background:var(--c-surface-muted);border-color:var(--c-line-hover);color:var(--ink)}
+.ex-ref:active{transform:scale(.97)}
 .ex-count{font-size:14px;color:var(--sub)}
 .ex-count b{color:var(--ink);font-weight:600}
-.ex-skel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
-.ex-skel i{display:block;border-radius:8px;background:linear-gradient(90deg,#EFEDE7 0%,#F7F6F2 50%,#EFEDE7 100%);background-size:200% 100%;animation:exsh 1.2s linear infinite}
-@keyframes exsh{from{background-position:200% 0}to{background-position:-200% 0}}
-.ex-state{background:#fff;border:1px solid var(--line);border-radius:18px;padding:48px 24px;text-align:center}
-.ex-state .serif{font-size:22px;margin-bottom:6px}
-.ex-state p{margin:0 0 18px;color:var(--sub);font-size:15px}
+/* 加载占位：和共用层 .owa-skel-bar 同一套浅灰扫光 */
+.ex-skel{background:var(--c-surface);border:1px solid var(--c-line-soft);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:20px;display:flex;flex-direction:column;gap:12px}
+.ex-skel i{display:block;border-radius:5px;background:linear-gradient(90deg,var(--c-surface-muted) 0%,var(--c-surface-subtle) 50%,var(--c-surface-muted) 100%) 0 0/200% 100%;animation:owa-shim 1.2s linear infinite}
+/* 空状态 / 出错：和 PawMaaS .empty 一样（44px 灰底图标块、600 标题、灰色说明、按钮居中） */
+.ex-state{background:var(--c-surface);border:1px solid var(--c-line-soft);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:48px 24px;text-align:center}
+.ex-state .ei{width:44px;height:44px;border-radius:12px;background:var(--c-surface-muted);color:var(--sub);display:grid;place-items:center;margin:0 auto 12px}
+.ex-state .ei.err{background:var(--c-error-soft);color:var(--c-error)}
+.ex-state .serif{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:4px}
+.ex-state p{margin:0 auto 16px;color:var(--sub);font-size:14px;max-width:420px}
 .ex-state .row{justify-content:center}
 .wcard .h a{margin-left:8px}
-.ex-proto{position:fixed;left:122px;bottom:14px;z-index:100;min-height:30px;display:flex;align-items:center;gap:8px;padding:2px 3px 2px 12px;border-radius:16px;background:#1F1E1C;color:#EAE6DC;font-size:12px;opacity:.86}
+.ex-proto{position:fixed;left:122px;bottom:14px;z-index:100;min-height:30px;display:flex;align-items:center;gap:8px;padding:2px 3px 2px 12px;border-radius:12px;background:var(--c-surface-dark);color:var(--c-on-dark);font-size:12px;opacity:.86}
+/* 深色下底色和画布几乎一样，加一圈细线才看得出边界 */
+:root[data-theme=dark] .ex-proto{box-shadow:0 0 0 1px var(--c-line-strong)}
 .ex-proto:hover{opacity:1}
-.ex-proto>button{height:26px;color:#EAE6DC;padding-right:8px}
+.ex-proto>button{height:26px;color:var(--c-on-dark);padding-right:8px}
 .ex-proto .seg[hidden]{display:none}
 .ex-proto .seg{padding:2px}.ex-proto .seg button{height:24px;padding:0 10px;font-size:12px}
-.mcard .meta .tag.line{color:#4D4A43}
+.mcard .meta .tag.line{color:var(--c-ink-tag)}
 </style>
 </head>
 <body>
@@ -119,7 +125,7 @@ function renderWork() {
       <div class="m-bot" style="margin-top:16px">${av(s.k, 28)}<div class="bd"><div class="who">${agentName(s.k)}</div><div>${esc(w.r)}</div>
         ${s.run ? `<div class="steps">${w.steps.map((t, i) => i < w.steps.length - 1 ? `<div class="s done">${ic("check", 14, 2)}${t}</div>` : `<div class="s"><span class="spin"></span>${t}</div>`).join("")}</div>
           <div class="row" style="margin-top:12px"><a class="btn ghost sm" style="text-decoration:none" href="chat.html?session=${s.id}">${ic("eye", 15)}看执行过程</a></div>`
-        : w.file ? `<div class="deliver"><div class="t">${ic("check", 16, 2)}成果已交付${gap("A2", "交付物")}</div><div class="row" style="margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px">${ic("file", 20)}<div><div style="font-weight:500">${w.file}</div><div class="muted small">${w.fs}</div></div><a class="btn ghost sm" style="margin-left:auto;text-decoration:none" href="chat.html?session=${s.id}">在对话里打开</a></div></div>`
+        : w.file ? `<div class="deliver"><div class="t">${ic("check", 16, 2)}成果已交付${gap("A2", "交付物")}</div><div class="row" style="margin-top:10px;background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px">${ic("file", 20)}<div><div style="font-weight:500">${w.file}</div><div class="muted small">${w.fs}</div></div><a class="btn ghost sm" style="margin-left:auto;text-decoration:none" href="chat.html?session=${s.id}">在对话里打开</a></div></div>`
         : `<div class="row" style="margin-top:12px"><a class="btn ghost sm" style="text-decoration:none" href="chat.html?session=${s.id}">${ic("chat", 15)}接着问</a></div>`}
       </div></div>
     </div>
@@ -151,18 +157,18 @@ function renderMarket() {
     return;
   }
   if (S.load === "error") {
-    box.innerHTML = `<div class="ex-state"><div class="serif">市场加载失败</div><p>网络异常或服务暂时不可用（请求超时）。你的会话和智能体不受影响。</p><div class="row"><button class="btn" data-a="ex-retry">${ic("refresh", 16)}重试</button></div></div>`;
+    box.innerHTML = `<div class="ex-state"><div class="ei err">${ic("warn", 20)}</div><div class="serif">市场加载失败</div><p>网络异常或服务暂时不可用（请求超时）。你的会话和智能体不受影响。</p><div class="row"><button class="btn" data-a="ex-retry">${ic("refresh", 16)}重试</button></div></div>`;
     return;
   }
   if (S.load === "none") {
-    box.innerHTML = `<div class="ex-state"><div class="serif">还没有上架的智能体</div><p>管理员还没有把智能体上架到市场。你可以先自己做一个。</p><div class="row"><a class="btn" style="text-decoration:none" href="studio.html">前往我的智能体</a><a class="btn ghost" style="text-decoration:none" href="studio.html#new">${ic("plus", 16)}新建智能体</a></div></div>`;
+    box.innerHTML = `<div class="ex-state"><div class="ei">${ic("store", 20)}</div><div class="serif">还没有上架的智能体</div><p>管理员还没有把智能体上架到市场。你可以先自己做一个。</p><div class="row"><a class="btn" style="text-decoration:none" href="studio.html">前往我的智能体</a><a class="btn ghost" style="text-decoration:none" href="studio.html#new">${ic("plus", 16)}新建智能体</a></div></div>`;
     return;
   }
   const q = S.q.trim();
   let list = MARKET.filter((m) => (S.cat === "全部" || m.cat === S.cat) && (!q || (m.n + m.d).toLowerCase().includes(q.toLowerCase())));
   list = list.slice().sort((a, b) => (S.sort === "hot" ? usesNum(b.uses) - usesNum(a.uses) : LISTED[b.k].localeCompare(LISTED[a.k])));
   box.innerHTML = list.length ? `<div class="mgrid">${list.map(card).join("")}</div>`
-    : `<div class="ex-state"><div class="serif">没有符合条件的智能体</div><p>${q ? `「${esc(q)}」` : ""}${S.cat !== "全部" ? `在「${S.cat}」分类下` : ""}没有找到。换个关键词，或者让智能体设计器做一个。</p>
+    : `<div class="ex-state"><div class="ei">${ic("search", 20)}</div><div class="serif">没有符合条件的智能体</div><p>${q ? `「${esc(q)}」` : ""}${S.cat !== "全部" ? `在「${S.cat}」分类下` : ""}没有找到。换个关键词，或者让智能体设计器做一个。</p>
       <div class="row"><button class="btn ghost" data-a="ex-clear">清除筛选</button><a class="btn" style="text-decoration:none" href="studio.html?desc=${encodeURIComponent(q ? "做一个" + q + "助手" : "")}#new">${ic("sparkle", 16)}让智能体设计器做一个</a></div></div>`;
 }
 function load(ms = 900) {

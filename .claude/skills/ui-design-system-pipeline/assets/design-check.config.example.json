@@ -21,7 +21,24 @@
   "extraRoundedArbitrary": ["inherit"],
   "prototypeIgnoreLinePatterns": [],
   "copyRules": [
-    { "pattern": "暂无", "message": "文案「暂无…」改成「还没有…」" },
-    { "pattern": ">\\s*确定\\s*<", "message": "按钮不写「确定」，写说明结果的动词短语" }
-  ]
+    {
+      "pattern": "暂无",
+      "message": "文案「暂无…」改成「还没有…」"
+    },
+    {
+      "pattern": ">\\s*确定\\s*<",
+      "message": "按钮不写「确定」，写说明结果的动词短语"
+    }
+  ],
+  "interaction": {
+    "pages": null,
+    "ignorePages": [],
+    "ignoreSelectors": [],
+    "ignoreDelegated": [],
+    "openers": ["#newBtn"],
+    "urlQuery": "",
+    "readyExpression": null,
+    "settleMs": 800,
+    "viewport": [1440, 900]
+  }
 }

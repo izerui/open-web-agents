@@ -8,13 +8,14 @@
 .ab-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
 .ab-stats .stat .l{font-size:13px;color:var(--sub)}
 .ab-stats .stat .n{margin:4px 0 2px}
-.ab-bar{height:6px;border-radius:3px;background:#ECEAE3;overflow:hidden;margin-top:8px}
-.ab-bar i{display:block;height:100%;background:var(--ok)}
+.ab-bar{height:6px;border-radius:3px;background:var(--c-control-groove);overflow:hidden;margin-top:8px}
+.ab-bar i{display:block;height:100%;background:var(--c-brand)}
+.owa-reveal .ab-bar i{transform-origin:left;animation:owa-grow-x .35s var(--ease) backwards}
 .ab-sech{display:flex;align-items:center;gap:12px;padding:18px 22px 10px}
 .ab-sech h3{margin:0;font-size:16px}
 .ab-pk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
 .ab-pkc{padding:20px;display:flex;flex-direction:column;gap:6px}
-.ab-pkc .nm{font-family:var(--serif);font-weight:700;font-size:18px}
+.ab-pkc .nm{font-family:var(--serif);font-weight:650;font-size:18px}
 .ab-pkc .cr{font-size:28px;font-weight:600;font-family:var(--serif);line-height:1.2}
 .ab-pkc .pr{font-size:15px}
 .ab-pkc .btn{margin-top:8px}
@@ -23,12 +24,12 @@
 .ab-plus{color:var(--ok)}
 .ab-tools{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .ab-tools select.inp{width:auto;min-width:140px}
-.ab-filter{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;border-radius:16px;background:var(--btn);color:#fff;font-size:13px}
-.ab-filter button{height:24px;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-size:12px}
+.ab-filter{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;border-radius:12px;background:var(--btn);color:var(--c-on-primary);font-size:13px}
+.ab-filter button{height:24px;padding:0 10px;border-radius:12px;background:color-mix(in srgb,var(--c-on-primary) 16%,transparent);color:var(--c-on-primary);font-size:12px}
 .ab-foot{display:flex;justify-content:center;align-items:center;gap:8px;padding:14px}
-.ab-tot td{font-weight:600;background:#FAF9F6}
+.ab-tot td{font-weight:600;background:var(--c-surface-row-hover)}
 .ab-sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);cursor:pointer}
-.ab-sw input{width:16px;height:16px;accent-color:#1C1C1C}
+.ab-sw input{width:16px;height:16px;accent-color:var(--c-primary)}
 </style>
 </head>
 <body>
@@ -137,7 +138,7 @@ function overview() {
       <section class="card"><div class="ab-sech"><h3>最近流水</h3><button class="link small" style="margin-left:auto" data-a="tab" data-t="ledger">查看全部流水</button></div>${ledgerTable(ledger.slice(0, 5))}<div style="height:6px"></div></section>
       <section class="card" style="padding:20px 22px">
         <h3 style="margin:0 0 4px;font-size:16px">本月花在哪</h3><p class="muted small" style="margin:0 0 12px">按来源，实际扣除</p>
-        ${BASE.source.map(([n, , d]) => `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><span>${n}</span><span class="ab-num">${d.toLocaleString()}</span></div><div class="ab-bar" style="margin-top:4px"><i style="width:${(d / 1862) * 100}%;background:#8A867C"></i></div></div>`).join("")}
+        ${BASE.source.map(([n, , d]) => `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><span>${n}</span><span class="ab-num">${d.toLocaleString()}</span></div><div class="ab-bar" style="margin-top:4px"><i style="width:${(d / 1862) * 100}%;background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))"></i></div></div>`).join("")}
         <button class="btn ghost sm" style="margin-top:6px" data-a="tab" data-t="cost">看运行消耗明细</button>
         <hr style="border:0;border-top:1px solid var(--line2);margin:18px 0 14px">
         <div class="row"><div><div style="font-weight:600">积分不够了？</div><div class="small muted">买固定积分包，管理员人工确认后到账</div></div><button class="btn sm" style="margin-left:auto" data-a="tab" data-t="packages">去充值</button></div>

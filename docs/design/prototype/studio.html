@@ -7,64 +7,75 @@
 <style>
 .st-wrap{padding:34px 56px 64px;max-width:1440px}
 .st-head{display:flex;align-items:flex-end;gap:16px;margin-bottom:22px}
-.st-head h1{font-family:var(--serif);font-size:36px;margin:0;line-height:1.2}
+.st-head h1{font-family:var(--serif);font-size:36px;font-weight:650;letter-spacing:-.018em;margin:0;line-height:1.2}
 .st-head p{margin:6px 0 0;font-size:15px;color:var(--sub)}
 .st-tools{display:flex;align-items:center;gap:10px;margin-bottom:18px}
 .st-tools .seg b{font-weight:500;color:var(--sub);margin-left:4px}
 .st-search{position:relative;width:280px;margin-left:auto}
 .st-search span{position:absolute;left:12px;top:10px;color:var(--sub)}
-.st-search .inp{padding-left:38px;border-radius:999px}
+.st-search .inp{padding-left:38px}
 .st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.st-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 20px 16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:box-shadow .2s,transform .2s;position:relative}
-.st-card:hover{box-shadow:0 10px 30px rgba(60,50,30,.08);transform:translateY(-2px)}
-.st-card .nm{font-family:var(--serif);font-weight:700;font-size:18px;line-height:1.3}
+.st-card{background:var(--c-surface);border:1px solid var(--c-line-soft);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:20px 20px 16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:box-shadow .2s,transform .2s;position:relative}
+.st-card:hover{box-shadow:var(--sh-pop);border-color:var(--c-line-hover);transform:translateY(-2px)}
+.st-card.st-skel:hover{box-shadow:var(--sh-card);border-color:var(--c-line-soft);transform:none}
+.st-card .nm{font-family:var(--serif);font-weight:650;letter-spacing:-.018em;font-size:18px;line-height:1.3}
 .st-card .id{font-family:var(--mono);font-size:12px;color:var(--sub)}
-.st-card .ds{color:#4D4A43;font-size:14px;min-height:44px}
+.st-card .ds{color:var(--c-ink-tag);font-size:14px;min-height:44px}
 .st-badges{display:flex;gap:6px;flex-wrap:wrap}
 .st-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line2);padding-top:12px;margin-top:2px;font-size:13px;color:var(--sub)}
 .st-foot .acts{margin-left:auto;display:flex;gap:6px}
-.st-more{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--sub);margin-left:auto;flex:none}
-.st-more:hover{background:#F2F0EA;color:var(--ink)}
-.menu .st-dis{color:#8A867C;cursor:not-allowed;height:auto;min-height:38px;padding:6px 12px;flex-wrap:wrap}
+.st-more{width:34px;height:34px;border-radius:var(--r-ctl);display:grid;place-items:center;color:var(--sub);margin-left:auto;flex:none}
+.st-more:hover{background:var(--c-surface-hover);color:var(--ink)}
+.st-more:active{background:var(--c-surface-hover-strong)}
+.menu .st-dis{color:var(--c-faint);cursor:not-allowed;height:auto;min-height:38px;padding:6px 12px;flex-wrap:wrap}
 .menu .st-dis:hover{background:none}
 .menu .st-dis small{width:100%;padding-left:26px;font-size:12px;color:var(--sub)}
 .menu .st-del{color:var(--bad)}
-.st-skel i{display:block;border-radius:8px;background:linear-gradient(90deg,#EFEDE7 0%,#F7F6F2 50%,#EFEDE7 100%);background-size:200% 100%;animation:stsh 1.2s linear infinite}
-@keyframes stsh{from{background-position:200% 0}to{background-position:-200% 0}}
-.st-state{background:#fff;border:1px solid var(--line);border-radius:18px;padding:56px 24px;text-align:center}
-.st-state .serif{font-size:22px;margin-bottom:6px}
-.st-state p{margin:0 0 18px;color:var(--sub);font-size:15px}
+/* 加载占位：和共用层 .owa-skel-bar 同一套浅灰扫光 */
+.st-skel i{display:block;border-radius:5px;background:linear-gradient(90deg,var(--c-surface-muted) 0%,var(--c-surface-subtle) 50%,var(--c-surface-muted) 100%) 0 0/200% 100%;animation:owa-shim 1.2s linear infinite}
+/* 空状态：和 PawMaaS .empty 一样（44px 灰底图标块、600 标题、灰色说明、按钮居中） */
+.st-state{background:var(--c-surface);border:1px solid var(--c-line-soft);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:56px 24px;text-align:center}
+.st-state .ei{width:44px;height:44px;border-radius:12px;background:var(--c-surface-muted);color:var(--sub);display:grid;place-items:center;margin:0 auto 12px}
+.st-state .serif{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:4px}
+.st-state p{margin:0 auto 16px;color:var(--sub);font-size:14px;max-width:460px}
 .st-state .row{justify-content:center}
-.st-tbl{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.st-tbl{background:var(--c-surface);border:1px solid var(--c-line-soft);border-radius:var(--r-card);box-shadow:var(--sh-card);overflow:hidden}
 /* 新建弹层 */
 .nw-modes{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:8px;margin:16px 0 18px}
-.nw-mode{border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;background:#fff;min-height:84px}
-.nw-mode:hover{border-color:#BDB8AC}
-.nw-mode.pri{background:#F4F2EC;border-color:#E6E3DB}
-.nw-mode.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.nw-mode{border:1px solid var(--line);border-radius:var(--r-ctl);padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;background:var(--c-surface);min-height:84px}
+.nw-mode:hover{border-color:var(--c-line-hover);background:var(--c-surface-muted)}
+.nw-mode:active{transform:scale(.98)}
+/* 推荐方式只用橙色图标点出来，不再整块浅橙底，免得和「选中」混淆 */
+.nw-mode.pri .t svg{color:var(--c-primary)}
+.nw-mode.on,.nw-mode.on:hover{border-color:var(--c-accent-line);background:var(--c-accent);box-shadow:inset 0 0 0 1px var(--c-accent-line)}
+.nw-mode.on .t{color:var(--c-primary-hover)}
 .nw-mode .t{font-weight:600;display:flex;align-items:center;gap:6px}
 .nw-mode .d{font-size:12px;color:var(--sub);line-height:1.45}
-.nw-mode.off .t{color:#6B6860}
+.nw-mode.off .t{color:var(--c-muted)}
 .nw-pick{display:flex;gap:8px;flex-wrap:wrap}
 .nw-pick button{border-radius:50%;padding:2px;border:2px solid transparent}
-.nw-pick button.on{border-color:var(--ink)}
-.nw-list{border:1px solid var(--line);border-radius:12px;max-height:290px;overflow:auto}
+.nw-pick button:hover{border-color:var(--c-line-hover)}
+.nw-pick button.on{border-color:var(--c-primary)}
+.nw-list{border:1px solid var(--line);border-radius:10px;max-height:290px;overflow:auto}
 .nw-it{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line2);width:100%;text-align:left}
 .nw-it:last-child{border-bottom:0}
-.nw-it:hover{background:#FAF9F6}
-.nw-it .dot{width:16px;height:16px;border-radius:50%;border:1.5px solid #B5B0A4;flex:none;margin-left:auto}
-.nw-it.on{background:#F6F5F1}
-.nw-it.on .dot{border:5px solid var(--ink)}
+.nw-it:hover{background:var(--c-surface-row-hover)}
+.nw-it .dot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--c-control-border);flex:none;margin-left:auto}
+.nw-it.on{background:var(--c-accent);box-shadow:inset 3px 0 0 var(--c-primary)}
+.nw-it.on .dot{border:5px solid var(--c-primary)}
 .nw-tpls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.nw-tpl{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-align:left;background:#fff}
-.nw-tpl:hover{border-color:#BDB8AC}
-.nw-tpl.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.nw-tpl{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;text-align:left;background:var(--c-surface)}
+.nw-tpl:hover{border-color:var(--c-line-hover);background:var(--c-surface-muted)}
+.nw-tpl:active{transform:scale(.98)}
+.nw-tpl.on,.nw-tpl.on:hover{border-color:var(--c-accent-line);background:var(--c-accent);box-shadow:inset 0 0 0 1px var(--c-accent-line)}
 .nw-err{color:var(--bad);font-size:12px;min-height:18px}
 /* 只读抽屉 */
-.ro-note{display:flex;gap:10px;background:#F2F1EC;border-radius:12px;padding:12px 14px;font-size:14px;color:#3C3A35;margin-bottom:14px}
-.st-proto{position:fixed;left:122px;bottom:14px;z-index:100;min-height:30px;display:flex;align-items:center;gap:8px;padding:2px 3px 2px 12px;border-radius:16px;background:#1F1E1C;color:#EAE6DC;font-size:12px;opacity:.86}
+.ro-note{display:flex;gap:10px;background:var(--c-surface-panel);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--c-ink-secondary);margin-bottom:14px}
+.st-proto{position:fixed;left:122px;bottom:14px;z-index:100;min-height:30px;display:flex;align-items:center;gap:8px;padding:2px 3px 2px 12px;border-radius:12px;background:var(--c-surface-dark);color:var(--c-on-dark);font-size:12px;opacity:.86}
+/* 深色下底色和画布几乎一样，加一圈细线才看得出边界 */
+:root[data-theme=dark] .st-proto{box-shadow:0 0 0 1px var(--c-line-strong)}
 .st-proto:hover{opacity:1}
-.st-proto>button{height:26px;color:#EAE6DC;padding-right:8px}
+.st-proto>button{height:26px;color:var(--c-on-dark);padding-right:8px}
 .st-proto .seg[hidden]{display:none}
 .st-proto .seg{padding:2px}.st-proto .seg button{height:24px;padding:0 10px;font-size:12px}
 </style>
@@ -139,13 +150,13 @@ function renderList() {
     return;
   }
   if (!S.agents.length) {
-    box.innerHTML = `<div class="st-state"><div style="display:flex;justify-content:center;margin-bottom:16px">${av("builder", 64)}</div><div class="serif">还没有智能体</div><p>说清规则，智能体设计器帮你配好模型、工具、知识和评测；也可以先去探索里克隆一个现成的。</p>
+    box.innerHTML = `<div class="st-state"><div style="display:flex;justify-content:center;margin-bottom:14px">${av("builder", 56)}</div><div class="serif">还没有智能体</div><p>说清规则，智能体设计器帮你配好模型、工具、知识和评测；也可以先去探索里克隆一个现成的。</p>
       <div class="row"><button class="btn" data-a="st-new">${ic("plus", 16, 2)}新建智能体</button><a class="btn ghost" style="text-decoration:none" href="explore.html">去探索看看</a></div></div>`;
     return;
   }
   const list = visible();
   if (!list.length) {
-    box.innerHTML = `<div class="st-state"><div class="serif">${S.q ? "没有匹配的智能体" : S.tab === "shared" ? "还没有人分享智能体给你" : "这里还没有智能体"}</div><p>${S.q ? `没有名称、ID 或描述包含「${esc(S.q)}」的智能体。` : "别人把智能体分享给你后，会出现在这里。"}</p><div class="row">${S.q ? '<button class="btn ghost" data-a="st-clear">清除搜索</button>' : ""}<button class="btn" data-a="st-new">${ic("plus", 16, 2)}新建智能体</button></div></div>`;
+    box.innerHTML = `<div class="st-state"><div class="ei">${ic(S.q ? "search" : "users", 20)}</div><div class="serif">${S.q ? "没有匹配的智能体" : S.tab === "shared" ? "还没有人分享智能体给你" : "这里还没有智能体"}</div><p>${S.q ? `没有名称、ID 或描述包含「${esc(S.q)}」的智能体。` : "别人把智能体分享给你后，会出现在这里。"}</p><div class="row">${S.q ? '<button class="btn ghost" data-a="st-clear">清除搜索</button>' : ""}<button class="btn" data-a="st-new">${ic("plus", 16, 2)}新建智能体</button></div></div>`;
     return;
   }
   if (S.view === "card") { box.innerHTML = `<div class="st-grid">${list.map(card).join("")}</div>`; return; }
@@ -296,7 +307,7 @@ async function nwOk(btn) {
   } else if (S.mode === "tpl") {
     to = "build.html?tpl=" + NW.tpl + "&name=" + encodeURIComponent(($("#nw-tn")?.value || "").trim()) + "#new-blank";
   }
-  btn.disabled = true; btn.innerHTML = '<span class="spin" style="border-color:#8A867C;border-top-color:#fff"></span>正在创建草稿…';
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>正在创建草稿…';
   await later(900);
   if (S.mode === "clone") toast(`已克隆「${MARKET.find((m) => m.k === S.cloneSel).n}」到我的智能体`);
   else if (S.mode === "tpl") toast(`已用「${TPLS.find((x) => x.id === NW.tpl).n}」模板创建草稿`);

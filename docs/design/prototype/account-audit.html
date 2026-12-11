@@ -9,9 +9,9 @@
 .aa-tools select.inp{width:260px}
 .aa-num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .aa-actor{display:flex;align-items:center;gap:8px;white-space:nowrap}
-.aa-face{width:24px;height:24px;border-radius:50%;background:#D9D1C1;display:grid;place-items:center;font-size:12px;font-weight:600;color:#3C3A35;flex:none}
-.aa-face.k{background:#1F1E1C;color:#fff}
-.aa-face.n{background:#F1EFEA;color:var(--sub)}
+.aa-face{width:24px;height:24px;border-radius:50%;background:var(--c-face);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--c-ink-secondary);flex:none}
+.aa-face.k{background:var(--c-surface-dark);color:var(--c-on-dark-strong)}
+.aa-face.n{background:var(--c-surface-well);color:var(--sub)}
 .aa-act{white-space:nowrap}
 .aa-sens{color:var(--warnt);font-weight:600}
 .aa-foot{display:flex;justify-content:center;align-items:center;gap:8px;padding:14px}
@@ -84,7 +84,7 @@ function render() {
   const all = loaded ? rows.concat(moreRows) : rows;
   const list = all.filter((r) => !filter || r.a === filter);
   $("#aa-n").textContent = loading ? "" : `${list.length} 条`;
-  if (loading) { $("#aa-tb").innerHTML = `<div class="aa-foot" style="padding:60px"><span class="spin"></span><span class="muted">正在载入…</span></div>`; return; }
+  if (loading) { $("#aa-tb").innerHTML = OWA.skel.table(6, 5); return; }
   if (!list.length) {
     $("#aa-tb").innerHTML = `<div class="empty-state"><div class="serif">没有「${LABEL[filter] || "任何"}」的记录</div><p class="muted" style="margin:0 0 16px">换一个操作类型，或者加载更早的记录。</p><div class="row" style="justify-content:center"><button class="btn ghost sm" data-a="clear">看全部类型</button>${loaded ? "" : `<button class="btn ghost sm" data-a="more">加载更早的</button>`}</div></div>`;
     return;

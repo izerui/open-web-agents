@@ -12,12 +12,12 @@ body{min-width:0}
 .mo-top{display:flex;align-items:flex-end;gap:24px;margin-bottom:36px}
 .mo-top h1{font-family:var(--serif);font-size:34px;margin:0;line-height:1.2}
 .mo-top p{margin:8px 0 0;color:var(--sub);font-size:15px;max-width:760px}
-.mo-grp{display:grid;grid-template-columns:300px minmax(0,1fr);gap:48px;padding:36px 0;border-top:1px solid #E6E3DB}
+.mo-grp{display:grid;grid-template-columns:300px minmax(0,1fr);gap:48px;padding:36px 0;border-top:1px solid var(--c-line)}
 .mo-grp.rev{grid-template-columns:minmax(0,1fr) 300px}
 .mo-grp.rev .mo-gt{order:2}
 .mo-gt h2{font-family:var(--serif);font-size:26px;margin:0 0 8px;line-height:1.25}
-.mo-gt p{margin:0 0 14px;color:#4D4A43;font-size:15px}
-.mo-gt .try{font-size:14px;color:#4D4A43;padding-left:18px;margin:0}
+.mo-gt p{margin:0 0 14px;color:var(--c-ink-tag);font-size:15px}
+.mo-gt .try{font-size:14px;color:var(--c-ink-tag);padding-left:18px;margin:0}
 .mo-gt .try li{margin-bottom:6px}
 .mo-gt .need{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--sub)}
 .mo-phs{display:flex;gap:44px;align-items:flex-start;flex-wrap:wrap}
@@ -28,7 +28,7 @@ body{min-width:0}
 .mo-lab span{font-size:13px;color:var(--sub)}
 .mo-demo{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
 .mo-demo .seg button{height:28px;font-size:12px;padding:0 12px}
-.mo-cell.big .phone{box-shadow:0 40px 80px rgba(40,35,25,.24)}
+.mo-cell.big .phone{box-shadow:var(--sh-pop)}
 
 /* 手机内 */
 .scr{font-size:16px;line-height:1.5}
@@ -40,47 +40,49 @@ body{min-width:0}
 .mo-hd{display:flex;align-items:center;gap:8px;padding:2px 10px 8px;min-height:56px;flex:none}
 .mo-hd .t{font-weight:600;font-size:17px;line-height:1.3}
 .mo-hd .s{font-size:13px;color:var(--sub);line-height:1.3}
-.mo-ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none;color:var(--ink)}
-.mo-ib:hover{background:#ECEAE3}
-.mo-ib.on{background:#E6E3DB}
-.mo-tb{height:76px;flex:none;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:6px;background:#fff}
+.mo-ib{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;color:var(--ink)}
+.mo-ib:hover{background:var(--c-control-groove)}
+.mo-ib.on{background:var(--c-line)}
+.mo-tb{height:76px;flex:none;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:6px;background:var(--c-surface)}
 .mo-tb button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--sub);min-width:64px;min-height:50px}
 .mo-tb button.on{color:var(--ink);font-weight:600}
-.mo-ask{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px 4px 4px 18px;margin:14px 0 6px}
+.mo-ask{display:flex;align-items:center;background:var(--c-surface);border:1px solid var(--line);border-radius:14px;padding:4px 4px 4px 18px;margin:14px 0 6px}
 .mo-ask input{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:16px;height:44px}
-.mo-send{width:44px;height:44px;border-radius:50%;background:var(--btn);color:#fff;display:grid;place-items:center;flex:none}
-.mo-send[disabled]{background:#D9D5CB;color:#6B6860}
+.mo-send{width:44px;height:44px;border-radius:50%;background:var(--btn);color:var(--c-on-primary);display:grid;place-items:center;flex:none}
+.mo-send[disabled]{background:var(--c-line-strong);color:var(--c-muted)}
 .mo-send.stop{background:var(--bad)}
 .mo-cats{display:flex;gap:8px;overflow-x:auto;margin:10px -18px 12px;padding:0 18px;scrollbar-width:none}
 .mo-cats::-webkit-scrollbar{display:none}
-.mo-cat{flex:none;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:#fff;font-size:15px;color:#3C3A35}
-.mo-cat.on{background:var(--btn);border-color:var(--btn);color:#fff}
-.mo-card{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.mo-cat{flex:none;height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--c-surface);font-size:15px;color:var(--c-ink-secondary)}
+.mo-cat.on{background:var(--c-accent);color:var(--c-primary-hover);border-color:var(--c-accent-line)}
+.mo-card{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
 .mo-card .n{font-weight:600;font-size:16px}
-.mo-card .d{font-size:14px;color:#4D4A43;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 6px}
+.mo-card .d{font-size:14px;color:var(--c-ink-tag);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 6px}
 .mo-card .m{font-size:13px;color:var(--sub);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.mo-skel{background:#fff;border:1px solid var(--line);border-radius:18px;height:96px;margin-bottom:10px;position:relative;overflow:hidden}
-.mo-skel::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#F2F1EC,transparent);animation:mosk 1.2s infinite}
+.mo-skel{background:var(--c-surface);border:1px solid var(--line);border-radius:12px;height:96px;margin-bottom:10px;position:relative;overflow:hidden}
+.mo-skel::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--c-surface-panel),transparent);animation:mosk 1.2s infinite}
 @keyframes mosk{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .mo-empty{text-align:center;padding:48px 10px;color:var(--sub);font-size:15px}
 .mo-empty .serif{font-size:20px;color:var(--ink);margin-bottom:6px}
-.mo-btn{height:48px;border-radius:999px;font-size:16px;width:100%}
+.mo-btn{height:48px;border-radius:10px;font-size:16px;width:100%}
 .mo-btn.half{flex:1;width:auto}
 .mo-sec{font-size:14px;color:var(--sub);margin:18px 0 8px;display:flex;align-items:center;justify-content:space-between}
-.mo-chip{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:#fff;font-size:15px;text-align:left;margin:0 6px 8px 0}
+.mo-chip{min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:var(--c-surface);font-size:15px;text-align:left;margin:0 6px 8px 0}
 .mo-fold{width:100%;display:flex;align-items:center;gap:8px;justify-content:space-between;text-align:left;font-size:15px;border-top:1px solid var(--line2)}
 .mo-fold .chev{transition:transform .2s;color:var(--sub)}
 .mo-fold.open .chev{transform:rotate(90deg)}
-.mo-json{font-family:var(--mono);font-size:13px;background:#F1EFEA;border-radius:12px;padding:10px 12px;white-space:pre-wrap;margin:4px 0 10px;color:#1B1B1A}
+.mo-json{font-family:var(--mono);font-size:13px;background:var(--c-surface-well);border-radius:12px;padding:10px 12px;white-space:pre-wrap;margin:4px 0 10px;color:var(--c-ink)}
 /* 会话列表 */
-.mo-search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:0 14px;height:44px;margin-bottom:6px;color:var(--sub)}
+.mo-search{display:flex;align-items:center;gap:8px;background:var(--c-surface);border:1px solid var(--line);border-radius:14px;padding:0 14px;height:44px;margin-bottom:6px;color:var(--sub)}
 .mo-search input{flex:1;min-width:0;border:0;outline:none;font-size:16px;background:transparent}
 .mo-grph{font-size:13px;color:var(--sub);margin:14px 2px 6px}
-.mo-srow{position:relative;border-radius:16px;overflow:hidden;margin-bottom:6px}
-.mo-sact{position:absolute;top:1px;right:1px;bottom:1px;display:flex;border-radius:0 14px 14px 0;overflow:hidden}
-.mo-sact button{width:64px;color:#fff;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.mo-sfg{position:relative;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;min-height:68px;transition:transform .2s;touch-action:pan-y;user-select:none;cursor:pointer;-webkit-user-select:none}
+.mo-srow{position:relative;border-radius:12px;overflow:hidden;margin-bottom:6px}
+.mo-sact{position:absolute;top:1px;right:1px;bottom:1px;display:flex;border-radius:0 10px 10px 0;overflow:hidden}
+.mo-sact button{width:64px;color:var(--c-on-primary);font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mo-sfg{position:relative;display:flex;align-items:center;gap:12px;background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:68px;transition:transform .2s;touch-action:pan-y;user-select:none;cursor:pointer;-webkit-user-select:none}
 .mo-sfg.drag{transition:none}
+@media (hover:hover){.mo-sfg:not(.open):hover{border-color:var(--c-line-dashed)}}
+.mo-sfg:active{background:var(--c-surface-subtle)}
 .mo-sfg.open{transform:translateX(-192px)}
 .mo-sfg .t{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mo-sfg .s{font-size:13px;color:var(--sub)}
@@ -90,105 +92,106 @@ body{min-width:0}
 .mo-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:56px;padding:6px 4px;border-bottom:1px solid var(--line2);font-size:16px}
 .mo-row:last-child{border-bottom:0}
 .mo-row .r{margin-left:auto;color:var(--sub);font-size:14px;display:flex;align-items:center;gap:6px}
-.mo-list{background:#fff;border:1px solid var(--line);border-radius:18px;padding:0 12px;margin-bottom:12px}
+.mo-list{background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:12px}
 /* 对话 */
 .mo-chat{display:flex;flex-direction:column;gap:14px;padding-top:12px}
-.mo-me{align-self:flex-end;background:#E2E9E3;border-radius:18px 18px 6px 18px;padding:10px 14px;max-width:86%;font-size:16px}
-.mo-att{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:13px;margin-top:6px;color:#4D4A43}
+.mo-me{align-self:flex-end;background:var(--c-user-bubble);border-radius:18px 18px 6px 18px;padding:10px 14px;max-width:86%;font-size:16px}
+.mo-att{display:inline-flex;align-items:center;gap:6px;background:var(--c-surface);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:13px;margin-top:6px;color:var(--c-ink-tag)}
 .mo-who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin-bottom:6px}
-.mo-tool{border:1px solid var(--line);border-radius:14px;background:#FBFAF7;margin-bottom:8px;overflow:hidden}
-.mo-tool>button{width:100%;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px;color:#4D4A43;text-align:left}
+.mo-tool{border:1px solid var(--line);border-radius:10px;background:var(--c-surface-subtle);margin-bottom:8px;overflow:hidden}
+.mo-tool>button{width:100%;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px;color:var(--c-ink-tag);text-align:left}
 .mo-tool .it{display:flex;align-items:center;gap:8px;width:100%;padding:0 12px;font-size:14px;text-align:left;border-top:1px solid var(--line2)}
 .mo-tool .it .x{margin-left:auto;color:var(--sub);font-size:12px}
 .mo-meta{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--sub);margin-top:4px}
-.mo-meta button{min-height:44px;padding:0 10px;border-radius:22px;display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#4D4A43}
-.mo-askc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px}
-.mo-askc.done{background:#F6F5F1}
+.mo-meta button{min-height:44px;padding:0 10px;border-radius:14px;display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--c-ink-tag)}
+.mo-askc{background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.mo-askc.done{background:var(--c-surface-muted)}
 .mo-askc .q{font-weight:600;font-size:16px;margin:4px 0 10px}
-.mo-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:#FBFAF7;font-size:15px;text-align:left;margin-bottom:6px}
-.mo-opt .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid #B5B0A4;flex:none}
-.mo-opt.on{border-color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--ink)}
+.mo-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--c-surface-subtle);font-size:15px;text-align:left;margin-bottom:6px}
+.mo-opt .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--c-control-border);flex:none}
+.mo-opt.on{background:var(--c-accent);color:var(--c-primary-hover);border-color:var(--c-accent-line);box-shadow:inset 0 0 0 1px var(--c-accent-line)}
 .mo-opt.on .dot{border:5px solid var(--ink)}
 .mo-opt[disabled]{opacity:.75;cursor:default}
 .mo-other{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;outline:none;margin-bottom:6px}
-.mo-apc{border:1px solid #E7C78C;background:#FFF9EC;border-radius:18px;padding:14px}
+.mo-apc{border:1px solid var(--c-warning-line);background:var(--c-warning-surface);border-radius:12px;padding:14px}
 .mo-apc .h{display:flex;align-items:center;gap:8px;color:var(--warnt);font-weight:600;font-size:15px}
 .mo-comp{flex:none;padding:6px 12px 12px;background:var(--bg);position:relative}
-.mo-cbox{background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px 4px 4px 4px}
+.mo-cbox{background:var(--c-surface);border:1px solid var(--line);border-radius:14px;padding:4px 4px 4px 4px}
 .mo-cbox textarea{width:100%;border:0;outline:none;resize:none;font-size:16px;line-height:1.45;height:46px;padding:10px 12px 0;background:transparent}
 .mo-cbar{display:flex;align-items:center;gap:2px}
-.mo-ring{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:22px}
-.mo-ring span{position:absolute;font-size:12px;font-weight:600;color:#4D4A43}
-.mo-slash{position:absolute;left:12px;right:12px;bottom:100%;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.1);padding:6px;z-index:3}
+.mo-ring{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:14px}
+.mo-ring span{position:absolute;font-size:12px;font-weight:600;color:var(--c-ink-tag)}
+.mo-slash{position:absolute;left:12px;right:12px;bottom:100%;background:var(--c-surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.1);padding:6px;z-index:3}
 .mo-slash button{display:flex;width:100%;align-items:center;gap:10px;padding:0 10px;border-radius:10px;font-size:15px;text-align:left}
-.mo-slash button:hover,.mo-slash button.sel{background:#F4F2EC}
+.mo-slash button:hover,.mo-slash button.sel{background:var(--c-surface-selected)}
 .mo-slash code{font-family:var(--mono);font-size:14px;width:72px}
 .mo-attq{display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px 0}
-.mo-attq span{display:inline-flex;align-items:center;gap:4px;background:#F1EFEA;border-radius:10px;padding:0 0 0 10px;font-size:13px}
+.mo-attq span{display:inline-flex;align-items:center;gap:4px;background:var(--c-surface-well);border-radius:10px;padding:0 0 0 10px;font-size:13px}
 .mo-attq button{width:44px;min-height:32px;display:grid;place-items:center}
 .mo-steer{font-size:12px;color:var(--sub);text-align:right;margin-top:-8px}
 .mo-think{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:14px}
 /* 底部抽屉 */
 .mo-shbg{position:absolute;inset:0;background:rgba(27,27,26,.32);z-index:20;animation:mofd .2s}
+:root[data-theme=dark] .mo-shbg{background:rgba(0,0,0,.55)}
 @keyframes mofd{from{opacity:0}}
-.mo-sh{position:absolute;left:0;right:0;bottom:0;max-height:82%;background:#fff;border-radius:22px 22px 0 0;z-index:21;display:flex;flex-direction:column;animation:moup .25s ease-out}
+.mo-sh{position:absolute;left:0;right:0;bottom:0;max-height:82%;background:var(--c-surface);border-radius:14px 14px 0 0;z-index:21;display:flex;flex-direction:column;animation:moup .25s ease-out}
 .mo-sh.tall{height:82%}
 .mo-sh.still,.mo-shbg.still{animation:none}
 @keyframes moup{from{transform:translateY(40px);opacity:0}}
-.mo-sh .grab{width:40px;height:5px;border-radius:3px;background:#D9D5CB;margin:8px auto 2px;flex:none}
+.mo-sh .grab{width:40px;height:5px;border-radius:3px;background:var(--c-line-strong);margin:8px auto 2px;flex:none}
 .mo-sh .shh{display:flex;align-items:center;gap:8px;padding:2px 10px 6px 20px;flex:none}
 .mo-sh .shh .t{font-weight:600;font-size:17px;flex:1;min-width:0}
 .mo-sh .shb{flex:1;overflow:auto;padding:4px 20px 28px}
 .mo-sh p{margin:0 0 12px}
 .mo-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .mo-field label{font-size:14px;color:var(--sub)}
-.mo-field input,.mo-field textarea{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;outline:none;background:#fff;width:100%}
+.mo-field input,.mo-field textarea{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;outline:none;background:var(--c-surface);width:100%}
 .mo-field textarea{height:96px;padding:10px 14px;resize:none;line-height:1.5}
-.mo-field input:focus,.mo-field textarea:focus{border-color:#9C978B;box-shadow:0 0 0 3px #ECE9E1}
+.mo-field input:focus,.mo-field textarea:focus{border-color:var(--c-ring);box-shadow:0 0 0 3px var(--c-focus-halo)}
 .mo-err{color:var(--bad);font-size:14px;min-height:20px}
-.mo-toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:#1C1C1C;color:#fff;padding:10px 16px;border-radius:22px;font-size:14px;z-index:30;width:max-content;max-width:320px;display:flex;align-items:center;gap:6px;animation:rise .25s ease-out}
+.mo-toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--c-primary);color:var(--c-on-primary);padding:10px 16px;border-radius:14px;font-size:14px;z-index:30;width:max-content;max-width:320px;display:flex;align-items:center;gap:6px;animation:rise .25s ease-out}
 /* 工作室 */
 .mo-stgs{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 6px;padding:2px 18px 6px;scrollbar-width:none}
 .mo-stgs::-webkit-scrollbar{display:none}
-.mo-stg{flex:none;width:118px;min-height:76px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.mo-stg{flex:none;width:118px;min-height:76px;background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:4px}
 .mo-stg b{font-size:15px}
 .mo-stg span{font-size:13px}
 .mo-stg .ok{color:var(--ok)}.mo-stg .warn{color:var(--warnt)}.mo-stg .bad{color:var(--bad)}.mo-stg .mu{color:var(--sub)}
 .mo-lc{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line2);align-items:flex-start}
 .mo-lc:last-child{border-bottom:0}
-.mo-lc .ck{width:28px;height:28px;border-radius:50%;border:1.5px solid #C9C4B8;display:grid;place-items:center;flex:none;margin-top:1px}
-.mo-lc.ok .ck{background:var(--ok);border-color:var(--ok);color:#fff}
-.mo-lc.bad .ck{background:var(--badbg);border-color:#E7C9C0;color:var(--bad)}
-.mo-lc.warn .ck{background:var(--warnbg);border-color:#E7C78C;color:var(--warnt)}
+.mo-lc .ck{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--c-line-dashed);display:grid;place-items:center;flex:none;margin-top:1px}
+.mo-lc.ok .ck{background:var(--ok);border-color:var(--ok);color:var(--c-on-primary)}
+.mo-lc.bad .ck{background:var(--badbg);border-color:var(--c-error-button-line);color:var(--bad)}
+.mo-lc.warn .ck{background:var(--warnbg);border-color:var(--c-warning-line);color:var(--warnt)}
 .mo-lc .t{font-size:16px;font-weight:600}
-.mo-lc.ok .t{color:#2F6345}
+.mo-lc.ok .t{color:var(--c-success-text)}
 .mo-lc .d{font-size:14px;color:var(--sub);margin-top:2px}
 .mo-lc .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.mo-sbtn{flex:none;white-space:nowrap;height:44px;padding:0 16px;border-radius:22px;font-size:14px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:6px}
-.mo-sbtn.pri{background:var(--btn);color:#fff;border-color:var(--btn)}
+.mo-sbtn{flex:none;white-space:nowrap;height:44px;padding:0 16px;border-radius:10px;font-size:14px;border:1px solid var(--line);background:var(--c-surface);display:inline-flex;align-items:center;gap:6px}
+.mo-sbtn.pri{background:var(--btn);color:var(--c-on-primary);border-color:var(--btn)}
 .mo-case{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2);min-height:52px}
 .mo-case .n{font-size:15px;font-weight:500}
 .mo-case .a{font-size:13px;color:var(--sub)}
-.mo-diff{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:8px}
-.mo-diff .dh{padding:8px 12px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--line2);background:#FBFAF7}
+.mo-diff{background:var(--c-surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:8px}
+.mo-diff .dh{padding:8px 12px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--line2);background:var(--c-surface-subtle)}
 .mo-diff .dl{font-family:var(--mono);font-size:13px;padding:4px 12px;white-space:pre-wrap;line-height:1.55}
-.mo-diff .add{background:#EDF4EE;color:#245437}
-.mo-diff .del{background:#FAEDEA;color:#8F3423;text-decoration:line-through}
+.mo-diff .add{background:var(--c-diff-add);color:var(--c-diff-add-text)}
+.mo-diff .del{background:var(--c-diff-del);color:var(--c-diff-del-text);text-decoration:line-through}
 .mo-diff .df{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line2)}
 /* 我的 */
-.mo-cred{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:6px 0 14px}
-.mo-cred .big{font-family:var(--serif);font-size:38px;font-weight:700;line-height:1.1;margin:2px 0 10px}
+.mo-cred{background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:6px 0 14px}
+.mo-cred .big{font-family:var(--serif);font-size:38px;font-weight:650;line-height:1.1;margin:2px 0 10px}
 .mo-cred .kv{display:flex;gap:0;border-top:1px solid var(--line2);padding-top:10px;margin-bottom:12px}
 .mo-cred .kv div{flex:1;font-size:13px;color:var(--sub)}
 .mo-cred .kv b{display:block;font-size:17px;color:var(--ink);font-weight:600}
-.mo-bar{height:8px;border-radius:999px;background:#ECEAE3;overflow:hidden;margin-top:4px}
-.mo-bar i{display:block;height:100%;background:var(--ok)}
+.mo-bar{height:8px;border-radius:999px;background:var(--c-control-groove);overflow:hidden;margin-top:4px}
+.mo-bar i{display:block;height:100%;background:var(--c-brand)}
 .mo-stat2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-.mo-stat2 div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--sub)}
+.mo-stat2 div{background:var(--c-surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--sub)}
 .mo-stat2 b{display:block;font-size:20px;color:var(--ink);font-family:var(--serif)}
-.mo-seg{display:flex;background:#ECEAE3;border-radius:22px;padding:3px}
+.mo-seg{display:flex;background:var(--c-control-groove);border-radius:14px;padding:3px}
 .mo-seg button{flex:1;min-height:38px;border-radius:999px;font-size:14px;color:var(--sub)}
-.mo-seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.mo-seg button.on{background:var(--c-surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .mo-bx{display:inline-block;min-height:0;height:auto}
 .gap{font-size:11px}
 </style>
@@ -255,7 +258,7 @@ function fresh(i) {
 const isLoggedOut = (s) => s.view === "login";
 
 /* ---------- 共用片段 ---------- */
-const sbar = () => `<div class="sbar"><span>9:41</span><span class="notch"></span><span class="row" style="gap:5px"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="#1B1B1A"/><rect x="5" y="5" width="3" height="7" rx="1" fill="#1B1B1A"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#1B1B1A"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1B1B1A"/></svg><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#1B1B1A"/><rect x="2" y="2" width="16" height="8" rx="1.5" fill="#1B1B1A"/></svg></span></div>`;
+const sbar = () => `<div class="sbar"><span>9:41</span><span class="notch"></span><span class="row" style="gap:5px"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" style="fill:var(--c-ink)"/><rect x="5" y="5" width="3" height="7" rx="1" style="fill:var(--c-ink)"/><rect x="10" y="2" width="3" height="10" rx="1" style="fill:var(--c-ink)"/><rect x="15" y="0" width="3" height="12" rx="1" style="fill:var(--c-ink)"/></svg><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" style="stroke:var(--c-ink)"/><rect x="2" y="2" width="16" height="8" rx="1.5" style="fill:var(--c-ink)"/></svg></span></div>`;
 const TABS = [["home", "探索"], ["chat", "对话"], ["grid", "工作室"], ["user", "我的"]];
 const tbar = (on) => `<nav class="mo-tb">${TABS.map(([i, n]) => `<button class="${n === on ? "on" : ""}" data-a="m-tab" data-t="${n}" ${n === on ? 'aria-current="page"' : ""}>${ic(i, 22)}${n}</button>`).join("")}</nav>`;
 const back = (to, label = "返回") => `<button class="mo-ib" data-a="m-go" data-v="${to}" aria-label="${label}">${ic("back", 22)}</button>`;
@@ -280,7 +283,7 @@ function vExplore(s) {
     <div class="mo-ask"><input data-f="q" value="${esc(s.q)}" placeholder="描述一件事，比如：整理周会录音" aria-label="描述一件事"><button class="mo-send" data-a="m-ask" aria-label="发送">${ic("up", 18, 2)}</button></div>
     <div class="small muted" style="text-align:center">${s.q.trim() ? `按「${esc(s.q.trim())}」筛选，没有合适的可以让智能体设计器做一个` : "说一句话，帮你找合适的智能体"} ${gap("A1")}</div>
     <div class="mo-cats" role="tablist">${CATS.map((c) => `<button class="mo-cat ${c === s.cat ? "on" : ""}" data-a="m-cat" data-c="${c}" role="tab" aria-selected="${c === s.cat}">${c}</button>`).join("")}</div>
-    <div class="row small muted" style="justify-content:space-between;margin-bottom:8px"><span>已上架 ${MARKET.length} 个智能体 ${gap("A11", "按次估价")}</span><button class="row" style="gap:4px;font-size:13px;color:#4D4A43" data-a="m-retry">${ic("refresh", 14)}刷新</button></div>
+    <div class="row small muted" style="justify-content:space-between;margin-bottom:8px"><span>已上架 ${MARKET.length} 个智能体 ${gap("A11", "按次估价")}</span><button class="row" style="gap:4px;font-size:13px;color:var(--c-ink-tag)" data-a="m-retry">${ic("refresh", 14)}刷新</button></div>
     ${list}
   </div>${tbar("探索")}`;
 }
@@ -305,7 +308,7 @@ function vDetail(s) {
 /* ---------- 会话列表 ---------- */
 function sRow(s, x) {
   const a = AG(x.k);
-  return `<div class="mo-srow"><div class="mo-sact"><button style="background:#6B6860" data-a="m-sx" data-x="rename" data-id="${x.id}">${ic("edit", 18)}重命名</button><button style="background:#85570F" data-a="m-sx" data-x="archive" data-id="${x.id}">${ic("archive", 18)}归档</button><button style="background:var(--bad)" data-a="m-sx" data-x="del" data-id="${x.id}">${ic("trash", 18)}删除</button></div>
+  return `<div class="mo-srow"><div class="mo-sact"><button style="background:var(--c-muted)" data-a="m-sx" data-x="rename" data-id="${x.id}">${ic("edit", 18)}重命名</button><button style="background:var(--c-warning-text)" data-a="m-sx" data-x="archive" data-id="${x.id}">${ic("archive", 18)}归档</button><button style="background:var(--bad)" data-a="m-sx" data-x="del" data-id="${x.id}">${ic("trash", 18)}删除</button></div>
     <div class="mo-sfg ${s.swiped === x.id ? "open" : ""}" data-a="m-sopen" data-id="${x.id}" role="button" tabindex="0">${av(x.k, 40)}<div style="flex:1;min-width:0"><div class="t">${esc(x.t)}</div><div class="s">${a.n}，${x.turns} 轮${x.run ? ' <span class="mo-run"><i class="mo-dotr"></i>运行中</span>' : ""}</div></div><span class="small muted">${x.at}</span></div></div>`;
 }
 function vSessions(s) {
@@ -338,7 +341,7 @@ function vChat(s) {
   const c = s.c, a = AG(c.k);
   let h = "";
   if (c.rich) {
-    h += `<button class="row small" style="align-self:center;gap:6px;color:#4D4A43;background:#EFEDE7;border-radius:22px;padding:0 14px" data-a="m-vars">${ic("key", 15)}变量已填写 2/2，管理变量</button>`;
+    h += `<button class="row small" style="align-self:center;gap:6px;color:var(--c-ink-tag);background:var(--c-surface-hover);border-radius:14px;padding:0 14px" data-a="m-vars">${ic("key", 15)}变量已填写 2/2，管理变量</button>`;
     h += `<div class="mo-me">帮我初审这 12 张差旅发票<div><span class="mo-att">${ic("clip", 14)}11月差旅发票.zip，3.2 MB</span></div></div>`;
     h += `<div>${botWho(c.k)}
       <div class="mo-tool"><button data-a="m-tool" aria-expanded="${c.toolOpen}">${ic("tool", 16)}<span style="flex:1">调用了 3 个工具，全部成功</span><span style="transform:rotate(${c.toolOpen ? 90 : 0}deg);transition:transform .2s;display:grid">${ic("chev", 16)}</span></button>
@@ -351,7 +354,7 @@ function vChat(s) {
       ${opts.map((o, i) => `<button class="mo-opt ${c.pick === i ? "on" : ""}" data-a="m-pick" data-i="${i}" ${done ? "disabled" : ""}><span class="dot"></span>${o}</button>`).join("")}
       <button class="mo-opt ${c.pick === 3 ? "on" : ""}" data-a="m-pick" data-i="3" ${done ? "disabled" : ""}><span class="dot"></span>其他（自己填写）</button>
       ${c.pick === 3 ? `<input class="mo-other" data-f="other" value="${esc(c.other)}" placeholder="写下你的标准" ${done ? "disabled" : ""} aria-label="其他标准">` : ""}
-      ${done ? "" : `<div class="row" style="gap:8px;margin-top:6px"><button class="btn ghost" style="height:48px;border-radius:999px;flex:none" data-a="m-noans">不回答</button><button class="btn" style="height:48px;border-radius:999px;flex:1" data-a="m-ans" ${c.pick === null || (c.pick === 3 && !c.other.trim()) ? "disabled" : ""}>${c.pick === null || (c.pick === 3 && !c.other.trim()) ? "请先回答每个问题" : "提交回答"}</button></div>`}
+      ${done ? "" : `<div class="row" style="gap:8px;margin-top:6px"><button class="btn ghost" style="height:48px;border-radius:10px;flex:none" data-a="m-noans">不回答</button><button class="btn" style="height:48px;border-radius:999px;flex:1" data-a="m-ans" ${c.pick === null || (c.pick === 3 && !c.other.trim()) ? "disabled" : ""}>${c.pick === null || (c.pick === 3 && !c.other.trim()) ? "请先回答每个问题" : "提交回答"}</button></div>`}
     </div>`;
     if (done) {
       const pickTxt = c.ask === "ans" ? (c.pick === 3 ? c.other.trim() : opts[c.pick]) : "一线城市每人 150 元";
@@ -359,14 +362,14 @@ function vChat(s) {
       if (c.ap === "pending") {
         h += `<div class="mo-apc rise"><div class="h">${ic("shield", 18)}智能体在等你确认</div>
           <div style="margin:6px 0 8px">把 9 张已通过的发票提交到 ERP 报销流程</div>
-          <div class="mo-json" style="background:#fff">erp-finance.submit\n{ "batch": "2026-11-差旅", "count": 9, "total": "¥23,416.50" }</div>
+          <div class="mo-json" style="background:var(--c-surface)">erp-finance.submit\n{ "batch": "2026-11-差旅", "count": 9, "total": "¥23,416.50" }</div>
           <div class="small" style="color:var(--warnt);margin-bottom:10px"><span class="mo-apcd">${mmss(c.apLeft)}</span> 后自动拒绝</div>
           <button class="btn mo-btn" data-a="m-ap" data-v="ok">批准</button>
           <button class="btn ghost mo-btn" style="margin-top:8px;font-size:15px" data-a="m-ap" data-v="remember">批准，本会话内不再询问</button>
           <div class="row" style="gap:8px;margin-top:8px"><button class="btn danger mo-btn half" data-a="m-ap" data-v="no">拒绝</button><button class="btn danger mo-btn half" data-a="m-apwhy">拒绝并说明…</button></div></div>`;
       } else if (c.ap !== "hidden") {
         const t = { ok: "已批准", remember: "已批准，本会话内 erp-finance.submit 不再询问", no: "已拒绝", why: "已拒绝，原因已交给智能体" }[c.ap];
-        h += `<div class="mo-apc" style="background:#F6F5F1;border-color:var(--line)"><div class="h" style="color:${c.ap === "no" || c.ap === "why" ? "var(--bad)" : "var(--ok)"}">${ic(c.ap === "no" || c.ap === "why" ? "x" : "check", 18, 2)}${t}</div><div class="small muted" style="margin-top:4px">erp-finance.submit，9 张发票</div>
+        h += `<div class="mo-apc" style="background:var(--c-surface-muted);border-color:var(--line)"><div class="h" style="color:${c.ap === "no" || c.ap === "why" ? "var(--bad)" : "var(--ok)"}">${ic(c.ap === "no" || c.ap === "why" ? "x" : "check", 18, 2)}${t}</div><div class="small muted" style="margin-top:4px">erp-finance.submit，9 张发票</div>
           ${c.remember ? `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line2);margin-top:10px;padding-top:4px"><span class="small muted">本会话已授权不再询问：erp-finance.submit</span><button class="mo-sbtn" data-a="m-revoke">撤销</button></div>` : ""}</div>`;
         h += `<div class="rise">${botWho(c.k)}<div>${c.ap === "ok" || c.ap === "remember" ? "已提交 9 张，ERP 单号 BX-20261111-0087。初审结果写在工作空间的「初审结果.md」。" : "好的，这批先不提交。初审结果保存在工作空间，你确认后告诉我再提交。"}</div>${metaRow(["1.6k", "0.2k"])}</div>`;
       }
@@ -384,7 +387,7 @@ function vChat(s) {
   if (c.running) h += `<div class="mo-think"><span class="spin"></span>正在思考…</div>`;
   const slashes = [["/new", "新建会话"], ["/search", "搜索会话"], ["/agents", "管理智能体"], ["/stop", "停止当前运行"]].filter(([k]) => k.startsWith(c.draft.trim()));
   const pct = c.rich ? 38 : c.msgs.length ? 6 : 0;
-  const ring = `<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="#ECEAE3" stroke-width="3"/><circle cx="15" cy="15" r="12" fill="none" stroke="${pct > 80 ? "var(--bad)" : "#6B6860"}" stroke-width="3" stroke-dasharray="${(75.4 * pct) / 100} 75.4" transform="rotate(-90 15 15)" stroke-linecap="round"/></svg>`;
+  const ring = `<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" style="stroke:var(--c-control-groove)" stroke-width="3"/><circle cx="15" cy="15" r="12" fill="none" stroke="${pct > 80 ? "var(--bad)" : "var(--c-muted)"}" stroke-width="3" stroke-dasharray="${(75.4 * pct) / 100} 75.4" transform="rotate(-90 15 15)" stroke-linecap="round"/></svg>`;
   return `<div class="mo-hd" style="border-bottom:1px solid var(--line)">${back("sessions", "会话列表")}${av(c.k, 32)}<div style="flex:1;min-width:0"><div class="t" style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.t)}</div><div class="s">${c.running ? '<span class="mo-run"><i class="mo-dotr"></i>运行中</span>' : `${a.n} v${a.v || 1}`}</div></div>
       <button class="mo-ib" data-a="m-files" aria-label="工作空间文件">${ic("folder", 21)}</button><button class="mo-ib" data-a="m-runs" aria-label="执行详情">${ic("pulse", 21)}</button></div>
     <div class="mo-body"><div class="mo-chat">${h}</div></div>
@@ -429,15 +432,15 @@ function vBuild(s) {
   return `${hd("studio", "报销审核助手", "草稿自动保存，今天 14:32", `<button class="mo-ib" data-a="m-assist" aria-label="智能体设计器">${av("builder", 30)}</button>`)}
   <div class="mo-body">
     <div class="mo-stgs">${stg.map(([n, v, t], i) => `<button class="mo-stg" data-a="m-sheet" data-k="stg" data-i="${i}"><b>${n}</b><span class="${t}">${v}</span></button>`).join("")}</div>
-    <button class="mo-card" style="align-items:center;margin:4px 0 0;border:1.5px solid #1C1C1C;box-shadow:0 6px 18px rgba(40,35,25,.08)" data-a="m-assist">${av("builder", 40)}<div style="flex:1;min-width:0"><div class="n">智能体设计器</div><div style="font-size:14px;color:var(--sub)">${s.as.length ? "继续上次的对话" : "说说要改什么，它会提问、给差异，确认后写进草稿"}</div></div>${ic("chev", 18)}</button>
+    <button class="mo-card" style="align-items:center;margin:4px 0 0;border:1.5px solid var(--c-primary);box-shadow:var(--sh-card)" data-a="m-assist">${av("builder", 40)}<div style="flex:1;min-width:0"><div class="n">智能体设计器</div><div style="font-size:14px;color:var(--sub)">${s.as.length ? "继续上次的对话" : "说说要改什么，它会提问、给差异，确认后写进草稿"}</div></div>${ic("chev", 18)}</button>
     <div class="row" style="justify-content:space-between;margin:12px 0 2px"><span class="serif" style="font-size:22px">上线清单 ${gap("A8")}</span><span class="small muted">${1 + (pass ? 1 : 0) + (b.changes || b.pubd ? 1 : 0) + (b.pubd ? 1 : 0)}/4 项就绪</span></div>
-    <div style="background:#fff;border:1px solid var(--line);border-radius:18px;padding:0 14px;margin-top:8px">
+    <div style="background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-top:8px">
       <div class="mo-lc ok"><div class="ck">${ic("check", 15, 2.6)}</div><div style="flex:1"><div class="t">编排完整</div><div class="d">名称、提示词、模型已填写，9 节已配置</div></div></div>
       ${evalRow}
       <div class="mo-lc ${b.changes || b.pubd ? "ok" : ""}"><div class="ck">${b.changes || b.pubd ? ic("check", 15, 2.6) : ""}</div><div style="flex:1"><div class="t">${b.changes ? "有修改可发布" : b.pubd ? `已发布 v${b.ver}` : "没有新修改"}</div><div class="d">${b.changes ? `草稿与 v${b.ver} 有 ${b.changes} 处修改` : `草稿与发布版 v${b.ver} 一致`}</div>${b.changes ? '<div class="acts"><button class="mo-sbtn" data-a="m-sheet" data-k="diff">查看修改</button></div>' : ""}</div></div>
       <div class="mo-lc ${b.pubd ? "ok" : ""}"><div class="ck">${b.pubd ? ic("check", 15, 2.6) : ""}</div><div style="flex:1"><div class="t">接入</div><div class="d">${b.pubd ? `v${b.ver} 已发布。签 Key、复制代码在桌面完成` : "发布后签发 Key、复制调用代码"}</div><div class="acts"><button class="mo-sbtn" data-a="m-sheet" data-k="access">去处理</button></div></div></div>
     </div>
-    ${b.pubing ? `<button class="btn mo-btn" style="margin-top:14px" disabled><span class="spin" style="border-color:#bbb;border-top-color:#555"></span>正在发布 v${b.ver + 1}…</button>`
+    ${b.pubing ? `<button class="btn mo-btn" style="margin-top:14px" disabled><span class="spin"></span>正在发布 v${b.ver + 1}…</button>`
       : `<button class="btn mo-btn" style="margin-top:14px" data-a="m-sheet" data-k="pub" ${pass && b.changes ? "" : "disabled"}>${!b.changes ? `已是最新版 v${b.ver}` : pass ? `发布为 v${b.ver + 1}` : "评测全部通过后才能发布"}</button>`}
     <p class="small muted" style="margin:10px 2px 0">未发布时，调用和他人使用都跑草稿；回滚、设为发布版不受评测限制，在桌面「发布」里操作。</p>
   </div>${tbar("工作室")}`;
@@ -446,7 +449,7 @@ function vAssist(s) {
   const msgs = s.as.map((m, idx) => {
     if (m.me) return `<div class="mo-me">${esc(m.me)}</div>`;
     let x = `<div class="rise"><div class="mo-who">${av("builder", 24)}智能体设计器</div>`;
-    if (m.steps) x += `<div class="mo-tool" style="padding:4px 0">${m.steps.map((t) => `<div class="row" style="gap:8px;padding:6px 12px;font-size:14px;color:#4D4A43">${ic("check", 15, 2.2)}${t}</div>`).join("")}</div>`;
+    if (m.steps) x += `<div class="mo-tool" style="padding:4px 0">${m.steps.map((t) => `<div class="row" style="gap:8px;padding:6px 12px;font-size:14px;color:var(--c-ink-tag)">${ic("check", 15, 2.2)}${t}</div>`).join("")}</div>`;
     x += `<div>${esc(m.bot)}</div>`;
     if (m.ask) { const q = m.ask; x += `<div class="mo-askc ${q.done ? "done" : ""}" style="margin-top:8px"><div class="small ${q.done ? "muted" : ""}" style="${q.done ? "" : "color:var(--warnt)"}">${q.done ? "已回答" : "待回答"}</div><div class="q">${q.q}</div>${q.opts.map((o, j) => `<button class="mo-opt ${q.pick === j ? "on" : ""}" data-a="m-asq" data-i="${idx}" data-o="${j}" ${q.done ? "disabled" : ""}><span class="dot"></span>${o}</button>`).join("")}${q.done ? "" : `<button class="btn mo-btn" style="margin-top:6px" data-a="m-asqok" data-i="${idx}" ${q.pick === null ? "disabled" : ""}>${q.pick === null ? "请先回答每个问题" : "提交回答"}</button>`}</div>`; }
     if (m.diff) x += `<div class="mo-diff"><div class="dh">提示词，规则</div>${m.diff.map(([t, l]) => `<div class="dl ${t}">${esc(l)}</div>`).join("")}
@@ -468,7 +471,7 @@ function vMe(s) {
   const rows = [["orders", "receipt", "我的订单", s.orders.some((o) => o.st === "待人工处理") ? "1 个待处理" : ""], ["ledger", "list", "积分流水", ""], ["usage", "chart", "用量", "近 7 天 286 次"], ["prices", "coin", "模型价格", ""], ["security", "lock", "账号安全", ""], ["audit", "audit", "操作日志", ""]];
   return `${hd(null, '<span class="serif" style="font-size:24px">我的</span>')}
   <div class="mo-body">
-    <div class="row" style="gap:14px;margin:2px 0 6px"><span style="width:56px;height:56px;border-radius:50%;background:#D9D1C1;display:grid;place-items:center;font-weight:600;font-size:22px;color:#3C3A35">${USER.face}</span><div><div style="font-size:19px;font-weight:600">${USER.name}</div><div class="muted" style="font-size:14px">${USER.email}</div></div><span class="tag" style="margin-left:auto">${USER.role}</span></div>
+    <div class="row" style="gap:14px;margin:2px 0 6px"><span style="width:56px;height:56px;border-radius:50%;background:var(--c-face);display:grid;place-items:center;font-weight:600;font-size:22px;color:var(--c-ink-secondary)">${USER.face}</span><div><div style="font-size:19px;font-weight:600">${USER.name}</div><div class="muted" style="font-size:14px">${USER.email}</div></div><span class="tag" style="margin-left:auto">${USER.role}</span></div>
     <div class="mo-cred"><div class="small muted">可用积分</div><div class="big">${USER.credits}</div>
       <div class="kv"><div><b>${USER.frozen}</b>冻结中</div><div><b>${USER.month}</b>本月已用</div><div><b>未设置</b>月度上限</div></div>
       <div class="row" style="gap:8px"><button class="btn mo-btn half" style="height:46px" data-a="m-go" data-v="packages">充值积分包</button><button class="btn ghost mo-btn half" style="height:46px" data-a="m-go" data-v="orders">我的订单</button></div></div>
@@ -535,14 +538,14 @@ function vLogin(s) {
   const L = s.login, mode = L.mode;
   const title = { login: "登录以继续", signup: "创建账号", init: "创建管理员账号" }[mode];
   return `<div class="mo-body" style="padding:30px 24px">
-    <svg width="48" height="48" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#1C1C1C"/><rect x="9" y="9" width="3.4" height="9" rx="1.7" fill="#fff"/><rect x="15.6" y="9" width="3.4" height="9" rx="1.7" fill="#fff"/></svg>
+    <svg width="48" height="48" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" style="fill:var(--c-primary)"/><rect x="9" y="9" width="3.4" height="9" rx="1.7" style="fill:var(--c-on-primary)"/><rect x="15.6" y="9" width="3.4" height="9" rx="1.7" style="fill:var(--c-on-primary)"/></svg>
     <div class="serif" style="font-size:30px;margin:18px 0 4px">${title}</div>
     <p class="muted" style="margin:0 0 24px;font-size:15px">${mode === "init" ? "这是首次部署，第一个账号会成为管理员。" : "Open Web Agents，星河数据科技"}</p>
     <div class="mo-field"><label for="lg-e-${s.i}">邮箱</label><input id="lg-e-${s.i}" data-f="login.email" type="email" value="${esc(L.email)}" autocomplete="email"></div>
     <div class="mo-field"><label for="lg-p-${s.i}">密码</label><input id="lg-p-${s.i}" data-f="login.pw" type="password" value="${esc(L.pw)}" placeholder="${mode === "login" ? "" : "至少 8 位"}" autocomplete="${mode === "login" ? "current-password" : "new-password"}"></div>
     ${mode !== "login" ? `<div class="mo-field"><label for="lg-p2-${s.i}">再次输入密码</label><input id="lg-p2-${s.i}" data-f="login.pw2" type="password" value="${esc(L.pw2)}" autocomplete="new-password"></div>` : ""}
     <div class="mo-err" style="margin-bottom:8px">${esc(L.err)}</div>
-    <button class="btn mo-btn" data-a="m-login" ${L.busy ? "disabled" : ""}>${L.busy ? '<span class="spin" style="border-color:#bbb;border-top-color:#555"></span>处理中…' : { login: "登录", signup: "注册", init: "创建管理员账号" }[mode]}</button>
+    <button class="btn mo-btn" data-a="m-login" ${L.busy ? "disabled" : ""}>${L.busy ? '<span class="spin"></span>处理中…' : { login: "登录", signup: "注册", init: "创建管理员账号" }[mode]}</button>
     ${mode !== "init" ? `<div style="text-align:center;margin-top:14px;font-size:15px" class="muted">${mode === "login" ? "还没有账号？" : "已有账号？"}<button class="link" style="font-size:15px;color:var(--ink)" data-a="m-lmode" data-m="${mode === "login" ? "signup" : "login"}">${mode === "login" ? "去注册" : "去登录"}</button></div>` : ""}
     <p class="small muted" style="margin-top:24px;text-align:center">登录和注册按 IP 与账号限流</p>
   </div>`;
@@ -576,12 +579,12 @@ function sheetHtml(s) {
           ${FILES.map((f, i) => `<button class="mo-row" data-a="m-file" data-i="${i}">${ic("file", 20)}${f[0]}<span class="r">${ic("chev", 16)}</span></button>`).join("")}</div>`
         : `<div class="mo-empty"><div class="serif">空目录</div>让智能体生成点东西</div>`}</div>`;
     } else if (sh.f === "pdf") {
-      h = head(sh.n, "files") + `<div class="shb"><div style="background:#F1EFEA;border-radius:14px;height:300px;display:grid;place-items:center;color:var(--sub)"><div style="text-align:center">${ic("file", 40, 1.3)}<div>PDF 内嵌预览</div></div></div><div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost mo-btn half" data-a="m-ptoast" data-t="已开始下载">${ic("download", 16)}下载</button></div></div>`;
+      h = head(sh.n, "files") + `<div class="shb"><div style="background:var(--c-surface-well);border-radius:10px;height:300px;display:grid;place-items:center;color:var(--sub)"><div style="text-align:center">${ic("file", 40, 1.3)}<div>PDF 内嵌预览</div></div></div><div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost mo-btn half" data-a="m-ptoast" data-t="已开始下载">${ic("download", 16)}下载</button></div></div>`;
     } else {
       const f = FILES[sh.f], md = sh.md || "src";
-      const prev = f[1] === "md" ? `<div style="font-size:15px"><div class="serif" style="font-size:20px">11 月差旅报销初审</div><ul style="padding-left:20px;margin:8px 0">${f[2].split("\n").filter((l) => l.startsWith("- ")).map((l) => `<li>${esc(l.slice(2))}</li>`).join("")}</ul></div>` : f[1] === "html" ? `<div style="border:1px solid var(--line);border-radius:12px;padding:12px"><div style="font-weight:700;font-size:18px">退回说明</div><p style="margin:6px 0 0">发票抬头须为「星河数据科技有限公司」。</p><div class="small muted" style="margin-top:8px">在沙箱里渲染，只允许脚本</div></div>` : "";
+      const prev = f[1] === "md" ? `<div style="font-size:15px"><div class="serif" style="font-size:20px">11 月差旅报销初审</div><ul style="padding-left:20px;margin:8px 0">${f[2].split("\n").filter((l) => l.startsWith("- ")).map((l) => `<li>${esc(l.slice(2))}</li>`).join("")}</ul></div>` : f[1] === "html" ? `<div style="border:1px solid var(--line);border-radius:12px;padding:12px"><div style="font-weight:600;font-size:18px">退回说明</div><p style="margin:6px 0 0">发票抬头须为「星河数据科技有限公司」。</p><div class="small muted" style="margin-top:8px">在沙箱里渲染，只允许脚本</div></div>` : "";
       h = head(f[0], "files") + `<div class="shb">${f[1] !== "code" ? `<div class="mo-seg" style="margin-bottom:10px"><button class="${md === "src" ? "on" : ""}" data-a="m-fmd" data-v="src">源码</button><button class="${md === "pre" ? "on" : ""}" data-a="m-fmd" data-v="pre">预览</button></div>` : ""}
-        ${md === "pre" && f[1] !== "code" ? prev : `<div class="mo-json" style="background:#1F1E1C;color:#EAE6DC">${esc(f[2])}</div>`}
+        ${md === "pre" && f[1] !== "code" ? prev : `<div class="mo-json" style="background:var(--c-surface-dark);color:var(--c-on-dark)">${esc(f[2])}</div>`}
         <div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost mo-btn half" data-a="m-ptoast" data-t="已复制">${ic("copy", 16)}复制</button><button class="btn ghost mo-btn half" data-a="m-ptoast" data-t="已开始下载">${ic("download", 16)}下载</button></div></div>`;
     }
   } else if (k === "runs") {

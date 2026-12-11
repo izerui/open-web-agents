@@ -6,44 +6,51 @@
 <link rel="stylesheet" href="assets/owa.css">
 <style>
 .md-wrap{max-width:1180px;margin:0 auto;padding:22px 40px 64px}
-.md-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 8px;border-radius:999px;color:var(--sub);text-decoration:none;font-size:14px;margin-left:-8px}
-.md-back:hover{background:#EFEDE7;color:var(--ink)}
+.md-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 8px;border-radius:var(--r-ctl);color:var(--sub);text-decoration:none;font-size:14px;margin-left:-8px}
+.md-back:hover{background:var(--c-surface-hover);color:var(--ink)}
 .md-hero{display:flex;align-items:center;gap:26px;padding:22px 0 30px;border-bottom:1px solid var(--line)}
 .md-hero h1{font-family:var(--serif);font-size:40px;line-height:1.2;margin:0 0 6px}
 .md-hero .by{color:var(--sub);font-size:15px}
 .md-hero .meta{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .md-acts{margin-left:auto;display:flex;flex-direction:column;gap:10px;align-items:stretch;width:220px}
-.md-acts .btn{height:44px;border-radius:22px}
+.md-acts .btn{height:44px;border-radius:8px}
 .md-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;padding-top:30px}
 .md-sec{margin-bottom:34px}
-.md-sec h2{font-family:var(--serif);font-size:22px;margin:0 0 12px}
-.md-desc{font-size:16px;line-height:1.8;color:#3C3A35;margin:0}
+.md-sec h2{font-family:var(--serif);font-size:22px;font-weight:650;letter-spacing:-.018em;margin:0 0 12px}
+.md-desc{font-size:16px;line-height:1.8;color:var(--c-ink-secondary);margin:0}
 .md-desc+.md-desc{margin-top:10px}
-.md-starter{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border:1px solid var(--line);background:#fff;border-radius:14px;margin-bottom:8px;font-size:15px;text-decoration:none;color:var(--ink)}
-.md-starter:hover{border-color:#BDB8AC;box-shadow:0 4px 14px rgba(60,50,30,.06)}
+.md-starter{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border:1px solid var(--line);background:var(--c-surface);border-radius:10px;margin-bottom:8px;font-size:15px;text-decoration:none;color:var(--ink)}
+.md-starter:hover{border-color:var(--c-line-hover);background:var(--c-surface-muted)}
+.md-starter:active{transform:scale(.99)}
+.md-starter:hover .go{color:var(--c-primary)}
 .md-starter .go{margin-left:auto;color:var(--sub);font-size:13px;display:flex;align-items:center;gap:4px}
 .md-contract .code{font-size:14px;min-height:210px;white-space:pre-wrap;word-break:break-word}
 .md-contract .lab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:14px;font-weight:600}
 .md-side .card{padding:20px 22px;margin-bottom:16px}
-.md-side h3{margin:0 0 12px;font-size:15px}
+.md-side h3{margin:0 0 12px;font-size:15px;font-weight:600}
 .md-kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:14px}
 .md-kv:last-child{border-bottom:0}
 .md-kv span:first-child{color:var(--sub);white-space:nowrap}
 .md-kv span:last-child{text-align:right}
-.md-price{font-family:var(--serif);font-size:28px;font-weight:700}
+.md-price{font-family:var(--serif);font-size:28px;font-weight:650}
 .md-ver{padding:10px 0;border-bottom:1px solid var(--line2)}
 .md-ver:last-child{border-bottom:0}
 .md-ver .h{display:flex;align-items:center;gap:8px;font-size:14px}
-.md-ver .h b{font-family:var(--serif);font-size:16px}
-.md-ver ul{margin:6px 0 0;padding-left:18px;color:#3C3A35;font-size:14px}
-.md-skel i{display:block;border-radius:8px;background:linear-gradient(90deg,#EFEDE7 0%,#F7F6F2 50%,#EFEDE7 100%);background-size:200% 100%;animation:mdsh 1.2s linear infinite}
-@keyframes mdsh{from{background-position:200% 0}to{background-position:-200% 0}}
-.md-state{background:#fff;border:1px solid var(--line);border-radius:18px;padding:56px 24px;text-align:center;margin-top:24px}
-.md-state .serif{font-size:22px;margin-bottom:6px}
-.md-state p{margin:0 0 18px;color:var(--sub);font-size:15px}
-.md-proto{position:fixed;left:122px;bottom:14px;z-index:100;min-height:30px;display:flex;align-items:center;gap:8px;padding:2px 3px 2px 12px;border-radius:16px;background:#1F1E1C;color:#EAE6DC;font-size:12px;opacity:.86}
+.md-ver .h b{font-family:var(--serif);font-size:16px;font-weight:600}
+.md-ver ul{margin:6px 0 0;padding-left:18px;color:var(--c-ink-secondary);font-size:14px}
+/* 加载占位：和共用层 .owa-skel-bar 同一套浅灰扫光 */
+.md-skel i{display:block;border-radius:5px;background:linear-gradient(90deg,var(--c-surface-muted) 0%,var(--c-surface-subtle) 50%,var(--c-surface-muted) 100%) 0 0/200% 100%;animation:owa-shim 1.2s linear infinite}
+/* 空状态 / 出错：和 PawMaaS .empty 一样 */
+.md-state{background:var(--c-surface);border:1px solid var(--c-line-soft);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:56px 24px;text-align:center;margin-top:24px}
+.md-state .ei{width:44px;height:44px;border-radius:12px;background:var(--c-surface-muted);color:var(--sub);display:grid;place-items:center;margin:0 auto 12px}
+.md-state .ei.err{background:var(--c-error-soft);color:var(--c-error)}
+.md-state .serif{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:4px}
+.md-state p{margin:0 0 16px;color:var(--sub);font-size:14px}
+.md-proto{position:fixed;left:122px;bottom:14px;z-index:100;min-height:30px;display:flex;align-items:center;gap:8px;padding:2px 3px 2px 12px;border-radius:12px;background:var(--c-surface-dark);color:var(--c-on-dark);font-size:12px;opacity:.86}
+/* 深色下底色和画布几乎一样，加一圈细线才看得出边界 */
+:root[data-theme=dark] .md-proto{box-shadow:0 0 0 1px var(--c-line-strong)}
 .md-proto:hover{opacity:1}
-.md-proto>button{height:26px;color:#EAE6DC;padding-right:8px}
+.md-proto>button{height:26px;color:var(--c-on-dark);padding-right:8px}
 .md-proto .seg[hidden]{display:none}
 .md-proto .seg{padding:2px}.md-proto .seg button{height:24px;padding:0 10px;font-size:12px}
 </style>
@@ -137,17 +144,17 @@ function render() {
   $$("#md-proto button").forEach((b) => b.classList.toggle("on", b.dataset.v === state));
   const box = $("#md-main");
   if (state === "missing") {
-    box.innerHTML = `<div class="md-state"><div class="serif">没有找到这个智能体</div><p>它可能已经下架，或者链接有误。</p><a class="btn" style="text-decoration:none" href="explore.html">回到探索</a></div>`;
+    box.innerHTML = `<div class="md-state"><div class="ei">${ic("search", 20)}</div><div class="serif">没有找到这个智能体</div><p>它可能已经下架，或者链接有误。</p><a class="btn" style="text-decoration:none" href="explore.html">回到探索</a></div>`;
     return;
   }
   if (state === "loading") {
     box.innerHTML = `<div class="md-skel"><div class="md-hero"><i style="width:112px;height:112px;border-radius:50%"></i><div style="flex:1"><i style="height:36px;width:280px"></i><i style="height:16px;width:200px;margin-top:12px"></i><i style="height:22px;width:320px;margin-top:14px"></i></div></div>
-      <div class="md-cols"><div><i style="height:18px;width:90%"></i><i style="height:18px;width:80%;margin-top:10px"></i><i style="height:52px;margin-top:30px"></i><i style="height:52px;margin-top:8px"></i></div><div><i style="height:220px;border-radius:16px"></i></div></div>
+      <div class="md-cols"><div><i style="height:18px;width:90%"></i><i style="height:18px;width:80%;margin-top:10px"></i><i style="height:52px;margin-top:30px"></i><i style="height:52px;margin-top:8px"></i></div><div><i style="height:220px;border-radius:12px"></i></div></div>
       <div class="row muted" style="margin-top:24px;justify-content:center"><span class="spin"></span>正在加载…</div></div>`;
     return;
   }
   if (state === "error") {
-    box.innerHTML = `<div class="md-state"><div class="serif">详情加载失败</div><p>网络异常或服务暂时不可用（请求超时）。</p><div class="row" style="justify-content:center"><a class="btn ghost" style="text-decoration:none" href="explore.html">回到探索</a><button class="btn" data-a="md-retry">${ic("refresh", 16)}重试</button></div></div>`;
+    box.innerHTML = `<div class="md-state"><div class="ei err">${ic("warn", 20)}</div><div class="serif">详情加载失败</div><p>网络异常或服务暂时不可用（请求超时）。</p><div class="row" style="justify-content:center"><a class="btn ghost" style="text-decoration:none" href="explore.html">回到探索</a><button class="btn" data-a="md-retry">${ic("refresh", 16)}重试</button></div></div>`;
     return;
   }
   const latest = D.vers[0];

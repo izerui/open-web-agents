@@ -5,15 +5,15 @@
 <title>账号 · 平台管理 · Open Web Agents</title>
 <link rel="stylesheet" href="assets/owa.css">
 <style>
-.aa-face{width:28px;height:28px;border-radius:50%;background:#D9D1C1;display:grid;place-items:center;font-size:12px;font-weight:600;color:#3C3A35;flex:none}
+.aa-face{width:28px;height:28px;border-radius:50%;background:var(--c-face);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--c-ink-secondary);flex:none}
 .aa-face.big{width:44px;height:44px;font-size:16px}
-.aa-off td{color:#6B6860}
-.aa-off .aa-face{background:#EFEDE7}
+.aa-off td{color:var(--c-muted)}
+.aa-off .aa-face{background:var(--c-surface-hover)}
 .aa-search{position:relative;width:300px}
 .aa-search span{position:absolute;left:12px;top:10px;color:var(--sub)}
 .aa-search .inp{padding-left:38px}
 .aa-warn{display:inline-flex;align-items:center;gap:4px;color:var(--warnt);font-size:12px}
-.aa-note{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--sub);background:#F4F2EC;border-radius:10px;padding:10px 12px;margin-top:8px}
+.aa-note{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--sub);background:var(--c-surface-selected);border-radius:10px;padding:10px 12px;margin-top:8px}
 .aa-err{color:var(--bad);font-size:12px;min-height:18px;margin-top:4px}
 .aa-err:empty{display:none}
 a.btn{text-decoration:none}
@@ -95,7 +95,7 @@ function render() {
       <div class="seg" role="tablist" aria-label="按角色筛选">${["全部", "管理员", "普通账号"].map((r) => `<button data-a="aa-role" data-v="${r}" class="${r === S.role ? "on" : ""}">${r}</button>`).join("")}</div>
       <span class="muted small" style="margin-left:auto">显示 ${rows.length} 个，共 ${ACC.length} 个</span></div>
     <div class="card" style="overflow:hidden">
-      ${S.loading ? `<div class="empty-state row" style="justify-content:center"><span class="spin"></span><span class="muted">正在加载账号…</span></div>` : `
+      ${S.loading ? OWA.skel.table(8, 7) : `
       <table class="tb"><thead><tr><th>邮箱</th><th>角色</th><th>注册日期</th><th>智能体</th><th>本月消耗</th><th>月度上限</th><th>状态</th></tr></thead><tbody>
       ${rows.map((a) => { const i = ACC.indexOf(a); return `<tr class="click ${S.sel === i ? "sel" : ""} ${a.off ? "aa-off" : ""}" data-a="aa-sel" data-i="${i}">
         <td><div class="row" style="gap:8px"><span class="aa-face">${a.email[0].toUpperCase()}</span>${a.email}${i === ME ? '<span class="tag line">你自己</span>' : ""}${a.off ? '<span class="tag">已停用</span>' : ""}</div></td>
@@ -174,7 +174,7 @@ OWA.on("aa-create-ok", () => {
   const e = $("#aa-new").value.trim().toLowerCase(), r = $("#aa-new-role").value;
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return ($("#aa-new-err").textContent = "请输入有效的邮箱");
   if (ACC.some((a) => a.email === e)) return ($("#aa-new-err").textContent = "这个邮箱已经有账号了");
-  $("#aa-create-ok, [data-a=aa-create-ok]").innerHTML = '<span class="spin" style="border-top-color:#fff"></span>创建中';
+  $("#aa-create-ok, [data-a=aa-create-ok]").innerHTML = '<span class="spin" style="border-top-color:var(--c-surface)"></span>创建中';
   setTimeout(() => {
     ACC.push({ email: e, role: r, date: "2026-11-11", agents: 0, cost: 0, limit: "", off: false });
     openModal(`<h3>账号已创建</h3><p>${esc(e)}（${r}）的一次性初始密码，只显示这一次：</p><div class="keybox">Xh-m4q8z1-p7rk<button class="btn ghost sm" style="margin-left:auto" data-a="owa-toast" data-t="已复制初始密码">${ic("copy", 14)}复制</button></div><p class="small" style="color:var(--warnt);margin:0">关闭后无法再次查看；忘记了只能重置密码。</p><div class="mfoot"><button class="btn" data-a="owa-close">我已转交</button></div>`, 480);
@@ -195,7 +195,7 @@ function groupDrawer() {
   const g = GROUPS.find((x) => x.id === S.gsel);
   if (!g) { S.gsel = null; return closeDrawer(); }
   const had = $("#owa-drawer");
-  openDrawer(`<div class="dh"><span class="aa-face big" style="border-radius:14px">${ic("users", 20)}</span><div><div style="font-weight:600;font-size:16px">${esc(g.n)}</div><div class="muted small">${g.members.length} 位成员，创建于 ${g.created}</div></div><button class="xbtn" data-a="owa-drawer-close" aria-label="关闭详情">${ic("x")}</button></div>
+  openDrawer(`<div class="dh"><span class="aa-face big" style="border-radius:10px">${ic("users", 20)}</span><div><div style="font-weight:600;font-size:16px">${esc(g.n)}</div><div class="muted small">${g.members.length} 位成员，创建于 ${g.created}</div></div><button class="xbtn" data-a="owa-drawer-close" aria-label="关闭详情">${ic("x")}</button></div>
     <div class="db">
       <div class="dsec"><h4>添加成员</h4><p class="muted small" style="margin:0 0 8px">按邮箱添加已有账号；加入后立即获得这个组被授予的智能体权限。</p>
         <div class="row"><input class="inp" id="gr-add" type="email" placeholder="name@xinghe.example" list="gr-emails" autocomplete="off"><button class="btn sm" data-a="gr-add">添加</button></div>

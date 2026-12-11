@@ -14,10 +14,13 @@
 .dr-kv{display:grid;grid-template-columns:84px 1fr;gap:6px 12px;font-size:14px}
 .dr-kv dt{color:var(--sub)}
 .dr-kv dd{margin:0;min-width:0;word-break:break-all}
-.dr-md h4{margin:10px 0 4px;font-size:14px}
+.dr-md h4{margin:10px 0 4px;font-size:14px;font-weight:600}
 .dr-md p{margin:0 0 8px}
 .dr-md ul{margin:0 0 8px;padding-left:20px}
-.dr-err{border:1px solid #EBC5BB;background:var(--badbg);color:#8F3423;border-radius:12px;padding:10px 12px}
+.dr-err{border:1px solid var(--c-error-line);background:var(--badbg);color:var(--c-diff-del-text);border-radius:var(--r-ctl);padding:10px 12px}
+/* 空状态图标块：和 PawMaaS .empty .ei 一样 */
+.empty-state .ei{width:44px;height:44px;border-radius:12px;background:var(--c-surface-muted);color:var(--sub);display:grid;place-items:center;margin:0 auto 12px}
+.empty-state .ei.err{background:var(--c-error-soft);color:var(--c-error)}
 .dr-foot{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px}
 </style>
 </head>
@@ -76,11 +79,11 @@ function render() {
   const list = all.filter((r) => (!f.agent || r.a === f.agent) && (!f.st || r.st === f.st) && (!f.src || r.src === f.src));
   $("#f-count").textContent = loading ? "" : `${list.length} 条`;
   if (loading) {
-    $("#dr-tb").innerHTML = `<div class="dr-foot" style="padding:60px"><span class="spin"></span><span class="muted">正在载入运行记录…</span></div>`;
+    $("#dr-tb").innerHTML = OWA.skel.table(7, 7);
     return;
   }
   if (!list.length) {
-    $("#dr-tb").innerHTML = `<div class="empty-state"><div class="serif">没有符合条件的运行</div><p class="muted" style="margin:0 0 16px">换个筛选条件，或者去对话里用一次智能体。</p><button class="btn ghost" data-a="clear">清除筛选</button></div>`;
+    $("#dr-tb").innerHTML = `<div class="empty-state"><div class="ei">${ic("search", 20)}</div><div class="serif">没有符合条件的运行</div><p class="muted" style="margin:0 0 16px">换个筛选条件，或者去对话里用一次智能体。</p><button class="btn ghost" data-a="clear">清除筛选</button></div>`;
     return;
   }
   $("#dr-tb").innerHTML = `<table class="tb"><thead><tr><th style="padding-left:20px">时间</th><th>智能体</th><th>来源</th><th>状态</th><th>输入</th><th>耗时</th><th style="text-align:right;padding-right:20px">花费</th></tr></thead><tbody>

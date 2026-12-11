@@ -14,32 +14,32 @@
 .b-hd-name{min-width:0;max-width:240px}
 .b-hd-name .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b-hd-r{display:flex;align-items:center;gap:8px;margin-left:auto}
-.b-dots{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:#fff}
-.b-dots:hover{background:#F2F0EA}
+.b-dots{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--c-surface)}
+.b-dots:hover{background:var(--c-surface-hover-strong)}
 .bl-it .s.warn{color:var(--warnt)}
 .b-blfoot{margin-top:auto;margin-bottom:0;padding:12px 8px 0;border-top:1px solid var(--line);font-size:13px}
 /* 智能体设计器（左栏主角） */
-.b-designer{border-color:#D9D5CB;box-shadow:0 6px 24px rgba(40,35,25,.06)}
-.b-dhead{display:flex;align-items:center;gap:8px;padding:12px 8px 12px 12px;background:#1F1E1C;color:#fff}
-.b-dhead .av{box-shadow:0 0 0 2px #4A4842;border-radius:50%}
-.b-dtitle{font-family:var(--serif);font-size:17px;font-weight:700;line-height:1.25}
-.b-dsub{font-size:12px;color:#C9C4B8;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b-dbtn{height:32px;padding:0 10px;border-radius:16px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#F2EFE7;border:1px solid #4A4842;white-space:nowrap}
-.b-dbtn:hover{background:#34322D}
-.b-dbtn.hot{background:#F2EFE7;color:#1F1E1C;border-color:#F2EFE7}
-.b-dbtn b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#B7791F;color:#fff;font-size:12px}
-.b-dicon{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;color:#EAE6DC}
-.b-dicon:hover{background:#34322D;color:#fff}
+.b-designer{border-color:var(--c-line-strong);box-shadow:var(--sh-card)}
+.b-dhead{display:flex;align-items:center;gap:8px;padding:12px 8px 12px 12px;background:var(--c-surface-dark);color:var(--c-on-dark-strong)}
+.b-dhead .av{box-shadow:0 0 0 2px var(--c-line-dark);border-radius:50%}
+.b-dtitle{font-family:var(--serif);font-size:17px;font-weight:650;line-height:1.25}
+.b-dsub{font-size:12px;color:var(--c-line-dashed);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-dbtn{height:32px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--c-on-dark-strong);border:1px solid var(--c-line-dark);white-space:nowrap}
+.b-dbtn:hover{background:var(--c-surface-dark-hover)}
+.b-dbtn.hot{background:var(--c-on-dark-strong);color:var(--c-surface-dark);border-color:var(--c-on-dark-strong)}
+.b-dbtn b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--c-warning);color:var(--c-on-primary);font-size:12px}
+.b-dicon{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--c-on-dark)}
+.b-dicon:hover{background:var(--c-surface-dark-hover);color:var(--c-on-dark-strong)}
 .bchat.wide{width:auto;flex:1}
 .bchat.wide .msgs{padding:20px max(24px,calc((100% - 760px)/2)) 8px}
 .bchat.wide .composer,.bchat.wide .b-feed,.bchat.wide .approval{width:min(760px,calc(100% - 24px));margin-left:auto !important;margin-right:auto !important}
 .bchat.wide .b-chtools{padding-left:max(12px,calc((100% - 760px)/2));padding-right:max(12px,calc((100% - 760px)/2))}
 .bright.b-narrow{flex:none;width:340px}
 .b-oit{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px;border-radius:12px;border:1px solid transparent;margin-bottom:4px}
-.b-oit:hover{background:#F6F5F1}
-.b-oit.fresh{background:var(--fresh);border-color:#E7C78C}
-.b-oit .ic{width:28px;height:28px;border-radius:8px;background:#F1EFEA;display:grid;place-items:center;color:#4D4A43;flex:none}
-.b-oit.empty .ic{background:#fff;border:1px dashed #C9C4B8}
+.b-oit:hover{background:var(--c-surface-muted)}
+.b-oit.fresh{background:var(--fresh);border-color:var(--c-warning-line)}
+.b-oit .ic{width:28px;height:28px;border-radius:8px;background:var(--c-surface-well);display:grid;place-items:center;color:var(--c-ink-tag);flex:none}
+.b-oit.empty .ic{background:var(--c-surface);border:1px dashed var(--c-line-dashed)}
 .b-oit .t{font-weight:600;font-size:14px}
 .b-oit .s{font-size:12.5px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .b-vert{writing-mode:vertical-rl;font-size:13px;color:var(--sub);letter-spacing:2px;margin-top:6px}
@@ -47,16 +47,16 @@
 .b-dempty{text-align:center;padding:36px 12px 10px;display:flex;flex-direction:column;align-items:center}
 .b-srcrow{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--line2);font-size:13px;cursor:pointer}
 .b-srcrow:last-child{border-bottom:0}
-.b-srcrow input{margin-top:3px;width:16px;height:16px;accent-color:#1C1C1C}
+.b-srcrow input{margin-top:3px;width:16px;height:16px;accent-color:var(--c-primary)}
 .b-srcrow>span{min-width:0;flex:1;overflow-wrap:anywhere}
 .b-srcrow.dis{cursor:not-allowed}
-.b-srcrow.dis .b-mono{color:#8A867C;text-decoration:line-through}
-.b-ref{background:#FBFAF7;border-style:dashed}
+.b-srcrow.dis .b-mono{color:var(--c-faint);text-decoration:line-through}
+.b-ref{background:var(--c-surface-subtle);border-style:dashed}
 .tag.b-wrap{white-space:normal;height:auto;min-height:22px;padding:3px 8px;line-height:1.45}
 /* 设计器栏工具条 */
-.b-chtools{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:#F6F5F1}
+.b-chtools{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--c-surface-muted)}
 .b-chtools select.inp{height:32px;font-size:13px;flex:1;min-width:0}
-.b-feed{margin:0 12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:260px;overflow:auto;box-shadow:0 8px 24px rgba(40,35,25,.08)}
+.b-feed{margin:0 12px;background:var(--c-surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:260px;overflow:auto;box-shadow:var(--sh-card)}
 .b-feed .fi{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line2);font-size:13px}
 .b-feed .fi:last-child{border-bottom:0}
 .b-state{margin:10px 12px 0;border-radius:12px;padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:flex-start}
@@ -64,13 +64,13 @@
 .b-state.bad{background:var(--badbg);color:var(--bad)}
 .bchat.b-col{width:56px;align-items:center;padding-top:12px;gap:10px}
 .b-collapse{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;margin-left:auto;color:var(--sub)}
-.b-collapse:hover{background:#E9E7E0;color:var(--ink)}
+.b-collapse:hover{background:var(--c-nav-active);color:var(--ink)}
 .composer.dis{opacity:.6}
-.b-diffchk{font-size:12px;color:var(--bad);padding:6px 12px;background:#FCF3F0;border-top:1px solid var(--line2)}
+.b-diffchk{font-size:12px;color:var(--bad);padding:6px 12px;background:var(--c-error-surface);border-top:1px solid var(--line2)}
 /* 档案卡 */
 .b-err{color:var(--bad);font-size:12px;min-height:0}
 .b-hint{color:var(--sub);font-size:14px}
-.b-item{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}
+.b-item{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--c-surface)}
 .b-item .ih{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:48px}
 .b-item .ih b{font-weight:600}
 .b-item .ib{padding:4px 14px 14px;border-top:1px solid var(--line2)}
@@ -80,23 +80,23 @@
 .b-mono{font-family:var(--mono);font-size:14px}
 .b-taM{font-family:var(--mono);font-size:14px}
 .b-seg-dis{opacity:.55;cursor:not-allowed}
-.b-proto{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:12px;border:1px dashed #B5B0A4;color:#4D4A43;font-size:12px;background:#FBFAF7}
-.b-proto:hover{border-color:#6B6860}
-.b-drop{border:1.5px dashed #C9C4B8;border-radius:14px;padding:16px;text-align:center;background:#FBFAF7;transition:all .15s}
-.b-drop.on{border-color:var(--ink);background:#F2F0EA}
+.b-proto{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:12px;border:1px dashed var(--c-control-border);color:var(--c-ink-tag);font-size:12px;background:var(--c-surface-subtle)}
+.b-proto:hover{border-color:var(--c-muted)}
+.b-drop{border:1.5px dashed var(--c-line-dashed);border-radius:10px;padding:16px;text-align:center;background:var(--c-surface-subtle);transition:all .15s}
+.b-drop.on{border-color:var(--ink);background:var(--c-surface-hover-strong)}
 .b-up{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 0}
-.b-meter{height:6px;border-radius:3px;background:#ECEAE3;overflow:hidden;width:120px;display:inline-block;vertical-align:middle}
-.b-meter i{display:block;height:100%;background:#8A867C}
+.b-meter{height:6px;border-radius:3px;background:var(--c-control-groove);overflow:hidden;width:120px;display:inline-block;vertical-align:middle}
+.b-meter i{display:block;height:100%;background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))}
 .b-doc{cursor:pointer}
-.b-doc:hover{background:#FAF9F6}
+.b-doc:hover{background:var(--c-surface-row-hover)}
 .b-chips{display:flex;gap:6px;flex-wrap:wrap}
-.b-varchip{font-family:var(--mono);font-size:12px;height:24px;padding:0 8px;border-radius:12px;background:#F1EFEA;color:#4D4A43;display:inline-flex;align-items:center}
-.b-varchip:hover{background:#E6E3DB}
+.b-varchip{font-family:var(--mono);font-size:12px;height:24px;padding:0 8px;border-radius:12px;background:var(--c-surface-well);color:var(--c-ink-tag);display:inline-flex;align-items:center}
+.b-varchip:hover{background:var(--c-line)}
 .b-vrow{display:grid;grid-template-columns:170px minmax(0,1fr) 64px 64px 32px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line2)}
 .b-vrow:last-child{border-bottom:0}
 .b-vrow.hd{font-size:12px;color:var(--sub);padding-top:6px;padding-bottom:6px}
 .b-ck{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
-.b-ck input{width:16px;height:16px;accent-color:#1C1C1C}
+.b-ck input{width:16px;height:16px;accent-color:var(--c-primary)}
 .b-swatch{width:32px;height:32px;border-radius:50%}
 .fld>.seg{align-self:flex-start}
 .b-rad3{display:flex;flex-direction:column;gap:2px}
@@ -110,21 +110,21 @@
 .b-tgt .prog{width:96px}
 .b-hist tr td{white-space:nowrap}
 /* 发布 */
-.b-okcard{border:1px solid #CFE0D3;background:#F3F7F3;border-radius:16px;padding:18px 20px;display:flex;align-items:center;gap:16px;margin-bottom:18px}
-.b-okcard .big{width:46px;height:46px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;animation:pop .5s ease-out}
+.b-okcard{border:1px solid var(--c-success-line);background:var(--c-success-surface);border-radius:12px;padding:18px 20px;display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.b-okcard .big{width:46px;height:46px;border-radius:50%;background:var(--ok);color:var(--c-on-primary);display:grid;place-items:center;animation:pop .5s ease-out}
 .b-cnt{font-size:12px;color:var(--sub);text-align:right;margin-top:4px}
-.b-danger{border:1px solid #EBC5BB;border-radius:16px;padding:16px 18px;margin-top:22px;background:#FCF3F0}
+.b-danger{border:1px solid var(--c-error-line);border-radius:12px;padding:16px 18px;margin-top:22px;background:var(--c-error-surface)}
 .b-dk{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:10px;font-size:12px;font-weight:600}
 .b-dk.add{background:var(--okbg);color:var(--ok)}
 .b-dk.del{background:var(--badbg);color:var(--bad)}
 .b-dk.mod{background:var(--warnbg);color:var(--warnt)}
 .ver .acts{display:flex;flex-wrap:wrap;width:100%;padding-left:48px;gap:2px;margin-top:-4px}
-.ver .acts .ibtn[disabled]{color:#6B6860;opacity:.85;cursor:not-allowed;background:none}
+.ver .acts .ibtn[disabled]{color:var(--c-muted);opacity:.85;cursor:not-allowed;background:none}
 /* 接入 */
 .b-ep{display:grid;grid-template-columns:64px 300px 1fr;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line2);font-size:13px}
 .b-ep:last-child{border-bottom:0}
 .b-ep .m{font-family:var(--mono);font-size:12px;font-weight:600;border-radius:5px;text-align:center;padding:2px 0}
-.b-ep .m.post{background:#EFEDE7;color:#4D4A43}
+.b-ep .m.post{background:var(--c-surface-hover);color:var(--c-ink-tag)}
 .b-ep .m.get{background:var(--okbg);color:var(--ok)}
 .b-ep .p{font-family:var(--mono);font-size:14px;word-break:break-all}
 .b-kf{display:grid;grid-template-columns:1.5fr .8fr 1fr;gap:12px;margin-top:12px}
@@ -594,7 +594,7 @@ function chatCol() {
   if (!S.chatCol) return `<div class="bchat b-col"><button class="b-collapse" data-a="chatcol" aria-label="打开智能体设计器" title="打开智能体设计器">${ic("chev", 18)}</button>${av("builder", 30)}<span class="b-vert">智能体设计器</span></div>`;
   const st = S.design.state, pend = pendingDiffs().length, lock = S.busy || pend > 0;
   const recs = S.agent === "expense-reviewer" ? DESIGN_RECS : DESIGN_RECS.slice(0, 1);
-  const body = S.design.loading ? `<div class="empty-state muted"><span class="spin" style="margin:0 auto 10px;width:22px;height:22px"></span>正在载入设计记录…</div>`
+  const body = S.design.loading ? OWA.skel.lines(5)
     : S.chat.length ? S.chat.map(msg).join("") : `<div class="b-dempty">${av("builder", 56)}<div class="serif" style="font-size:20px;margin:12px 0 4px">用对话设计一个智能体</div><p class="muted" style="margin:0 0 14px">说清楚要它做什么、按什么规则、要接哪些系统。设计器边问边改，每处改动先给你看差异。</p><button class="btn" data-a="start-design">${ic("sparkle", 16)}开始新设计</button>
       <div class="chips" style="margin-top:14px">${["餐饮费每人每餐不超过 150 元", "输出加一个 risk_level 字段", "超过 2 万元的要财务总监审批"].map((x) => `<button class="chip" data-a="chip-draft" data-v="${x}">${x}</button>`).join("")}</div></div>`;
   return `<div class="bchat b-designer ${S.wide ? "wide" : ""}">
@@ -609,7 +609,7 @@ function chatCol() {
     <div class="msgs" id="b-msgs">${body}${S.busy ? `<div class="m-bot">${av("builder", 30)}<div class="bd"><div class="who">智能体设计器</div><div class="row muted"><span class="spin"></span>${S.busyText || "正在想…"}</div></div></div>` : ""}</div>
     ${S.feedOpen ? `<div class="b-feed rise"><div class="row" style="margin-bottom:4px"><b style="font-size:13px">从试运行结果反馈</b><span class="muted small">选一条交给设计器</span><button class="xbtn" style="width:28px;height:28px" data-a="feed" aria-label="关闭">${ic("x", 14)}</button></div>
       ${trialRuns().map((r, i) => `<div class="fi"><span class="tag ${tagSt(r.st)}">${r.st}</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.input)}</span><span class="muted small">${r.at}</span><button class="btn ghost sm" data-a="feed-use" data-i="${i}">反馈给设计器</button></div>`).join("")}</div>` : ""}
-    ${S.approval ? `<div class="approval rise" style="margin:0 12px 8px"><div class="row" style="align-items:flex-start">${ic("shield", 16)}<div style="flex:1"><b>设计器想调用 <span class="b-mono">${S.approval.tool}</span></b><div class="small" style="color:#85570F">${S.approval.t}</div></div></div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="appr" data-v="1">允许一次</button><button class="btn ghost sm" data-a="appr" data-v="0">拒绝</button></div></div>` : ""}
+    ${S.approval ? `<div class="approval rise" style="margin:0 12px 8px"><div class="row" style="align-items:flex-start">${ic("shield", 16)}<div style="flex:1"><b>设计器想调用 <span class="b-mono">${S.approval.tool}</span></b><div class="small" style="color:var(--c-warning-text)">${S.approval.t}</div></div></div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="appr" data-v="1">允许一次</button><button class="btn ghost sm" data-a="appr" data-v="0">拒绝</button></div></div>` : ""}
     <div class="composer ${st === "legacy" ? "dis" : ""}"><textarea id="b-draft" aria-label="对智能体设计器说" placeholder="继续交代，比如：餐饮费每人每餐不超过 150 元" ${st === "legacy" ? "disabled" : ""}>${esc(S.draft)}</textarea>
       <div class="bar"><button class="ibtn" data-a="attach">${ic("clip", 15)}附件</button><span class="muted small">${pend ? `发送前会先保存当前设计草稿（${pend} 处待确认）` : "改动先给你看差异，确认后写进草稿"}</span>${S.busy ? `<button class="sendbtn" data-a="stop" aria-label="停止" title="停止">${ic("stop", 14)}</button>` : `<button class="sendbtn" data-a="send" aria-label="发送" ${st === "legacy" ? "disabled" : ""}>${ic("up", 16, 2)}</button>`}</div></div>
   </div>`;
@@ -729,9 +729,9 @@ function secBody(k) {
   if (k === "identity") {
     const ids = S.agent === "new" && !S.created;
     const sl = starterList();
-    return `<div class="fld"><label>头像颜色${gap("A12")}</label><div class="row">${COLORS.map((c) => `<button class="b-swatch" data-a="color" data-v="${c}" aria-label="头像颜色 ${c}" style="background:${c};box-shadow:${d.color === c ? "0 0 0 2px #fff,0 0 0 4px #1C1C1C" : "inset 0 0 0 1px rgba(0,0,0,.08)"}"></button>`).join("")}<span class="b-hint" style="margin-left:6px">市场、对话、工作室里用同一个头像</span></div></div>
+    return `<div class="fld"><label>头像颜色${gap("A12")}</label><div class="row">${COLORS.map((c) => `<button class="b-swatch" data-a="color" data-v="${c}" aria-label="头像颜色 ${c}" style="background:${c};box-shadow:${d.color === c ? "0 0 0 2px var(--c-surface),0 0 0 4px var(--c-primary)" : "inset 0 0 0 1px rgba(0,0,0,.08)"}"></button>`).join("")}<span class="b-hint" style="margin-left:6px">市场、对话、工作室里用同一个头像</span></div></div>
     <div class="grid2">${fld("名称 <b>*</b>", `<input class="inp" data-p="name" value="${esc(d.name)}" placeholder="例如 报销审核助手">`)}
-      ${fld(ids ? "ID（留空自动生成，保存后不能再改）" : "ID（建好后不能改）", ids ? `<input class="inp b-mono" data-p="id" data-v="id" value="${esc(d.id)}" placeholder="例如 expense-audit"><span class="b-err" id="err-id">${idErr(d.id)}</span>` : `<input class="inp b-mono" value="${esc(d.id)}" disabled style="background:#F6F5F1">`)}</div>
+      ${fld(ids ? "ID（留空自动生成，保存后不能再改）" : "ID（建好后不能改）", ids ? `<input class="inp b-mono" data-p="id" data-v="id" value="${esc(d.id)}" placeholder="例如 expense-audit"><span class="b-err" id="err-id">${idErr(d.id)}</span>` : `<input class="inp b-mono" value="${esc(d.id)}" disabled style="background:var(--c-surface-muted)">`)}</div>
     ${fld("描述", `<input class="inp" data-p="desc" value="${esc(d.desc)}" placeholder="一句话说明它做什么，会显示在市场与对话里">`)}
     ${fld("开场建议（一行一条，最多 4 条）", `<textarea class="ta" rows="4" data-p="starters" data-v="starters">${esc(d.starters)}</textarea><span class="b-hint" id="cnt-starters">${sl.length > 4 ? `<span style="color:var(--warnt)">共 ${sl.length} 条，只取前 4 条</span>` : `${sl.length}/4 条`}</span>`)}`;
   }
@@ -789,7 +789,7 @@ function secBody(k) {
     <div class="grid2" style="margin-top:12px">${fld("需审批的工具（逗号分隔）", `<input class="inp b-mono" data-p="apTools" value="${esc(d.apTools)}" placeholder="例如 erp-finance.submit">`)}${fld("需审批的命令模式（逗号分隔）", `<input class="inp b-mono" data-p="apCmds" value="${esc(d.apCmds)}" placeholder="例如 rm -rf *">`)}</div>`;
   if (k === "webhook") return S.owner ? `${fld("回调 URL（仅所有者和管理员可见）", `<input class="inp b-mono" data-p="webhook" value="${esc(d.webhook)}" placeholder="https://">`)}
     <p class="muted small" style="margin:0">运行到终态（成功、失败、取消）时推送，用账号级签名密钥签名（<a class="link" href="dev-keys.html">开发者，签名密钥</a>）。投递记录在 <span class="link" data-a="stage" data-v="acc">接入</span> 里看。</p>`
-    : `${fld("回调 URL", `<input class="inp" value="（已隐藏）" disabled style="background:#F6F5F1">`)}<p class="muted small" style="margin:0">回调地址只有所有者（${esc(S.ownerName)}）和管理员能看和改。</p>`;
+    : `${fld("回调 URL", `<input class="inp" value="（已隐藏）" disabled style="background:var(--c-surface-muted)">`)}<p class="muted small" style="margin:0">回调地址只有所有者（${esc(S.ownerName)}）和管理员能看和改。</p>`;
   return "";
 }
 function hitsHTML() {
@@ -938,7 +938,7 @@ function pubView() {
       <div class="ck">${!shown ? '<span class="spin" style="width:14px;height:14px"></span>' : c.ok ? ic("check", 15, 2.6) : ic("warn", 14, 2)}</div>
       <div style="flex:1;min-width:0"><div class="t">${c.t}</div><div class="d">${c.d}</div>
       ${c.pub && !S.pubDone && shown ? `<div class="row" style="margin-top:10px;align-items:flex-start"><div style="flex:1"><textarea class="ta" id="b-note" rows="2" maxlength="512" placeholder="版本说明（可选，最多 512 字）">${esc(note)}</textarea><div class="b-cnt" id="b-note-n">${note.length}/512</div></div>
-        <button class="btn" data-a="publish" ${ready && !S.publishing ? "" : "disabled"}>${S.publishing ? '<span class="spin" style="border-top-color:#fff;border-color:#666"></span>发布中' : `发布为 v${nextV()}`}</button></div>${ready ? "" : `<div class="small muted">${S.current && !S.changes ? "没有可发布的修改" : "前三项都就绪后才能发布；回滚和设为发布版不受这个限制"}</div>`}` : ""}</div>
+        <button class="btn" data-a="publish" ${ready && !S.publishing ? "" : "disabled"}>${S.publishing ? '<span class="spin"></span>发布中' : `发布为 v${nextV()}`}</button></div>${ready ? "" : `<div class="small muted">${S.current && !S.changes ? "没有可发布的修改" : "前三项都就绪后才能发布；回滚和设为发布版不受这个限制"}</div>`}` : ""}</div>
       <div class="rt">${shown && !c.ok && c.go ? `<button class="btn sm" data-a="${c.go[1]}" data-v="${c.go[2]}">${c.go[0]}</button>` : ""}${shown && c.ok && c.alt ? `<button class="btn ghost sm" data-a="${c.alt[1]}" data-v="${c.alt[2]}">${c.alt[0]}</button>` : ""}</div></div>`; }).join("")}</div>
     <div class="sub-h" style="margin-top:26px;font-size:15px">版本（${S.versions.length}）</div>
     <p class="muted small" style="margin:0 0 6px">${S.current ? `已发布后，接口调用和其他使用者用发布版 v${S.current}；调用方可用 version 锁定某一版。` : "未发布时，接口调用和其他用户都直接用草稿。"}回滚和设为发布版只需确认，不受评测限制，秒级生效。</p>
@@ -1046,7 +1046,7 @@ function accView() {
     <div class="blk"><div class="row" style="margin-bottom:10px"><h3>${ic("play", 15)} 在线试调${gap("A16")}</h3><span class="muted small" style="margin-left:auto">真实调用 invoke 并计费，记在你名下</span></div>
       <div class="grid2"><div><div class="row small muted" style="margin-bottom:6px;white-space:nowrap">请求体<select class="inp" id="b-tryver" style="width:160px;height:32px;margin-left:auto" aria-label="调用版本"><option ${S.tryVer === "最新发布版" ? "selected" : ""}>${S.current ? "最新发布版" : "草稿（未发布）"}</option>${S.versions.map((v) => `<option ${S.tryVer === "v" + v.v ? "selected" : ""}>v${v.v}</option>`).join("")}</select></div>
         <textarea class="ta b-taM" rows="9" id="b-trybody" aria-label="请求体">${esc(S.tryBody || JSON.stringify({ input: exInput() || "这张 6800 元的机票能报吗？" }, null, 2))}</textarea>
-        <div class="row" style="margin-top:8px"><button class="btn sm" data-a="try" ${S.tryRunning ? "disabled" : ""}>${S.tryRunning ? '<span class="spin" style="border-top-color:#fff;border-color:#666;width:13px;height:13px"></span>调用中…' : "运行"}</button><button class="ibtn" data-a="try-reset">恢复示例</button></div></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-a="try" ${S.tryRunning ? "disabled" : ""}>${S.tryRunning ? '<span class="spin" style="width:13px;height:13px"></span>调用中…' : "运行"}</button><button class="ibtn" data-a="try-reset">恢复示例</button></div></div>
       <div><div class="small muted" style="margin-bottom:6px;height:32px;display:flex;align-items:center;gap:8px">返回 ${S.tryCode ? `<span class="tag ${S.tryCode === "400" ? "bad" : S.tryCode === "running" ? "warn" : "ok"}">${S.tryCode === "running" ? "202 运行中" : S.tryCode === "400" ? "400 入参不符合 schema" : "200，4.1s"}</span>` : ""}${S.tryRid ? `<a class="link" href="#run" data-a="stage" data-v="run" style="margin-left:auto">${S.tryRid} 在运行记录里看</a>` : ""}</div><pre class="code" style="height:236px">${S.tryOut || '<span class="c">// 点「运行」后在这里看返回的 JSON 与 runId</span>'}</pre></div></div></div>
     <div class="blk"><div class="row" style="margin-bottom:8px;flex-wrap:wrap"><h3>${ic("hook", 16)} Webhook</h3><span class="tag ok" style="margin-left:10px">签名密钥已配置</span><span class="muted" style="margin-left:8px">whsec_…9f2c，账号级，所有智能体共用</span><a class="link small" href="dev-keys.html" style="margin-left:auto">管理签名密钥</a></div>
       ${S.owner ? `<div class="muted" style="margin-bottom:10px">回调地址 ${S.data.webhook ? `<span class="b-mono" style="color:var(--ink)">${esc(S.data.webhook)}</span>` : "<b>尚未配置回调地址</b>"}　<span class="link" data-a="goweb">${S.data.webhook ? "修改" : "配置回调地址"}</span>　签名头 X-OWA-Signature、X-OWA-Timestamp</div>
@@ -1290,6 +1290,7 @@ async function publish() {
   S.hist.forEach((h) => { if (h.mk === "= 当前草稿") h.mk = "= v" + v; });
   if (S.agent === "expense-reviewer") { OWA.st.set("version", v); OWA.st.set("changes", 0); OWA.st.set("evalPass", true); }
   toast(`已发布 v${v}，调用方从现在起使用这一版`);
+  OWA.motion.confetti();
   say({ text: `v${v} 已发布。接下来签一个只给这个智能体用的 Key，复制代码，就能从你们的 ERP 里调用。`, acts: [["去接入", "stage", "acc"]] });
   R();
 }

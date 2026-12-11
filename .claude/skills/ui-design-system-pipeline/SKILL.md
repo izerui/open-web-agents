@@ -1,6 +1,6 @@
 ---
 name: ui-design-system-pipeline
-description: 前端改版与设计规范建立的整套流程：摸底功能 → 出三个设计方向让用户选 → 补全 HTML 原型 → 分阶段落地到代码 → 整理成 Google 格式的 DESIGN.md → 用脚本自动检查原型、规范、代码三方一致 → 写进项目约定。用户要重构/改版前端、重做界面风格、「做成 XX 那种感觉」、建立或整理设计规范（design system、design tokens、DESIGN.md）、让代码和设计稿对齐、给项目加设计检查，或者想给一个项目从零建立「原型 → 规范 → 代码」的设计流程时，都用这个技能；即使用户只说「界面太乱了想统一一下」或「照这个原型把前端改了」也应触发。只改一个按钮颜色这类单点小改动不需要。
+description: 前端改版与设计规范建立的整套流程：摸底功能 → 出三个设计方向让用户选 → 补全 HTML 原型 → 分阶段落地到代码 → 整理成 Google 格式的 DESIGN.md → 用脚本自动检查原型、规范、代码三方一致 → 写进项目约定。用户要重构/改版前端、重做界面风格、「做成 XX 那种感觉」、建立或整理设计规范（design system、design tokens、DESIGN.md）、让代码和设计稿对齐、给项目加设计检查、统一交互状态和动效（悬停、按下、加载占位、进场动效、卡顿），或者想给一个项目从零建立「原型 → 规范 → 代码」的设计流程时，都用这个技能；即使用户只说「界面太乱了想统一一下」或「照这个原型把前端改了」也应触发。只改一个按钮颜色这类单点小改动不需要。
 ---
 
 # 前端改版与设计规范流程
@@ -39,9 +39,9 @@ description: 前端改版与设计规范建立的整套流程：摸底功能 →
 | --- | --- | --- | --- |
 | 0 摸底 | 盘点现有功能和页面，收集用户点名的参照（真实截图） | `docs/design/spec/features.md`、`information-architecture.md`、`refs/` | 用户确认功能清单和参照 |
 | 1 定方向 | 六张方向卡 → 三个完整 HTML 方向 + 截图 → 用户选 | `archive/directions.md`、`archive/dir-N-*/`、`archive/direction-approved.md`（含用户原话） | 用户明确选定 |
-| 2 补全原型 | 选中方向扩成全部页面；列出原型有、产品没有的差异 | `docs/design/prototype/`（含 `index.html`、`assets/`）、`gaps.md`、截图 | 用户确认原型，gaps 每条有结论 |
+| 2 补全原型 | 选中方向扩成全部页面；列出原型有、产品没有的差异；最后过一遍交互状态和动效 | `docs/design/prototype/`（含 `index.html`、`assets/`）、`gaps.md`、动效说明、截图 | 用户确认原型，gaps 每条有结论，交互巡检 0 处 |
 | 3 落地 | 先打地基（token、基础组件、外壳导航），再按区域分阶段替换页面 | 代码 + 每阶段的测试和截图 + 还原度排查清单 | 测试全过、还原度清单清空 |
-| 4 规范化 | 写 DESIGN.md、收敛原型、生成预览页、装检查脚本、代码向规范看齐 | `DESIGN.md`、`design-preview.html`、`design-check.config.json`、`scripts/check-design-tokens.mjs`、两条 npm 命令 | `design:check` 通过，`design:lint` 0 错误 |
+| 4 规范化 | 写 DESIGN.md（含动效时机表）、收敛原型、生成预览页、装检查脚本、代码向规范看齐 | `DESIGN.md`、`design-preview.html`、`design-check.config.json`、`scripts/check-design-tokens.mjs`、`scripts/check-interaction-states.mjs`、npm 命令 | `design:check` 通过，`design:lint` 0 错误 |
 | 5 固化 | 规则写进项目约定文件，写设计目录说明，清理过程文件 | `AGENTS.md`/`CLAUDE.md` 段落、`docs/design/README.md` | — |
 
 每个阶段的具体步骤、注意事项和做完的标志，在 `references/phases.md` 里对应章节。开始一个阶段前先读那一节。
@@ -49,6 +49,7 @@ description: 前端改版与设计规范建立的整套流程：摸底功能 →
 ## 工具怎么选
 
 - **出方向和原型**：本机装了 `huashu-design` 技能就调用它（它自带「六卡选三、摆出来就停」的流程和打磨环）；没装就按 `references/phases.md` 阶段 1 自己做。原型都是纯 HTML + CSS，不用框架，浏览器直接打开。
+- **交互状态和动效**（阶段 2 末尾）：先读 `references/motion-and-interaction.md`。效果从技能自带的前端效果词典 `assets/frontend-effects/index.html` 里挑（46 个效果，浏览器直接打开试，每个附参数和要点），工作台类页面只用反馈类效果。项目里已有动效参考的，以项目的为准。
 - **截参照、截原型、看效果**：agent-browser 技能或 Playwright。参照必须截真实页面，不凭记忆描述别人的界面。
 - **基础组件**（阶段 3）：React + Tailwind 项目优先 shadcn/ui（底层 Radix UI），图标 lucide-react，命令面板 cmdk，提示 sonner。别的技术栈选对应的无样式组件库，样式全部按原型改。
 - **规范格式**（阶段 4）：Google 的 DESIGN.md 格式，用 `npx -y -p @google/design.md designmd lint DESIGN.md` 检查格式和对比度。
@@ -59,11 +60,14 @@ description: 前端改版与设计规范建立的整套流程：摸底功能 →
 | 文件 | 用途 |
 | --- | --- |
 | `references/phases.md` | 六个阶段的详细步骤和做完的标志，外加日常变更流程 |
+| `references/motion-and-interaction.md` | 交互状态基线、动效时机、46 个效果怎么选、性能自查、深色主题和「待后端对接」标记 |
 | `references/project-rules-template.md` | 阶段 5 写进 `AGENTS.md`/`CLAUDE.md` 和 `docs/design/README.md` 的模板 |
 | `assets/DESIGN.template.md` | DESIGN.md 骨架（Google 格式的参数块 + 各章节） |
 | `assets/design-check.config.example.json` | 检查脚本的通用配置模板 |
 | `assets/design-preview.template.html` | 规范预览页模板，由脚本 `--init-preview` 生成 |
+| `assets/frontend-effects/` | 前端效果词典（46 个动效，单个 HTML，MIT 协议，作者 xianxie6） |
 | `scripts/check-design-tokens.mjs` | 三方一致检查脚本 |
+| `scripts/check-interaction-states.mjs` | 交互巡检：能点的有没有手型光标和悬停样式（需要 Playwright） |
 
 ### 检查脚本用法
 
@@ -76,6 +80,9 @@ cp <技能目录>/assets/design-check.config.example.json design-check.config.js
 node scripts/check-design-tokens.mjs --init-preview   # 第一次：生成预览页
 node scripts/check-design-tokens.mjs --write          # 规范改了以后：重写预览页参数块再检查
 node scripts/check-design-tokens.mjs                  # 只检查，有问题退出码 1
+
+cp <技能目录>/scripts/check-interaction-states.mjs scripts/
+node scripts/check-interaction-states.mjs             # 交互巡检，有问题退出码 1
 ```
 
 配置项说明：
@@ -92,6 +99,7 @@ node scripts/check-design-tokens.mjs                  # 只检查，有问题退
 | `extraFontSizes` / `extraRadiusValues` / `extraRoundedArbitrary` | 规范外但允许的例外（原型工具专用字号、胶囊圆角、特殊形状），每条都应在 DESIGN.md 里有说明 |
 | `prototypeIgnoreLinePatterns` | 原型里不属于产品的行（如展示用的手机外框），整行跳过 |
 | `copyRules` | 文案规则：`pattern` 是正则，`message` 是提示语；来源是 DESIGN.md 的文案章节 |
+| `interaction` | 交互巡检用：跳过的页面和元素、点开抽屉弹窗的按钮、页面就绪判断、等待时长 |
 
 脚本要复制进项目，不要让项目依赖技能目录：技能会更新，项目的检查不能跟着悄悄变。
 
@@ -104,6 +112,8 @@ node scripts/check-design-tokens.mjs                  # 只检查，有问题退
 ```
 
 新颜色、新字号是最后手段，先在现有层次里找。
+
+用户指出「某处没有悬停、动效只做了一半、有点卡」时，不要只修他点到的那一处：先全站排查（交互巡检脚本、对照效果词典的参数、性能自查），列出清单，再一起修。
 
 ## 向用户汇报
 

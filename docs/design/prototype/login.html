@@ -6,26 +6,31 @@
 <link rel="stylesheet" href="assets/owa.css">
 <style>
 .lg-page{flex:1;display:flex;align-items:center;justify-content:center;padding:32px;overflow:auto}
-.lg-card{width:980px;min-height:580px;display:grid;grid-template-columns:minmax(0,1fr) 440px;background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 20px 60px rgba(60,50,30,.07)}
-.lg-left{background:var(--band);padding:40px 44px;display:flex;flex-direction:column}
-.lg-left .avrow .av{box-shadow:0 0 0 3px var(--band)}
-.lg-left h1{font-family:var(--serif);font-size:38px;line-height:1.3;margin:28px 0 14px;font-weight:700}
-.lg-left p{margin:0;font-size:15px;color:var(--sub);line-height:1.7}
-.lg-left .foot{margin-top:auto;font-size:13px;color:var(--sub)}
+.lg-card{width:980px;min-height:580px;display:grid;grid-template-columns:minmax(0,1fr) 440px;background:var(--c-surface);border:1px solid var(--c-line-soft);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-pop)}
+.lg-left{background:var(--c-surface-dark);color:var(--c-on-dark);padding:40px 44px;display:flex;flex-direction:column}
+.lg-left .avrow .av{box-shadow:0 0 0 3px var(--c-surface-dark)}
+.lg-left h1{font-family:var(--serif);font-size:38px;line-height:1.3;margin:28px 0 14px;font-weight:650;letter-spacing:-.018em;color:var(--c-on-dark-strong)}
+.lg-left p{margin:0;font-size:15px;color:var(--c-on-dark-muted);line-height:1.7}
+.lg-left .foot{margin-top:auto;font-size:13px;color:var(--c-on-dark-muted)}
 .lg-right{padding:44px 44px 36px;display:flex;flex-direction:column}
-.lg-right h2{font-family:var(--serif);font-size:28px;margin:0 0 6px;line-height:1.25}
+.lg-right h2{font-family:var(--serif);font-size:28px;font-weight:650;letter-spacing:-.018em;margin:0 0 6px;line-height:1.25}
 .lg-right .lead{margin:0 0 24px;color:var(--sub);font-size:14px}
 .lg-right .inp{height:44px;font-size:15px}
-.lg-err{display:flex;align-items:center;gap:8px;background:var(--badbg);color:var(--bad);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.lg-err{display:flex;align-items:center;gap:8px;background:var(--c-error-surface);border:1px solid var(--c-error-line);color:var(--bad);border-radius:var(--r-ctl);padding:10px 12px;font-size:14px;margin-bottom:14px}
 .lg-fe{color:var(--bad);font-size:12px;min-height:0}
-.lg-submit{width:100%;height:46px;border-radius:999px;font-size:15px;margin-top:6px}
+.lg-submit{width:100%;height:46px;border-radius:8px;font-size:15px;margin-top:6px}
 .lg-switch{margin-top:18px;text-align:center;font-size:14px;color:var(--sub)}
-.lg-switch button{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#C9C4B8}
-.lg-admin{display:flex;gap:10px;background:#F2F1EC;border-radius:12px;padding:12px 14px;font-size:14px;color:#3C3A35;margin-bottom:18px}
-.lg-proto{position:fixed;left:122px;bottom:14px;z-index:100;min-height:30px;display:flex;align-items:center;gap:10px;padding:3px 3px 3px 12px;border-radius:16px;background:#1F1E1C;color:#EAE6DC;font-size:12px}
+/* 切换登录 / 注册：和 PawMaaS 一样用橙色文字链接 */
+.lg-switch button{color:var(--c-primary);font-weight:500;border-radius:5px}
+.lg-switch button:hover{color:var(--c-primary-hover);text-decoration:underline;text-underline-offset:3px}
+.lg-admin{display:flex;gap:10px;background:var(--c-accent-soft);border:1px solid var(--c-accent-line);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--c-ink-secondary);margin-bottom:18px}
+.lg-admin svg{color:var(--c-primary);margin-top:2px}
+.lg-proto{position:fixed;left:122px;bottom:14px;z-index:100;min-height:30px;display:flex;align-items:center;gap:10px;padding:3px 3px 3px 12px;border-radius:12px;background:var(--c-surface-dark);color:var(--c-on-dark);font-size:12px}
+/* 深色下底色和画布几乎一样，加一圈细线才看得出边界 */
+:root[data-theme=dark] .lg-proto{box-shadow:0 0 0 1px var(--c-line-strong)}
 .lg-proto:hover{opacity:1}
 .lg-proto .seg{padding:2px}
-.lg-proto .seg button{height:24px;padding:0 10px;font-size:12px;color:#3C3A35}
+.lg-proto .seg button{height:24px;padding:0 10px;font-size:12px;color:var(--c-ink-secondary)}
 </style>
 </head>
 <body>
@@ -70,7 +75,7 @@ function render() {
       <div class="fld"><label for="lg-email">邮箱</label><input class="inp" id="lg-email" type="email" autocomplete="email" placeholder="name@company.com" value="${esc(S.mode === "first" ? "" : keep.e)}"><span class="lg-fe" id="fe-email"></span></div>
       <div class="fld"><label for="lg-pw">密码</label><input class="inp" id="lg-pw" type="password" autocomplete="${reg ? "new-password" : "current-password"}" placeholder="${reg ? "至少 8 位" : ""}" value="${esc(keep.p)}"><span class="lg-fe" id="fe-pw"></span></div>
       ${reg ? `<div class="fld"><label for="lg-pw2">再次输入密码</label><input class="inp" id="lg-pw2" type="password" autocomplete="new-password"><span class="lg-fe" id="fe-pw2"></span></div>` : ""}
-      <button class="btn lg-submit" id="lg-go" type="submit" ${S.busy ? "disabled" : ""}>${S.busy ? '<span class="spin" style="border-color:#8A867C;border-top-color:#fff"></span>处理中…' : m.btn}</button>
+      <button class="btn lg-submit" id="lg-go" type="submit" ${S.busy ? "disabled" : ""}>${S.busy ? '<span class="spin"></span>处理中…' : m.btn}</button>
     </form>
     ${S.mode === "first" ? "" : S.signup ? `<div class="lg-switch">${S.mode === "login" ? `还没有账号？<button data-a="lg-to" data-v="signup">去注册</button>` : `已有账号？<button data-a="lg-to" data-v="login">去登录</button>`}</div>`
       : `<div class="lg-switch">需要账号请联系平台管理员</div>`}`;

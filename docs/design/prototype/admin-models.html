@@ -5,22 +5,24 @@
 <title>模型与提供者 · 平台管理 · Open Web Agents</title>
 <link rel="stylesheet" href="assets/owa.css">
 <style>
-.am-pico{width:34px;height:34px;border-radius:10px;background:#EFEDE7;display:grid;place-items:center;color:#4D4A43;flex:none}
-.am-mono{font-family:var(--mono);font-size:14px;color:#4D4A43}
-.am-sw{position:relative;width:40px;height:24px;border-radius:12px;background:#D9D5CB;flex:none;transition:background .2s}
-.am-sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);transition:left .2s}
+.am-pico{width:34px;height:34px;border-radius:10px;background:var(--c-surface-hover);display:grid;place-items:center;color:var(--c-ink-tag);flex:none}
+.am-mono{font-family:var(--mono);font-size:14px;color:var(--c-ink-tag)}
+.am-sw{position:relative;width:40px;height:24px;border-radius:12px;background:var(--c-line-strong);flex:none;transition:background .2s}
+.am-sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--c-surface);box-shadow:0 1px 2px rgba(0,0,0,.15);transition:left .2s}
 .am-sw.on{background:var(--ok)}
 .am-sw.on::after{left:19px}
+/* 深色下 --c-surface 是深色，旋钮要保持亮色 */
+:root[data-theme=dark] .am-sw::after{background:var(--c-on-dark-strong)}
 .am-swrow{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:36px}
 .am-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
-.am-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.am-card{background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
 .am-card h3{margin:0 0 4px;font-size:16px}
 .am-kv{display:flex;align-items:center;gap:10px;min-height:38px}
 .am-kv .k{width:72px;flex:none;color:var(--sub);font-size:13px}
 .am-res{display:flex;align-items:center;gap:8px;border-radius:10px;padding:9px 12px;font-size:13px;margin-top:10px}
-.am-res.ok{background:var(--okbg);color:#2F6345}
+.am-res.ok{background:var(--okbg);color:var(--c-success-text)}
 .am-res.bad{background:var(--badbg);color:var(--bad)}
-.am-res.info{background:#F4F2EC;color:#4D4A43}
+.am-res.info{background:var(--c-surface-selected);color:var(--c-ink-tag)}
 .am-tgrp{font-family:var(--serif);font-size:18px;margin:22px 0 10px;display:flex;align-items:center;gap:10px}
 .am-tgrp:first-child{margin-top:4px}
 .am-cost{font-size:13px;line-height:1.5}
@@ -33,11 +35,11 @@
 .am-alias:last-child{border-bottom:0}
 .am-err{color:var(--bad);font-size:12px;margin-top:4px}
 .am-err:empty{display:none}
-.am-proto{font-size:12px;color:var(--sub);background:#F4F2EC;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px;margin-top:14px}
+.am-proto{font-size:12px;color:var(--sub);background:var(--c-surface-selected);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px;margin-top:14px}
 .am-proto button{text-decoration:underline;text-underline-offset:3px}
 .am-ptabs{display:flex;gap:6px;margin:4px 0 14px;flex-wrap:wrap}
-.am-ptabs button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;color:#3C3A35;display:inline-flex;align-items:center;gap:6px}
-.am-ptabs button.on{background:var(--btn);color:#fff;border-color:var(--btn)}
+.am-ptabs button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--c-surface);font-size:13px;color:var(--c-ink-secondary);display:inline-flex;align-items:center;gap:6px}
+.am-ptabs button.on{background:var(--c-accent);color:var(--c-primary-hover);border-color:var(--c-accent-line)}
 .am-ptabs button .n{font-size:12px;opacity:.75}
 a.btn{text-decoration:none}
 </style>
@@ -101,7 +103,7 @@ function render() {
 /* ---------- 提供者列表 ---------- */
 function provList() {
   let body;
-  if (S.list === "loading") body = `<div class="empty-state row" style="justify-content:center"><span class="spin"></span><span class="muted">正在加载提供者…</span></div>`;
+  if (S.list === "loading") body = OWA.skel.table(4, 5);
   else if (S.list === "error") body = `<div class="empty-state"><div class="serif">提供者列表加载失败</div><p class="muted" style="margin:0 0 14px">服务端返回 HTTP 502。已配置的模型仍按原设置运行。</p><button class="btn sm" data-a="am-refresh">${ic("refresh", 14)}重试</button></div>`;
   else if (S.list === "empty") body = `<div class="empty-state"><div class="serif">还没有模型提供者</div><p class="muted" style="margin:0 0 14px">添加一个提供者并填好 API Key，智能体才能调用模型。</p><button class="btn sm" data-a="am-add-prov">${ic("plus", 14, 2)}添加提供者</button></div>`;
   else body = `<table class="tb"><thead><tr><th>名称</th><th>API Key</th><th>文本接入</th><th>模型数</th><th>状态</th><th></th></tr></thead><tbody>
@@ -121,7 +123,7 @@ function provDetail() {
   const p = PV(S.prov), ep = p.ep[S.ptype], ms = modelsOf(p.id, S.ptype), T = TYPES[S.ptype];
   const testable = S.ptype === "text";
   return `<button class="btn ghost sm" data-a="am-back" style="margin-bottom:16px">${ic("back", 14)}返回列表</button>
-    <div class="ph"><span class="am-pico" style="width:46px;height:46px;border-radius:14px">${ic("cpu", 22)}</span><div><h1>${p.n}</h1><p class="muted" style="margin:6px 0 0">${modelsOf(p.id).length} 个模型，${p.on ? "启用中" : "已停用"}${ROUTE.prov === p.id ? "，默认路由使用中" : ""}</p></div></div>
+    <div class="ph"><span class="am-pico" style="width:46px;height:46px;border-radius:10px">${ic("cpu", 22)}</span><div><h1>${p.n}</h1><p class="muted" style="margin:6px 0 0">${modelsOf(p.id).length} 个模型，${p.on ? "启用中" : "已停用"}${ROUTE.prov === p.id ? "，默认路由使用中" : ""}</p></div></div>
     <div class="am-grid">
       <div class="am-card"><h3>基本信息</h3><p class="muted small" style="margin:0 0 10px">停用后，这个提供者的模型都不能再发起新运行。</p>
         <div class="am-kv"><span class="k">名称</span><input class="inp" id="am-pname" value="${esc(p.n)}" style="flex:1"><button class="btn ghost sm" data-a="am-pname">保存</button></div>

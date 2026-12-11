@@ -7,6 +7,31 @@
  *   OWA.mount({ nav: "studio", body: "<div>…</div>" })   // 渲染顶栏＋页面主体
  *   OWA.on("动作名", (el, ev) => {...})                  // 处理 data-a="动作名" 的点击
  */
+/* ---------- 主题：跟随系统 / 浅色 / 深色（localStorage owa.theme），最先执行，避免闪一下浅色 ---------- */
+const THEME = {
+  get pref() { return localStorage.getItem("owa.theme") || "system"; },
+  get dark() { return document.documentElement.dataset.theme === "dark"; },
+  apply() {
+    const p = this.pref;
+    const dark = p === "dark" || (p === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  },
+  /** 切换：从点击处以圆形扩散到整页（浏览器不支持页面转场时直接切换） */
+  set(pref, from) {
+    const go = () => { localStorage.setItem("owa.theme", pref); this.apply(); document.dispatchEvent(new Event("owa-theme")); };
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+    const r = from?.getBoundingClientRect(), x = r ? r.left + r.width / 2 : innerWidth - 60, y = r ? r.top + r.height / 2 : 30;
+    const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    document.documentElement.classList.add("owa-theming");
+    const vt = document.startViewTransition(go);
+    vt.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] }, { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)", pseudoElement: "::view-transition-new(root)" }));
+    vt.finished.finally(() => document.documentElement.classList.remove("owa-theming"));
+  },
+  toggle(from) { this.set(this.dark ? "light" : "dark", from); },
+};
+THEME.apply();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => THEME.apply());
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -74,6 +99,8 @@ const P = {
   image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>',
   rewind: '<path d="M11 18l-7-6 7-6zM20 18l-7-6 7-6z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
 };
 /** 差异标注：gap("A3") → 与 gaps.md 编号对应的小标，默认隐藏，打开「差异标注」开关后显示 */
 const gap = (id, text = "") => `<span class="gap" title="见 gaps.md ${id}">${id}${text ? " " + text : ""}</span>`;
@@ -198,7 +225,7 @@ const NAV = [
   ["account", "账户", "account-billing.html"],
 ];
 function brand() {
-  return `<a class="brand navlink" href="explore.html"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#1C1C1C"/><rect x="9" y="9" width="3.4" height="9" rx="1.7" fill="#fff"/><rect x="15.6" y="9" width="3.4" height="9" rx="1.7" fill="#fff"/></svg>Open Web Agents</a>`;
+  return `<a class="brand navlink" href="explore.html" aria-label="Open Web Agents">Open Web <span class="wm-a">Agents</span></a>`;
 }
 function topnav(active) {
   const me = OWA.me();
@@ -207,6 +234,7 @@ function topnav(active) {
     ${brand()}
     <div class="navs">${items.map(([k, n, h]) => `<a href="${h}" class="${k === active ? "on" : ""}" ${k === active ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</div>
     <div class="nav-r">
+      <button class="owa-theme-btn" data-a="owa-theme" aria-label="切换深浅色" title="切换深浅色（账号菜单里可选跟随系统）"><span class="sun">${ic("sun", 18)}</span><span class="moon">${ic("moon", 17)}</span></button>
       <button class="credit" data-a="owa-palette" title="搜索页面、智能体与会话">${ic("search", 16)}<span class="muted">搜索</span><span class="kbd">⌘K</span></button>
       <a class="credit navlink" href="account-billing.html" title="积分与套餐">${ic("coin", 16)}<b>${me.credits}</b><span class="muted">积分</span></a>
       <button class="me" data-a="owa-me" aria-label="账号菜单"><span>${me.name}</span><span class="face">${me.face}</span></button>
@@ -225,6 +253,7 @@ function meMenu(btn) {
     <a href="account-security.html">${ic("lock", 16)}账号安全</a>
     <a href="account-audit.html">${ic("audit", 16)}操作日志</a>
     ${OWA.admin ? `<a href="admin-accounts.html">${ic("shield", 16)}平台管理</a>` : ""}
+    <div class="owa-theme-row"><span>外观</span><div class="seg">${[["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]].map(([v, n]) => `<button data-a="owa-theme-set" data-v="${v}" class="${THEME.pref === v ? "on" : ""}">${n}</button>`).join("")}</div></div>
     <hr><button data-a="owa-role">${ic("users", 16)}原型：切换为${OWA.admin ? "普通账号" : "管理员"}视角</button>
     <a href="login.html">${ic("logout", 16)}登出</a>`;
   document.body.appendChild(m);
@@ -273,30 +302,59 @@ function toast(msg, ok = true) {
   t.className = "t";
   t.innerHTML = (ok ? ic("check", 16, 2.2) : ic("warn", 16)) + `<span>${msg}</span>`;
   $("#toast").appendChild(t);
-  setTimeout(() => t.remove(), 2600);
+  setTimeout(() => t.classList.add("out"), 2400);
+  setTimeout(() => t.remove(), 2620);
 }
+let modalTimer = 0;
 function openModal(html, w = 520) {
-  const m = $("#modal");
-  m.querySelector(".box").style.width = w + "px";
-  m.querySelector(".box").innerHTML = html;
+  const m = $("#modal"), box = m.querySelector(".box");
+  clearTimeout(modalTimer);
+  m.classList.remove("closing");
+  box.style.width = w + "px";
+  box.innerHTML = html;
   m.classList.add("on");
+  OWA.motion.once(box, "opening", 360);
 }
-function closeModal() { $("#modal").classList.remove("on"); }
+function closeModal() {
+  const m = $("#modal");
+  if (!m || !m.classList.contains("on") || m.classList.contains("closing")) return;
+  m.classList.add("closing");
+  modalTimer = setTimeout(() => m.classList.remove("on", "closing"), 140);
+}
 /** 确认弹窗：danger=true 时主按钮为危险样式 */
 function confirmBox({ title, body, ok = "继续", danger = false, onOk }) {
   openModal(`<h3>${title}</h3><div style="margin-top:8px">${body}</div><div class="mfoot"><button class="btn ghost" data-a="owa-close">取消</button><button class="btn ${danger ? "danger" : ""}" id="cf-ok">${ok}</button></div>`, 460);
   $("#cf-ok").onclick = () => { closeModal(); onOk && onOk(); };
 }
 function openDrawer(html, w = 440) {
-  closeDrawer();
+  const cur = $("#owa-drawer");
+  if (cur && !cur.classList.contains("closing")) {
+    /* 抽屉已经开着：原地换内容（换一条记录时内容淡入一次，不再整块滑入） */
+    const keep = cur.querySelector(".db")?.scrollTop || 0;
+    const same = cur.dataset.head === headKey(html);
+    cur.style.width = w + "px";
+    cur.innerHTML = html;
+    cur.dataset.head = headKey(html);
+    if (same) { const db = cur.querySelector(".db"); if (db) db.scrollTop = keep; } else OWA.motion.once(cur, "swap", 200);
+    return;
+  }
+  cur?.remove();
   const d = document.createElement("aside");
   d.className = "drawer";
   d.id = "owa-drawer";
   d.style.width = w + "px";
   d.innerHTML = html;
+  d.dataset.head = headKey(html);
   $("#app").appendChild(d);
+  OWA.motion.once(d, "opening", 420);
 }
-function closeDrawer() { $("#owa-drawer")?.remove(); }
+function headKey(html) { const m = /class="dh"[\s\S]*?<\/div>/.exec(html); return m ? m[0].replace(/<[^>]+>/g, "").slice(0, 80) : ""; }
+function closeDrawer() {
+  const d = $("#owa-drawer");
+  if (!d || d.classList.contains("closing")) return;
+  d.classList.add("closing");
+  setTimeout(() => d.remove(), 160);
+}
 
 /* ---------- 侧栏（开发者 / 账户 / 平台管理） ---------- */
 const SIDES = {
@@ -312,9 +370,12 @@ function sideNav(kind) {
 /* ---------- 挂载 ---------- */
 OWA.mount = function ({ nav, body }) {
   const app = $("#app") || Object.assign(document.body.appendChild(document.createElement("div")), { id: "app" });
+  const first = !OWA.mounted;
+  OWA.mounted = true;
   app.innerHTML = (nav === false ? "" : topnav(nav)) + body;
+  if (first) OWA.motion.boot(app, nav !== false);
   if (!$("#modal")) document.body.insertAdjacentHTML("beforeend", '<div id="modal"><div class="box"></div></div><div id="toast"></div>');
-  if (!$("#proto-fab")) document.body.insertAdjacentHTML("beforeend", `<a id="proto-fab" href="index.html">${ic("grid", 13)}原型目录</a><button id="gap-fab" data-a="owa-gaps">${ic("sparkle", 13)}新增功能标注</button>`);
+  if (!$("#proto-fab")) document.body.insertAdjacentHTML("beforeend", `<a id="proto-fab" href="index.html">${ic("grid", 13)}原型目录</a><button id="gap-fab" data-a="owa-gaps">${ic("sparkle", 13)}新增功能标注</button><button id="theme-fab" data-a="owa-theme" aria-label="切换深浅色"><span class="sun">${ic("sun", 13)}</span><span class="moon">${ic("moon", 13)}</span></button>`);
   document.body.classList.toggle("show-gaps", localStorage.getItem("owa.proto.gaps") === "1");
 };
 
@@ -323,15 +384,20 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-a]");
   if (!e.target.closest(".menu") && !(t && t.dataset.a === "owa-me")) closeMenus();
   if (e.target.id === "modal") closeModal();
+  const tabBtn = e.target.closest(".tabs > button,.seg > button,.stages > .stg");
+  if (tabBtn && !tabBtn.classList.contains("on")) OWA.motion.tabIn(tabBtn);
   if (!t) return;
   const a = t.dataset.a;
   if (a === "owa-palette") return palette(true);
+  if (a === "owa-theme") return THEME.toggle(t);
+  if (a === "owa-theme-set") { $$(".owa-theme-row .seg button").forEach((b) => b.classList.toggle("on", b === t)); return THEME.set(t.dataset.v, t); }
   if (a === "owa-me") return meMenu(t);
   if (a === "owa-close") return closeModal();
   if (a === "owa-drawer-close") return closeDrawer();
   if (a === "owa-role") { localStorage.setItem("owa.proto.role", OWA.admin ? "user" : "admin"); location.href = OWA.admin ? "explore.html" : "admin-accounts.html"; return; }
   if (a === "owa-gaps") { const on = !document.body.classList.contains("show-gaps"); document.body.classList.toggle("show-gaps", on); localStorage.setItem("owa.proto.gaps", on ? "1" : "0"); return; }
   if (a === "owa-toast") return toast(t.dataset.t || "已完成", t.dataset.bad !== "1");
+  if (/copy/.test(a)) OWA.motion.copied(t);
   const h = OWA.handlers[a];
   if (h) h(t, e);
 });
@@ -339,3 +405,484 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "k" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); palette(!$("#palette")?.classList.contains("on")); }
   if (e.key === "Escape") { closeModal(); closeMenus(); }
 });
+
+
+/* =====================================================================
+   交互状态与动效（公共层）。规则说明见 docs/design/spec/motion.md
+   只在这几个时机动：第一次打开、切换页签、打开浮层、改动落地、值得庆祝的时刻；
+   之后筛选、搜索、刷新、翻页只显示加载占位，结果直接出现。
+   ===================================================================== */
+OWA.motion = (() => {
+  const HAS_ID = "[id]", MAIN_AREA = ".main,.bmain", TAB_AREA = ".main,.rscroll,.db,.box,.ccard,.bright,.bmain,.wpane,.sec2,.blk,.card", TAB_GROUP = ".tabs,.seg,.stages";
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const once = (el, cls, ms) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); };
+
+  /* 页签选中线 / 分段滑块：记住上一次的位置，整块重画后也从旧位置滑过去 */
+  const memo = new Map();
+  const keyOf = (box) => {
+    const host = box.closest(HAS_ID);
+    const kind = box.classList.contains("tabs") ? "tabs" : box.classList.contains("stages") ? "stages" : "seg";
+    const peers = host ? [...host.querySelectorAll("." + kind)] : [];
+    return `${host ? host.id : "doc"}|${kind}|${peers.indexOf(box)}|${box.children.length}`;
+  };
+  function syncBox(box, still) {
+    if (!box.isConnected || !box.offsetWidth) return;
+    const kind = box.classList.contains("tabs") ? "ink" : "thumb";
+    const on = [...box.children].find((x) => x.classList.contains("on") && !x.classList.contains("owa-" + kind));
+    let ind = box.querySelector(":scope > .owa-" + kind);
+    if (!on) { if (ind) ind.style.opacity = "0"; return; }
+    const key = keyOf(box);
+    const pos = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
+    if (!ind) {
+      ind = document.createElement("i");
+      ind.className = "owa-" + kind + " still";
+      ind.setAttribute("aria-hidden", "true");
+      box.prepend(ind);
+      box.classList.add(kind === "ink" ? "has-ink" : "has-thumb");
+      const prev = memo.get(key);
+      if (prev && !still && !reduce()) place(ind, prev, kind);
+      else place(ind, pos, kind);
+      void ind.offsetWidth;
+    }
+    ind.style.opacity = "";
+    if (ind.classList.contains("still") !== !!still) ind.classList.toggle("still", !!still);
+    place(ind, pos, kind);
+    memo.set(key, pos);
+  }
+  function place(ind, p, kind) {
+    /* 页签选中线两端各缩 8px（PawMaaS 同款） */
+    ind.style.width = (kind === "ink" ? Math.max(0, p.w - 16) : p.w) + "px";
+    if (kind === "ink") ind.style.transform = `translateX(${p.x + 8}px)`;
+    else { ind.style.height = p.h + "px"; ind.style.transform = `translate(${p.x}px,${p.y}px)`; }
+  }
+  let raf = 0;
+  const syncAll = (still) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => $$(".tabs,.seg,.stages").forEach((b) => syncBox(b, still))); };
+
+  /* 改动行闪一下：同一张表重画时，只有一两行内容变了（或新增），就闪这几行；筛选、翻页这类大变化不闪 */
+  const tables = new Map();
+  const rowsOf = (tb) => new Map($$("tbody tr[data-id]", tb).map((r) => [r.dataset.id, r.textContent.replace(/\s+/g, " ")]));
+  function checkTables() {
+    $$("table.tb").forEach((tb) => {
+      const host = tb.closest(HAS_ID);
+      if (!host) return;
+      const key = host.id + "|" + $$("table.tb", host).indexOf(tb);
+      const now = rowsOf(tb), before = tables.get(key);
+      tables.set(key, now);
+      if (!before || !now.size || tb.dataset.owaSeen) return;
+      tb.dataset.owaSeen = "1";
+      const changed = [...now].filter(([id, txt]) => before.get(id) !== txt).map(([id]) => id);
+      const kept = [...now.keys()].filter((id) => before.has(id)).length;
+      if (changed.length && changed.length <= 2 && kept >= Math.min(before.size, now.size) - 2)
+        changed.forEach((id) => tb.querySelector(`tbody tr[data-id="${CSS.escape(id)}"]`)?.classList.add("owa-fresh"));
+    });
+  }
+
+  new MutationObserver((list) => {
+    const mine = (n) => n.nodeType === 1 && (n.classList.contains("owa-ink") || n.classList.contains("owa-thumb"));
+    const real = list.filter((m) => !mine(m.target) && !(m.type === "childList" && [...m.addedNodes, ...m.removedNodes].every(mine)));
+    if (real.some((m) => m.type === "childList" || (m.target.closest && m.target.closest(TAB_GROUP)))) syncAll(false);
+    if (real.some((m) => m.type === "childList")) checkTables();
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+  addEventListener("resize", () => syncAll(true));
+  document.fonts?.ready.then(() => syncAll(true));
+
+  /* 数字滚动：从 0 滚到当前值，保留千分位、小数和前后缀 */
+  function countUp(el, ms = 700) {
+    const node = [...el.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.textContent));
+    if (!node || reduce()) return;
+    const txt = node.textContent, m = /-?[\d,]*\.?\d+/.exec(txt);
+    if (!m) return;
+    const raw = m[0], to = Number(raw.replace(/,/g, "")), dec = (raw.split(".")[1] || "").length, comma = raw.includes(",");
+    if (!Number.isFinite(to) || to === 0) return;
+    const fmt = (v) => (comma ? v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec));
+    el.classList.add("owa-num");
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      node.textContent = txt.slice(0, m.index) + fmt(to * e) + txt.slice(m.index + raw.length);
+      if (k < 1) requestAnimationFrame(step); else node.textContent = txt;
+    };
+    requestAnimationFrame(step);
+  }
+
+  /* 第一次打开：约 0.3 秒加载占位 → 内容错峰浮现、表格逐行淡入、读数滚动。地址带 ?nofl 可跳过（截图、自动检查用） */
+  function boot(app, withSkeleton) {
+    $$(".tabs,.seg,.stages").forEach((b) => syncBox(b, true));
+    if (/[?&]nofl\b/.test(location.search)) { OWA.ready = true; return; }
+    OWA.ready = false;
+    const reveal = () => {
+      app.classList.remove("owa-boot");
+      if (!reduce()) { app.classList.add("owa-reveal"); $$(".stat .n").forEach((n) => countUp(n)); }
+      setTimeout(() => { app.classList.remove("owa-reveal"); OWA.ready = true; }, 420);
+    };
+    if (withSkeleton && !reduce()) { app.classList.add("owa-boot"); setTimeout(reveal, 300); }
+    else reveal();
+  }
+
+  /* 切换页签：等页面重画完，把这次露出来的区域整块淡入一次 */
+  function tabIn(btn) {
+    if (reduce()) return;
+    const area = btn.closest(TAB_AREA);
+    if (!area) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => { const a = area.isConnected ? area : btn.closest(MAIN_AREA) || area; once(a, "owa-tabin", 240); }));
+  }
+
+  /* 复制成功：图标换成对勾弹一下 */
+  function copied(btn) {
+    const svg = btn.querySelector("svg");
+    if (!svg || btn.classList.contains("owa-done")) return;
+    const old = svg.outerHTML;
+    svg.outerHTML = ic("check", Number(svg.getAttribute("width")) || 14, 2.2);
+    btn.classList.add("owa-done");
+    setTimeout(() => { if (!btn.isConnected) return; btn.querySelector("svg").outerHTML = old; btn.classList.remove("owa-done"); }, 1200);
+  }
+
+  /* 展示页主标题：逐字模糊渐显（每字 45ms，模糊 12px，下移 12px）；读屏仍读整句 */
+  function blurIn(el) {
+    if (!el || reduce()) return;
+    el.setAttribute("aria-label", el.textContent.trim());
+    let i = 0;
+    const walk = (n) => {
+      [...n.childNodes].forEach((c) => {
+        if (c.nodeType === 3) {
+          const f = document.createDocumentFragment();
+          [...c.textContent].forEach((ch) => { if (!ch.trim()) { f.append(ch); return; } const s = document.createElement("span"); s.className = "owa-bt"; s.setAttribute("aria-hidden", "true"); s.style.animationDelay = i++ * 45 + "ms"; s.textContent = ch; f.append(s); });
+          c.replaceWith(f);
+        } else if (c.nodeType === 1 && c.tagName !== "SVG" && c.tagName !== "BR") walk(c);
+      });
+    };
+    walk(el);
+  }
+
+  /* 彩纸：两侧各 90 片，带翻转；颜色取智能体头像色和状态色 */
+  function confetti() {
+    if (reduce()) return;
+    const cv = document.createElement("canvas");
+    cv.id = "owa-confetti"; cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+    document.body.append(cv);
+    const g = cv.getContext("2d"), dpr = devicePixelRatio;
+    const css = getComputedStyle(document.documentElement);
+    const cols = [AV.travel.c, AV["expense-reviewer"].c, AV.meeting.c, AV.review.c, AV.sql.c, css.getPropertyValue("--ok").trim(), css.getPropertyValue("--btn").trim()];
+    const ps = [];
+    [[0, -1], [innerWidth, 1]].forEach(([x0, dir]) => { for (let i = 0; i < 90; i++) { const a = (-60 - Math.random() * 25) * Math.PI / 180, v = 9 + Math.random() * 8; ps.push({ x: x0, y: innerHeight * 0.75, vx: -dir * Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + Math.random() * 5, h: 9 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: cols[i % cols.length] }); } });
+    const t0 = performance.now();
+    const step = (t) => {
+      g.clearRect(0, 0, cv.width, cv.height);
+      ps.forEach((p) => { p.vy += 0.32; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr; g.save(); g.translate(p.x * dpr, p.y * dpr); g.rotate(p.r); g.scale(1, Math.cos(p.r * 2)); g.fillStyle = p.c; g.fillRect(-p.w * dpr / 2, -p.h * dpr / 2, p.w * dpr, p.h * dpr); g.restore(); });
+      if (t - t0 < 2600) requestAnimationFrame(step); else cv.remove();
+    };
+    requestAnimationFrame(step);
+  }
+
+  return { once, boot, tabIn, copied, blurIn, confetti, countUp, sync: syncAll };
+})();
+
+/* 列表重新加载时的占位：按真实版式画，结果到了直接替换，不逐行浮现 */
+OWA.skel = {
+  table(rows = 6, cols = 5) {
+    const w = [58, 72, 46, 64, 38, 52];
+    return `<table class="tb owa-skel-tb" aria-busy="true" aria-label="正在加载"><tbody>${Array.from({ length: rows }, (_, r) => `<tr>${Array.from({ length: cols }, (_, c) => `<td><span class="owa-skel-bar" style="width:${w[(r + c) % w.length]}%"></span></td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  },
+  lines(n = 4) {
+    const w = [70, 92, 56, 84, 64];
+    return `<div class="owa-skel-lines" aria-busy="true" aria-label="正在加载">${Array.from({ length: n }, (_, i) => `<span class="owa-skel-bar" style="width:${w[i % w.length]}%"></span>`).join("")}</div>`;
+  },
+};
+
+/* =====================================================================
+   效果库：按已有的类名自动挂效果，页面不用改。参考 docs/design/frontend-effects
+   规则：只动 transform / opacity；触屏、减少动态效果时不挂鼠标类效果；循环动画只在看得见时跑
+   ===================================================================== */
+OWA.fx = (() => {
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fine = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const done = new WeakSet(), marks = {};
+  /* 每种效果各记各的，避免一个元素挂了 A 效果就挂不上 B */
+  const once = (el, key = "_") => { const set = (marks[key] ||= new WeakSet()); return set.has(el) ? false : (set.add(el), true); };
+  const T0 = performance.now();
+
+  /* 点击涟漪（#ripple） */
+  document.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest(".btn,.sendbtn,.chip,.opt");
+    if (!b || b.disabled || reduce()) return;
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
+    const s = document.createElement("span");
+    s.className = "owa-ripple";
+    s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.append(s);
+    setTimeout(() => s.remove(), 600);
+  });
+
+  /* 边框追光（#glow）、三维倾斜（#tilt）、磁吸（#magnet）、程序坞（#dock）：一个 rAF 里先统一读位置、再统一写，避免读写交错 */
+  const GLOW = ".stat,.au-stats > *,.sec2 .mcard", TILT = ".owa-no-tilt", MAG = ".owa-no-magnet";
+  let mx = -9999, my = -9999, raf = 0;
+  function frame() {
+    raf = 0;
+    /* 读 */
+    const glows = $$(GLOW).map((el) => ({ el, r: el.getBoundingClientRect() }));
+    const hit = mx > -999 ? document.elementFromPoint(mx, my)?.closest(TILT) : null;
+    const hr = hit?.getBoundingClientRect();
+    const mags = $$(MAG).map((el) => ({ el, r: el.getBoundingClientRect(), t: el.style.transform }));
+    const rows = $$(".owa-no-dock").map((row) => {
+      const avs = $$(".av", row), rr = row.getBoundingClientRect();
+      /* 记下没放大时每个头像的中心（相对整排），放大后的位置会反过来影响计算 */
+      if ((!row._base || row._base.length !== avs.length) && avs.every((a) => !a.style.transform)) { row._base = avs.map((a) => { const r = a.getBoundingClientRect(); return r.left + r.width / 2 - rr.left; }); row._w = avs[0]?.getBoundingClientRect().width || 0; }
+      return { row, avs, rr, w: row._w || 0 };
+    });
+    /* 写 */
+    for (const { el, r } of glows) {
+      el.classList.add("owa-glow");
+      if (r.bottom < 0 || r.top > innerHeight) continue;
+      const dx = Math.max(r.left - mx, 0, mx - r.right), dy = Math.max(r.top - my, 0, my - r.bottom), dist = Math.hypot(dx, dy);
+      el.style.setProperty("--gx", `${mx - r.left}px`);
+      el.style.setProperty("--gy", `${my - r.top}px`);
+      el.style.setProperty("--go", dist > 160 ? 0 : (1 - dist / 160).toFixed(2));
+    }
+    $$(".owa-tilt.tilting").forEach((el) => { if (el !== hit) { el.classList.remove("tilting"); el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); if (!el.matches(GLOW)) el.style.setProperty("--go", 0); } });
+    if (hit) {
+      hit.classList.add("owa-tilt", "tilting");
+      const px = (mx - hr.left) / hr.width - 0.5, py = (my - hr.top) / hr.height - 0.5, k = hit.classList.contains("md-hero") ? 3 : 7;
+      hit.style.setProperty("--rx", `${(-py * k).toFixed(2)}deg`);
+      hit.style.setProperty("--ry", `${(px * k).toFixed(2)}deg`);
+      if (!hit.matches(GLOW)) { hit.style.setProperty("--gx", `${mx - hr.left}px`); hit.style.setProperty("--gy", `${my - hr.top}px`); hit.style.setProperty("--go", 1); }
+    }
+    for (const { el, r } of mags) {
+      el.classList.add("owa-magnet");
+      /* 位置里含着上一帧的位移，先减回去再算 */
+      const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform) || [0, 0, 0];
+      const cx = r.left + r.width / 2 - m[1], cy = r.top + r.height / 2 - m[2], dx = mx - cx, dy = my - cy, R = Math.max(r.width, r.height) * 1.6;
+      if (Math.hypot(dx, dy) < R) { el.classList.add("pull"); el.style.transform = `translate(${(dx * 0.3).toFixed(1)}px,${(dy * 0.3).toFixed(1)}px)`; }
+      else if (el.classList.contains("pull")) { el.classList.remove("pull"); el.style.transform = ""; }
+    }
+    for (const { row, avs, rr, w } of rows) {
+      row.classList.add("owa-dock");
+      const near = my > rr.top - 30 && my < rr.bottom + 30 && mx > rr.left - 40 && mx < rr.right + 40;
+      if (!row._base) continue;
+      avs.forEach((a, i) => {
+        const c = rr.left + row._base[i];
+        const s = near ? 1 + 0.45 * Math.max(0, 1 - Math.abs(mx - c) / 110) : 1;
+        a.style.transform = s > 1.005 ? `scale(${s.toFixed(3)})` : "";
+        const extra = ((s - 1) * w) / 2;
+        a.style.marginLeft = s > 1.005 ? `${(i ? -10 : 0) + extra}px` : "";
+        a.style.marginRight = s > 1.005 ? `${extra}px` : "";
+      });
+    }
+  }
+  document.addEventListener("pointermove", (e) => {
+    if (!fine() || reduce()) return;
+    mx = e.clientX; my = e.clientY;
+    if (!raf) raf = requestAnimationFrame(frame);
+  }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => { mx = my = -9999; if (!raf) raf = requestAnimationFrame(frame); });
+  addEventListener("resize", () => $$(".avrow").forEach((r) => (r._base = null)));
+
+  /* 打字机 + 轮换示例（#typing）：首页输入框的占位文字 */
+  function typing(ta) {
+    if (!ta || !once(ta, "typing") || reduce()) return;
+    const words = ["做一个审核报销单的助手，超过 5000 元提醒我", "把周三例会录音整理成决议和待办", "每周一汇总 6 家竞品的动态发给我", "比对两版采购合同，标出对我们不利的条款"];
+    let w = 0, i = 0, del = false;
+    const tick = () => {
+      if (!ta.isConnected) return;
+      if (ta.value || document.activeElement === ta) { ta.placeholder = "比如：" + words[0]; return setTimeout(tick, 600); }
+      const s = words[w];
+      i += del ? -1 : 1;
+      ta.placeholder = "比如：" + s.slice(0, i) + (del || i < s.length ? "▍" : "");
+      let wait = del ? 28 : 70;
+      if (!del && i >= s.length) { del = true; wait = 2200; }
+      else if (del && i <= 0) { del = false; w = (w + 1) % words.length; wait = 400; }
+      setTimeout(tick, wait);
+    };
+    setTimeout(tick, 1200);
+  }
+
+  /* 荧光笔圈注（#notation）：给标题里的关键词画一笔 */
+  function mark(el, word) {
+    if (!el || !once(el, "mark") || !el.textContent.includes(word)) return;
+    const walk = (n) => { for (const c of [...n.childNodes]) { if (c.nodeType === 3 && c.textContent.includes(word)) { const [a, b] = c.textContent.split(word); const sp = document.createElement("span"); sp.className = "owa-mark"; sp.textContent = word; c.replaceWith(a, sp, b); return true; } if (c.nodeType === 1 && walk(c)) return true; } return false; };
+    walk(el);
+  }
+
+  /* 乱码解码（#scramble）：Key 明文出现时，从乱码「破译」成真实内容 */
+  function scramble(el) {
+    if (!once(el, "scramble") || reduce()) return;
+    const to = el.textContent, CH = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    if (to.length < 12) return;
+    el.classList.add("owa-scr");
+    const t0 = performance.now(), dur = 900;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur);
+      el.textContent = [...to].map((c, i) => (i < to.length * k || c === "_" || c === "-" ? c : CH[(Math.random() * CH.length) | 0])).join("");
+      if (k < 1) requestAnimationFrame(step); else el.textContent = to;
+    };
+    requestAnimationFrame(step);
+  }
+
+  /* 点阵光场（#dots）：鼠标附近的点被推开、亮起；点击荡开一圈冲击波 */
+  function dots(host, opt = {}) {
+    if (!host || !once(host, "dots") || reduce()) return;
+    const cv = document.createElement("canvas");
+    cv.className = "owa-dots";
+    host.prepend(cv);
+    const g = cv.getContext("2d"), GAP = 18, RAD = 120;
+    let W = 0, H = 0, pts = [], waves = [], on = false, px = -999, py = -999, raf2 = 0;
+    const css = () => getComputedStyle(document.documentElement);
+    let base = "", hot = "";
+    const colors = () => { base = css().getPropertyValue("--c-line-dashed").trim(); hot = css().getPropertyValue("--c-warning").trim(); };
+    const size = () => {
+      const r = host.getBoundingClientRect(), dpr = devicePixelRatio;
+      W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pts = [];
+      for (let y = GAP / 2; y < H; y += GAP) for (let x = GAP / 2; x < W; x += GAP) pts.push({ x, y, ox: x, oy: y });
+      colors(); draw();
+    };
+    const draw = () => {
+      g.clearRect(0, 0, W, H);
+      let busy = false;
+      const now = performance.now();
+      waves = waves.filter((w) => now - w.t < 1600);
+      for (const p of pts) {
+        let tx = p.ox, ty = p.oy, heat = 0;
+        const dx = p.ox - px, dy = p.oy - py, d = Math.hypot(dx, dy);
+        if (d < RAD) { const f = (1 - d / RAD) ** 2; tx += (dx / (d || 1)) * f * 14; ty += (dy / (d || 1)) * f * 14; heat = f; }
+        for (const w of waves) {
+          const rr = ((now - w.t) / 1600) * Math.max(W, H) * 0.9, wd = Math.hypot(p.ox - w.x, p.oy - w.y), band = Math.abs(wd - rr);
+          if (band < 26) { const f = (1 - band / 26) * (1 - (now - w.t) / 1600); tx += ((p.ox - w.x) / (wd || 1)) * f * 10; ty += ((p.oy - w.y) / (wd || 1)) * f * 10; heat = Math.max(heat, f); }
+        }
+        p.x += (tx - p.x) * 0.2; p.y += (ty - p.y) * 0.2;
+        if (Math.abs(p.x - p.ox) > 0.1 || Math.abs(p.y - p.oy) > 0.1) busy = true;
+        g.globalAlpha = 0.35 + heat * 0.65;
+        g.fillStyle = heat > 0.05 ? hot : base;
+        g.beginPath(); g.arc(p.x, p.y, 1.1 + heat * 1.8, 0, Math.PI * 2); g.fill();
+      }
+      g.globalAlpha = 1;
+      if (on || busy || waves.length) raf2 = requestAnimationFrame(draw); else raf2 = 0;
+    };
+    const kick = () => { if (!raf2) raf2 = requestAnimationFrame(draw); };
+    host.addEventListener("pointermove", (e) => { const r = host.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; on = true; kick(); });
+    host.addEventListener("pointerleave", () => { px = py = -999; on = false; kick(); });
+    host.addEventListener("pointerdown", (e) => { const r = host.getBoundingClientRect(); waves.push({ x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }); kick(); });
+    new ResizeObserver(size).observe(host);
+    document.addEventListener("owa-theme", () => { colors(); kick(); });
+    setTimeout(() => { if (!W) return; waves.push({ x: opt.wx ?? W * 0.3, y: opt.wy ?? H * 0.42, t: performance.now() }); kick(); }, 900);
+  }
+
+  /* 通知动态列表（#alist）：新的一条从顶部展开，把旧的推下去 */
+  function feed(host) {
+    if (!host || !once(host, "feed")) return;
+    const box = document.createElement("div");
+    box.className = "owa-feed";
+    box.setAttribute("aria-hidden", "true");
+    host.querySelector("p")?.after(box);
+    const evs = [
+      ["expense-reviewer", "报销审核助手", "审完 12 张发票，2 张需审批"], ["meeting", "会议纪要整理", "从 42 分钟录音里整理出 5 条待办"], ["review", "代码审查员", "在 PR #318 里找到 1 个并发问题"],
+      ["sql", "SQL 助手", "生成了「上月各部门报销总额」"], ["contract", "合同条款比对", "标出 3 处对我方不利的修改"], ["weekly", "周报生成器", "第 45 周周报已发出"], ["kb", "客服知识问答", "回答了「退货运费谁出」"],
+    ];
+    let i = 0;
+    const push = () => {
+      if (!box.isConnected) return;
+      const [k, n, t] = evs[i++ % evs.length];
+      const it = document.createElement("div");
+      it.className = "fi enter";
+      it.innerHTML = `<div><div class="r">${av(k, 22)}<span><b>${n}</b> ${t}</span><span class="t">刚刚</span></div></div>`;
+      box.prepend(it);
+      requestAnimationFrame(() => requestAnimationFrame(() => it.classList.remove("enter")));
+      $$(".fi", box).slice(5).forEach((x) => x.remove());
+      $$(".fi .t", box).forEach((x, j) => { if (j) x.textContent = `${j * 3} 秒前`; });
+    };
+    for (let j = 0; j < 3; j++) push();
+    if (!reduce()) setInterval(() => { if (!document.hidden) push(); }, 2800);
+  }
+
+  /* 无限跑马灯（#marquee）：市场里正在被用的智能体 */
+  function marquee(host) {
+    if (!host || !once(host, "marquee")) return;
+    const it = MARKET.map((m) => `<a class="it navlink" href="market-detail.html?id=${m.id}">${av(m.k, 28)}<b>${m.n}</b>${m.uses}</a>`).join("");
+    const el = document.createElement("div");
+    el.className = "owa-marquee";
+    el.innerHTML = `<div class="trk">${it}${it.replace(/<a /g, '<a tabindex="-1" aria-hidden="true" ')}</div>`;
+    host.querySelector("p")?.after(el);
+  }
+
+  /* 集成光束图（#integrate）：你的系统 → 智能体 → 回调 */
+  function beamDiagram(host, agent = "expense-reviewer", name = "报销审核助手") {
+    if (!host || !once(host, "beamDiagram")) return;
+    const d = document.createElement("div");
+    d.className = "owa-beamdia";
+    d.innerHTML = `<svg class="wires" aria-hidden="true"></svg>
+      <div class="col">${[["brace", "你们的 ERP"], ["terminal", "定时任务"], ["globe", "内部网站"]].map(([i, n]) => `<span class="nd">${ic(i, 15)}${n}</span>`).join("")}</div>
+      <div class="hub" title="${name}">${av(agent, 44)}</div>
+      <div class="col r">${[["hook", "Webhook 回调"], ["brace", "结构化结果"]].map(([i, n]) => `<span class="nd">${ic(i, 15)}${n}</span>`).join("")}</div>`;
+    host.prepend(d);
+    const wire = () => {
+      const svg = d.querySelector("svg"), R = d.getBoundingClientRect(), hub = d.querySelector(".hub").getBoundingClientRect();
+      const hx = hub.left + hub.width / 2 - R.left, hy = hub.top + hub.height / 2 - R.top;
+      svg.innerHTML = $$(".nd", d).map((n, k) => {
+        const r = n.getBoundingClientRect(), left = n.closest(".col").classList.contains("r") === false;
+        const x = left ? r.right - R.left : r.left - R.left, y = r.top + r.height / 2 - R.top, mx2 = (x + hx) / 2;
+        const p = left ? `M${x},${y} C${mx2},${y} ${mx2},${hy} ${hx - 36},${hy}` : `M${hx + 36},${hy} C${mx2},${hy} ${mx2},${y} ${x},${y}`;
+        return `<path class="w" d="${p}"/><path class="f" d="${p}" style="animation-delay:${k * 0.45}s"/>`;
+      }).join("");
+    };
+    new ResizeObserver(wire).observe(d);
+  }
+
+  /* 长页面：滚动进度条（#progress）、滚动渐显（#reveal）、视差（#parallax） */
+  function longPage(sc) {
+    if (!sc || !once(sc, "longPage")) return;
+    const bar = document.createElement("div");
+    bar.className = "owa-sprog";
+    document.body.append(bar);
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { root: sc, threshold: 0.12 });
+    const watch = () => $$(".band > *, .sec2 > *, .mgrid > *, .md-cols > *, .md-sec", sc).forEach((el, i) => {
+      if (done.has(el)) return; done.add(el);
+      if (el.getBoundingClientRect().top < innerHeight || reduce()) return;
+      el.classList.add("owa-sr"); el.style.transitionDelay = `${(i % 4) * 60}ms`; io.observe(el);
+    });
+    watch();
+    new MutationObserver(watch).observe(sc, { childList: true, subtree: true });
+    const av2 = sc.querySelector(".hero .avrow");
+    sc.addEventListener("scroll", () => {
+      const p = sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight);
+      bar.style.setProperty("--p", p.toFixed(4));
+      if (av2 && !reduce()) av2.style.translate = `0 ${Math.min(sc.scrollTop, 400) * 0.35}px`;
+    }, { passive: true });
+  }
+
+  /* 可变字重（#varfont）：顶栏品牌名，鼠标附近的字母变粗 */
+  function varfont(brand) {
+    if (!brand || !once(brand, "varfont")) return;
+    const tn = [...brand.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!tn) return;
+    const span = document.createElement("span");
+    span.setAttribute("aria-label", tn.textContent);
+    span.innerHTML = [...tn.textContent].map((c) => `<span class="owa-vf" aria-hidden="true">${c === " " ? "&nbsp;" : c}</span>`).join("");
+    tn.replaceWith(span);
+    brand.addEventListener("pointermove", (e) => $$(".owa-vf", brand).forEach((s) => { const r = s.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2)); s.style.setProperty("--w", Math.round(600 + 300 * Math.max(0, 1 - d / 40))); }));
+    brand.addEventListener("pointerleave", () => $$(".owa-vf", brand).forEach((s) => s.style.removeProperty("--w")));
+  }
+
+  /* 按页面现有结构自动挂上 */
+  function scan() {
+    typing($(".hero .askbox textarea"));
+    mark($(".band h2"), "正在工作");
+    mark($(".lg-left h1"), "AI 同事");
+    const hero = $(".hero");
+    if (hero && once(hero, "grid") && !reduce()) hero.insertAdjacentHTML("afterbegin", '<div class="owa-grid" aria-hidden="true"><i></i></div>' + [12, 34, 58, 81].map((x, k) => `<i class="owa-meteor" aria-hidden="true" style="left:${x}%;animation-delay:${k * 1.3}s"></i>`).join(""));
+    const lg = $(".lg-left");
+    if (lg && !lg.querySelector(".owa-aurora") && !reduce()) { lg.insertAdjacentHTML("afterbegin", '<div class="owa-aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div><i class="owa-grain" aria-hidden="true"></i>'); dots(lg); feed(lg); }
+    const band = $(".band");
+    if (band && !band.querySelector(".owa-grain")) band.insertAdjacentHTML("afterbegin", '<i class="owa-grain" aria-hidden="true"></i>');
+    marquee($(".sec2"));
+    longPage($("#ex-scroll") || ($(".md-wrap") && $(".md-wrap").closest(".pbody")));
+    $$(".keybox code, #dk-plain").forEach(scramble);
+    const acc = $("[data-fx=integrate]");
+    if (acc) beamDiagram(acc, acc.dataset.agent, acc.dataset.name);
+    if (performance.now() - T0 < 1500) $$(".hero h1, .ph h1, .md-hero h1, .lg-left h1").forEach((h) => { if (once(h, "blur") && !h.querySelector(".owa-bt")) OWA.motion.blurIn(h); });
+  }
+  let pend = 0;
+  new MutationObserver(() => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; scan(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener("DOMContentLoaded", scan);
+  setTimeout(scan, 0);
+  return { scramble, dots, feed, marquee, beamDiagram, mark };
+})();
