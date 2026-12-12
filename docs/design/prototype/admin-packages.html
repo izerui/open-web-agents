@@ -18,6 +18,20 @@ a.btn{text-decoration:none}
 .pk-err:empty{display:none}
 .pk-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .pk-sum .stat .n{font-size:24px}
+/* 以下为代码已有、补进原型的（packages-admin.tsx / payment-instructions-editor.tsx / order-no.tsx） */
+.pk-sum .stat.warn{border-color:color-mix(in srgb,var(--c-warning) 50%,transparent)}
+.pk-sw.dis{opacity:.5}
+.pk-swrow.dis{cursor:not-allowed;color:var(--sub)}
+.pk-swrow .hint{display:block;font-size:12px;color:var(--sub)}
+.pk-search{position:relative;width:256px}
+.pk-search span{position:absolute;left:10px;top:9px;color:var(--sub)}
+.pk-search .inp{padding-left:32px}
+.pk-spin svg{animation:sp 1s linear infinite}
+.pk-pay{background:var(--c-surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:16px}
+.pk-pay h3{margin:0;font-size:15px}
+.pk-no{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pk-copy{width:28px;height:28px;display:inline-grid;place-items:center;border-radius:6px;color:var(--sub)}
+.pk-copy:hover{background:var(--c-surface-hover);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -28,7 +42,7 @@ a.btn{text-decoration:none}
 /* 平台管理，套餐与订单（原 /admin/packages）：套餐目录（版本化）＋ 订单（人工确认发放积分） */
 const PKGS = [
   { key: "starter", n: "入门包", d: "适合个人试用，约 5,000 次轻量对话", credits: 10000, price: 100, cur: "CNY", on: true, v: 2 },
-  { key: "team", n: "团队包", d: "部门日常使用，含 20% 赠送积分", credits: 120000, price: 1000, cur: "CNY", on: true, v: 3 },
+  { key: "team", n: "团队包", d: "部门日常使用，含 20% 赠送积分", credits: 120000, price: 1000, cur: "CNY", on: true, v: 3, rec: true },
   { key: "enterprise", n: "企业包", d: "全公司年度用量，按合同开票", credits: 1500000, price: 10000, cur: "CNY", on: false, v: 1 },
   { key: "overseas", n: "海外入门包", d: "海外子公司用美元结算", credits: 12000, price: 15, cur: "USD", on: true, v: 1 },
 ];
@@ -38,13 +52,18 @@ const ORDERS = [
   { no: "OD-20261110-0031", who: "tangyue@xinghe.example", pkg: "team", v: 3, st: "积分已发放", at: "11-10 16:02", memo: "对公转账已到账，凭证 HX-1108" },
   { no: "OD-20261108-0027", who: "heqing@xinghe.example", pkg: "starter", v: 1, st: "积分已发放", at: "11-08 09:30", memo: "财务部月度预算" },
   { no: "OD-20261105-0019", who: "songdi@xinghe.example", pkg: "starter", v: 1, st: "已取消", at: "11-05 11:12" },
+  { no: "OD-20261104-0016", who: "weiran@xinghe.example", pkg: "starter", v: 1, st: "已过期", at: "11-04 09:05" },
   { no: "OD-20261102-0011", who: "mengqi@xinghe.example", pkg: "overseas", v: 1, st: "积分已发放", at: "11-02 20:44", memo: "PayPal 到账" },
 ];
 const OLDER = [
   { no: "OD-20261028-0006", who: "luyao@xinghe.example", pkg: "team", v: 2, st: "积分已发放", at: "10-28 13:20", memo: "对公转账" },
   { no: "OD-20261021-0003", who: "baijing@xinghe.example", pkg: "starter", v: 1, st: "积分已发放", at: "10-21 15:05", memo: "部门预算" },
 ];
-const S = { tab: "pkgs", ost: "全部", more: false, loading: false, sw: true };
+const S = { tab: "pkgs", ost: "全部", more: false, loading: false, sw: true, rec: false, oq: "", oqLive: "", ordLoading: false,
+  pay: "对公账户：星河科技有限公司 6222 0000 0000 0000（招商银行杭州分行）\n转账备注填订单号；付款后在企业微信找「财务-周岚」确认", paySaved: "", payAt: "11-08 10:20" };
+S.paySaved = S.pay;
+const PAY_MAX = 2000;
+let oqTimer = 0;
 const PK = (k) => PKGS.find((p) => p.key === k);
 const money = (p, c) => (c === "USD" ? "$ " : "¥ ") + p.toLocaleString();
 
@@ -63,32 +82,46 @@ function pkgs() {
   return `<div class="row" style="margin-bottom:12px"><span class="muted">每次保存生成新版本；已有订单按下单时的版本结算，不受影响。</span><button class="btn sm" style="margin-left:auto" data-a="pk-edit" data-k="">${ic("plus", 14, 2)}添加套餐</button></div>
     <div class="card" style="overflow:hidden"><table class="tb"><thead><tr><th>标识</th><th>名称与说明</th><th>积分数量</th><th>价格</th><th>版本</th><th>上架</th><th></th></tr></thead><tbody>
     ${PKGS.map((p) => `<tr><td class="pk-mono">${p.key}</td><td><div style="font-weight:600">${p.n}</div><div class="muted small">${esc(p.d)}</div></td><td>${p.credits.toLocaleString()}</td><td>${money(p.price, p.cur)} <span class="muted small">${p.cur}</span></td><td>v${p.v}</td>
-      <td>${p.on ? '<span class="tag ok">上架中</span>' : '<span class="tag">未上架</span>'}</td><td style="text-align:right"><button class="btn ghost sm" data-a="pk-edit" data-k="${p.key}">${ic("edit", 14)}编辑</button></td></tr>`).join("")}</tbody></table></div>
+      <td><div class="row" style="gap:6px">${p.on ? '<span class="tag ok">上架中</span>' : '<span class="tag">未上架</span>'}${p.on && p.rec ? `<span class="tag line">推荐</span>${gap("B")}` : ""}</div></td><td style="text-align:right"><button class="btn ghost sm" data-a="pk-edit" data-k="${p.key}">${ic("edit", 14)}编辑</button></td></tr>`).join("")}</tbody></table></div>
     <p class="muted small" style="margin-top:10px">用户在「账户，积分与套餐」里只能看到上架中的套餐。<a class="link" href="account-billing.html">看用户视角</a></p>`;
 }
 
 function orders() {
   const all = S.more ? ORDERS.concat(OLDER) : ORDERS;
-  const rows = all.filter((o) => S.ost === "全部" || o.st === S.ost);
+  const q = S.oqLive.toLowerCase();
+  const rows = all.filter((o) => (S.ost === "全部" || o.st === S.ost) && (!q || (o.no + o.who + PK(o.pkg).n).toLowerCase().includes(q)));
   const tag = (s) => (s === "待人工处理" ? "warn" : s === "积分已发放" ? "ok" : "");
-  return `<div class="pk-sum">
-      <div class="stat"><div class="muted small">待人工处理</div><div class="n">${ORDERS.filter((o) => o.st === "待人工处理").length}</div></div>
+  const pendN = ORDERS.filter((o) => o.st === "待人工处理").length;
+  return `${payCard()}<div class="pk-sum">
+      <div class="stat ${pendN ? "warn" : ""}"><div class="muted small">待人工处理</div><div class="n">${ORDERS.filter((o) => o.st === "待人工处理").length}</div></div>
       <div class="stat"><div class="muted small">本月已发放（积分）</div><div class="n">${(ORDERS.filter((o) => o.st === "积分已发放").reduce((s, o) => s + PK(o.pkg).credits, 0)).toLocaleString()}</div></div>
       <div class="stat"><div class="muted small">本月收款（人民币）</div><div class="n">¥ 1,100</div></div>
       <div class="stat"><div class="muted small">本月收款（美元）</div><div class="n">$ 15</div></div></div>
-    <div class="row" style="margin-bottom:12px"><div class="seg">${["全部", "待人工处理", "积分已发放", "已取消"].map((x) => `<button data-a="pk-ost" data-v="${x}" class="${x === S.ost ? "on" : ""}">${x}</button>`).join("")}</div>
-      <button class="btn ghost sm" style="margin-left:auto" data-a="pk-refresh">${ic("refresh", 14)}刷新</button></div>
+    <div class="row" style="margin-bottom:12px;flex-wrap:wrap"><div class="seg">${["全部", "待人工处理", "积分已发放", "已取消", "已过期"].map((x) => `<button data-a="pk-ost" data-v="${x}" class="${x === S.ost ? "on" : ""}">${x}</button>`).join("")}</div>
+      <div class="pk-search"><span>${ic("search", 16)}</span><input class="inp" type="search" id="pk-oq" placeholder="订单号、邮箱或套餐" aria-label="搜索订单" value="${esc(S.oq)}"></div>${gap("B", "订单搜索")}
+      <button class="btn ghost sm ${S.ordLoading ? "pk-spin" : ""}" style="margin-left:auto" data-a="pk-refresh" ${S.ordLoading ? "disabled" : ""}>${ic("refresh", 14)}刷新</button></div>
     <div class="card" style="overflow:hidden">${S.loading ? OWA.skel.table(6, 6) : rows.length ? `<table class="tb"><thead><tr><th>订单号</th><th>账号</th><th>套餐</th><th>积分</th><th>金额</th><th>状态</th><th>时间</th><th style="text-align:right">操作</th></tr></thead><tbody>
-      ${rows.map((o) => { const p = PK(o.pkg), i = all.indexOf(o); return `<tr><td class="pk-mono">${o.no}</td><td>${o.who}</td><td>${p.n} <span class="muted small">v${o.v}</span></td><td>${p.credits.toLocaleString()}</td><td>${money(p.price, p.cur)}</td>
+      ${rows.map((o) => { const p = PK(o.pkg), i = all.indexOf(o); return `<tr><td class="pk-mono"><span class="pk-no"><span title="${o.no}">${o.no}</span><button class="pk-copy" data-a="pk-copy" data-no="${o.no}" title="复制完整订单号" aria-label="复制完整订单号 ${o.no}">${ic("copy", 14)}</button></span></td><td>${o.who}</td><td>${p.n} <span class="muted small">v${o.v}</span></td><td>${p.credits.toLocaleString()}</td><td>${money(p.price, p.cur)}</td>
         <td><span class="tag ${tag(o.st)}">${o.st}</span>${o.memo ? `<div class="muted small" style="margin-top:3px">${esc(o.memo)}</div>` : ""}</td><td class="muted">${o.at}</td>
-        <td style="text-align:right;white-space:nowrap">${o.st === "待人工处理" ? `<button class="btn sm" data-a="pk-confirm" data-i="${i}">人工确认</button> <button class="btn ghost sm" data-a="pk-cancel" data-i="${i}">取消</button>` : '<span class="muted small">—</span>'}</td></tr>`; }).join("")}</tbody></table>`
+        <td style="text-align:right;white-space:nowrap">${o.st === "待人工处理" || o.st === "已过期" ? `<button class="btn sm" data-a="pk-confirm" data-i="${i}">人工确认</button> <button class="btn ghost sm" data-a="pk-cancel" data-i="${i}">取消</button>` : '<span class="muted small">—</span>'}</td></tr>`; }).join("")}</tbody></table>`
+      : q ? `<div class="empty-state"><div class="serif">没有找到「${esc(S.oqLive)}」相关的订单</div><p class="muted" style="margin:0">换个订单号、邮箱或套餐名试试。</p></div>`
       : `<div class="empty-state"><div class="serif">没有「${S.ost}」的订单</div><p class="muted" style="margin:0">用户在「积分与套餐」里下单后会出现在这里。</p></div>`}</div>
     <div style="text-align:center;margin-top:14px">${S.more ? '<span class="muted small">已经是最早的订单了</span>' : '<button class="btn ghost sm" data-a="pk-more">加载更早的订单</button>'}</div>`;
 }
 
+/* 付款方式（代码已有）：在线支付没接，用户下单后照这段说明付款；改过才能保存，超 2000 字不能保存 */
+function payCard() {
+  const len = [...S.pay.trim()].length, dirty = S.pay.trim() !== S.paySaved, over = len > PAY_MAX;
+  return `<section class="pk-pay" aria-labelledby="pk-pay-h"><h3 id="pk-pay-h">付款方式${gap("B", "付款说明编辑")}</h3>
+    <p class="muted" style="margin:2px 0 10px;font-size:13px">在线支付还没接，用户下单后照这里付款。写清收款账户、付款备注怎么填、付完找谁确认；用户在充值页和自己的待处理订单上看到。</p>
+    <textarea class="ta" id="pk-pay" rows="4" aria-label="付款方式说明" placeholder="例如：&#10;对公账户：某某科技有限公司 6222 0000 0000 0000（招商银行某某支行）&#10;转账备注填订单号；付款后在企业微信找「财务-小王」确认">${esc(S.pay)}</textarea>
+    <div class="row" style="margin-top:8px;gap:12px"><button class="btn sm" data-a="pk-pay-save" id="pk-pay-save" ${dirty && !over ? "" : "disabled"}>保存</button>
+      <span class="small" id="pk-pay-hint" style="color:${over ? "var(--bad)" : "var(--sub)"}">${payHint(over)}</span></div></section>`;
+}
+const payHint = (over) => (over ? `超过 ${PAY_MAX} 字上限` : S.paySaved ? `上次保存 ${S.payAt}` : "还没填写：用户的待处理订单上会提示联系管理员");
 function pkDialog(k) {
   const p = k ? PK(k) : { key: "", n: "", d: "", credits: "", price: "", cur: "CNY", on: true, v: 0 };
-  S.sw = p.on;
+  S.sw = p.on; S.rec = !!(p.on && p.rec); S.dlgKey = k;
   openModal(`<h3>${k ? "编辑套餐" : "添加套餐"}</h3><p class="muted" style="margin:0 0 16px">${k ? `当前 v${p.v}，保存后生成 v${p.v + 1}。已有订单按原版本，不受影响。` : "保存后生成 v1。"}</p>
     <div class="grid2"><div class="fld"><label for="pk-key">标识 <b>*</b></label><input class="inp pk-mono" id="pk-key" value="${esc(p.key)}" placeholder="例如 team" ${k ? "disabled" : ""}>${k ? '<span class="muted small">标识创建后不能改</span>' : '<span class="muted small">小写字母、数字和连字符</span>'}</div>
       <div class="fld"><label for="pk-n">名称 <b>*</b></label><input class="inp" id="pk-n" value="${esc(p.n)}" placeholder="例如 团队包"></div></div>
@@ -96,16 +129,43 @@ function pkDialog(k) {
     <div class="grid2"><div class="fld"><label for="pk-c">积分数量 <b>*</b></label><input class="inp" id="pk-c" inputmode="numeric" value="${p.credits}"></div>
       <div class="fld"><label for="pk-p">价格 <b>*</b></label><div class="row" style="gap:8px"><input class="inp" id="pk-p" inputmode="decimal" value="${p.price}"><select class="inp" id="pk-cur" style="width:110px" aria-label="币种"><option ${p.cur === "CNY" ? "selected" : ""}>CNY</option><option ${p.cur === "USD" ? "selected" : ""}>USD</option></select></div></div></div>
     <span class="pk-swrow" data-a="pk-sw" id="pk-sw" role="switch" aria-checked="${p.on}"><span class="pk-sw ${p.on ? "on" : ""}"></span>上架（用户可以下单）</span>
+    <div id="pk-recwrap">${recRow()}</div>
     <div class="pk-err" id="pk-err"></div>
     <div class="mfoot"><button class="btn ghost" data-a="owa-close">取消</button><button class="btn" data-a="pk-save" data-k="${k}">${k ? `保存为 v${p.v + 1}` : "添加套餐"}</button></div>`, 560);
 }
 
+/* 设为推荐（代码已有）：同一时刻只有一个推荐；没上架不能推荐 */
+function recRow() {
+  const cur = PKGS.find((p) => p.rec && p.key !== S.dlgKey);
+  const hint = !S.sw ? "上架后才能设为推荐" : cur ? `打开后充值页主推这一个，现在推荐的「${cur.n}」会自动取消` : "打开后充值页把这一个做成主推卡；同一时刻只有一个推荐";
+  const on = S.sw && S.rec;
+  return `<span class="pk-swrow ${S.sw ? "" : "dis"}" style="align-items:flex-start" data-a="pk-rec" role="switch" aria-checked="${on}" aria-disabled="${!S.sw}"><span class="pk-sw ${on ? "on" : ""} ${S.sw ? "" : "dis"}" style="margin-top:2px"></span><span>设为推荐${gap("B", "推荐开关")}<span class="hint">${hint}</span></span></span>`;
+}
+OWA.on("pk-rec", () => { if (!S.sw) return; S.rec = !S.rec; $("#pk-recwrap").innerHTML = recRow(); });
 OWA.on("pk-tab", (t) => { S.tab = t.dataset.v; render(); });
 OWA.on("pk-ost", (t) => { S.ost = t.dataset.v; render(); });
 OWA.on("pk-more", () => { S.more = true; render(); });
-OWA.on("pk-refresh", () => { S.loading = true; render(); setTimeout(() => { S.loading = false; render(); toast("已刷新"); }, 600); });
+/* 刷新：表格换成加载占位（原型原有），刷新按钮同时转圈、禁用（代码已有） */
+OWA.on("pk-refresh", () => { S.loading = true; S.ordLoading = true; render(); setTimeout(() => { S.loading = false; S.ordLoading = false; render(); toast("已刷新"); }, 600); });
+OWA.on("pk-copy", (t) => toast("已复制完整订单号"));
+OWA.on("pk-pay-save", () => {
+  const t = S.pay.trim(); S.paySaved = t; S.pay = t; S.payAt = "刚刚"; render();
+  toast(t ? "付款方式已保存，用户在充值页就能看到" : "付款方式已清空");
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "pk-pay") {
+    S.pay = e.target.value;
+    const over = [...S.pay.trim()].length > PAY_MAX, dirty = S.pay.trim() !== S.paySaved;
+    $("#pk-pay-save").disabled = !dirty || over;
+    const h = $("#pk-pay-hint"); h.textContent = payHint(over); h.style.color = over ? "var(--bad)" : "var(--sub)";
+  }
+  if (e.target.id === "pk-oq") {   /* 边输边找：停顿 250ms 再筛，输入框保持焦点 */
+    S.oq = e.target.value; clearTimeout(oqTimer);
+    oqTimer = setTimeout(() => { S.oqLive = S.oq.trim(); const p = e.target.selectionStart; render(); const n = $("#pk-oq"); n.focus(); n.setSelectionRange(p, p); }, 250);
+  }
+});
 OWA.on("pk-edit", (t) => pkDialog(t.dataset.k));
-OWA.on("pk-sw", (t) => { S.sw = !S.sw; t.querySelector(".pk-sw").classList.toggle("on", S.sw); t.setAttribute("aria-checked", S.sw); });
+OWA.on("pk-sw", (t) => { S.sw = !S.sw; t.querySelector(".pk-sw").classList.toggle("on", S.sw); t.setAttribute("aria-checked", S.sw); $("#pk-recwrap").innerHTML = recRow(); });
 OWA.on("pk-save", (t) => {
   const k = t.dataset.k, key = $("#pk-key").value.trim(), n = $("#pk-n").value.trim(), c = $("#pk-c").value.trim().replace(/,/g, ""), pr = $("#pk-p").value.trim();
   const err = (s) => ($("#pk-err").textContent = s);
@@ -114,7 +174,8 @@ OWA.on("pk-save", (t) => {
   if (!n) return err("请填写名称");
   if (!/^\d+$/.test(c) || +c <= 0) return err("积分数量需要是正整数");
   if (!/^\d+(\.\d{1,2})?$/.test(pr) || +pr <= 0) return err("价格需要是正数，最多两位小数");
-  const v = { n, d: $("#pk-d").value.trim(), credits: +c, price: +pr, cur: $("#pk-cur").value, on: S.sw };
+  const v = { n, d: $("#pk-d").value.trim(), credits: +c, price: +pr, cur: $("#pk-cur").value, on: S.sw, rec: S.sw && S.rec };
+  if (v.rec) PKGS.forEach((x) => { if (x.key !== (k || key)) x.rec = false; });
   if (k) { const p = PK(k); Object.assign(p, v, { v: p.v + 1 }); toast(`已保存为 v${p.v}`); }
   else { PKGS.push({ key, ...v, v: 1 }); toast("已添加套餐 v1"); }
   closeModal(); render();
@@ -136,7 +197,16 @@ OWA.on("pk-confirm-ok", (t) => {
 });
 OWA.on("pk-cancel", (t) => {
   const all = S.more ? ORDERS.concat(OLDER) : ORDERS, o = all[+t.dataset.i];
-  confirmBox({ title: "取消这笔订单？", danger: true, ok: "取消订单", body: `<p>${o.no}（${o.who}，${PK(o.pkg).n}）会标为已取消，不发放积分。对方可以重新下单。</p>`, onOk: () => { o.st = "已取消"; render(); toast("订单已取消"); } });
+  /* 代码已有：取消要写原因，记进操作日志 */
+  openModal(`<h3>取消这笔订单？</h3><p class="muted" style="margin:0 0 14px">${o.no}（${o.who}，${PK(o.pkg).n}）会标为已取消，不发放积分。对方可以重新下单。</p>
+    <div class="fld"><label for="pk-cr">取消原因 <b>*</b>${gap("B")}</label><textarea class="ta" id="pk-cr" rows="2" maxlength="200" placeholder="例如：重复下单 / 线下没有收到款"></textarea></div>
+    <div class="pk-err" id="pk-cr-err"></div>
+    <div class="mfoot"><button class="btn ghost" data-a="owa-close">取消</button><button class="btn danger" data-a="pk-cancel-ok" data-i="${t.dataset.i}">取消订单</button></div>`, 480);
+});
+OWA.on("pk-cancel-ok", (t) => {
+  if (!$("#pk-cr").value.trim()) return ($("#pk-cr-err").textContent = "请填写取消原因，会记进操作日志");
+  const all = S.more ? ORDERS.concat(OLDER) : ORDERS, o = all[+t.dataset.i];
+  o.st = "已取消"; closeModal(); render(); toast("订单已取消");
 });
 if (location.hash === "#orders") S.tab = "orders";
 render();

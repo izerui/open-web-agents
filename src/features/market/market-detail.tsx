@@ -216,7 +216,9 @@ function Detail({ agent }: { agent: MarketAgent }) {
       <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-10 pt-[30px] max-lg:grid-cols-1">
         <div className="min-w-0" data-reveal>
           <section className="mb-[34px]">
-            <h2 className="mb-3 font-display text-[22px] font-semibold">它能做什么</h2>
+            <h2 className="mb-3 font-display text-[22px] font-[650] tracking-[-0.018em]">
+              它能做什么
+            </h2>
             {paragraphs.length ? (
               paragraphs.map((p) => (
                 <p
@@ -233,7 +235,9 @@ function Detail({ agent }: { agent: MarketAgent }) {
 
           {starters.length > 0 && (
             <section className="mb-[34px]">
-              <h2 className="mb-3 font-display text-[22px] font-semibold">试试这样问</h2>
+              <h2 className="mb-3 font-display text-[22px] font-[650] tracking-[-0.018em]">
+                试试这样问
+              </h2>
               <ul className="space-y-2">
                 {starters.map((text, index) => (
                   <li key={`${index}-${text}`}>
@@ -257,7 +261,9 @@ function Detail({ agent }: { agent: MarketAgent }) {
           )}
 
           <section className="mb-[34px]">
-            <h2 className="mb-3 font-display text-[22px] font-semibold">输入与输出</h2>
+            <h2 className="mb-3 font-display text-[22px] font-[650] tracking-[-0.018em]">
+              输入与输出
+            </h2>
             <p className="-mt-1 mb-3.5 text-sm text-muted-foreground">
               用 API 调用时按输入契约传参，返回结果符合输出契约，可以直接被你的系统解析。
             </p>
@@ -361,8 +367,9 @@ function Contract({ label, schema, empty }: { label: string; schema: unknown; em
         {text && (
           <Button
             variant="ghost"
-            size="xs"
-            className="max-md:h-11"
+            size="sm"
+            // 原型 .ibtn:32px 高、13px、500 字重、次级字色,图标 14px
+            className="text-[13px] text-ink-secondary hover:text-foreground max-md:h-11 [&_svg]:size-3.5"
             onClick={() =>
               void navigator.clipboard
                 ?.writeText(text)
@@ -376,7 +383,7 @@ function Contract({ label, schema, empty }: { label: string; schema: unknown; em
         )}
       </div>
       {text ? (
-        <pre className="max-h-96 min-h-[210px] overflow-auto rounded-md bg-surface-dark px-4 py-3.5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-on-dark">
+        <pre className="min-h-[210px] overflow-auto rounded-lg bg-surface-dark px-4 py-3.5 font-mono text-sm leading-[1.65] break-words whitespace-pre-wrap text-on-dark">
           {text}
         </pre>
       ) : (
@@ -408,7 +415,7 @@ function PriceCard({ agent, price }: { agent: MarketAgent; price: string | null 
   return (
     <div className="rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5">
       <h3 className="mb-3 text-[15px] font-semibold">价格</h3>
-      <p className="font-display text-[28px] font-semibold">
+      <p className="font-display text-[28px] font-[650]">
         {price ? price.replace(/\/次$/, "") : "按用量计费"}
         {price && (
           <span className="ml-1 font-sans text-[15px] font-normal text-muted-foreground">每次</span>
@@ -438,7 +445,7 @@ function PriceCard({ agent, price }: { agent: MarketAgent; price: string | null 
       {balance !== null && <Kv label="你的余额">{balance} 积分</Kv>}
       <Link
         href="/account/prices"
-        className="text-xs text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current"
+        className="text-xs text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current active:opacity-70"
       >
         查看全部模型价格
       </Link>

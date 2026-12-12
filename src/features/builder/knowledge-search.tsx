@@ -65,7 +65,7 @@ export function KnowledgeSearch({ agentId }: { agentId: string }) {
           placeholder="输入一个问题，看运行时会带入哪些资料"
           aria-label="检索测试问题"
         />
-        <Button type="submit" size="sm" variant="outline" disabled={!query.trim() || busy}>
+        <Button type="submit" size="sm" disabled={!query.trim() || busy}>
           <Search className="size-3.5" />
           {busy ? "检索中…" : "检索"}
         </Button>
@@ -85,7 +85,7 @@ export function KnowledgeSearch({ agentId }: { agentId: string }) {
             {result.hits.map((h) => (
               <li
                 key={`${h.docId}-${h.index}`}
-                className="rounded-md border border-border p-2.5 text-[13px]"
+                className="rounded-md border border-border px-3 py-2.5 text-sm"
                 data-testid="knowledge-hit"
               >
                 <p className="mb-1 flex items-center gap-2">

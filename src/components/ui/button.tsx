@@ -35,7 +35,7 @@ const buttonVariants = cva(
       size: {
         default: "h-10 px-4",
         xs: "h-7 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
-        sm: "h-9 gap-1.5 px-3",
+        sm: "h-9 px-3",
         lg: "h-11 px-5",
         icon: "size-9",
         "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3.5",
@@ -44,8 +44,8 @@ const buttonVariants = cva(
       },
     },
     compoundVariants: [
-      /* 无底小按钮(.ibtn):32px 高、左右 10px */
-      { variant: "ghost", size: "sm", className: "h-8 px-2.5" },
+      /* 无底小按钮(.ibtn):32px 高、左右 10px、图标与字间 6px、13px 字 */
+      { variant: "ghost", size: "sm", className: "h-8 gap-1.5 px-2.5 text-[13px]" },
     ],
     defaultVariants: {
       variant: "default",

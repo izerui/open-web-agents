@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { SkeletonTable } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { cn } from "@/lib/utils";
 import { ChevronRight, Users } from "lucide-react";
@@ -108,10 +108,7 @@ export function GroupsPanel({
         {error ? (
           <LoadError what="用户组" message={error} onRetryAction={() => void load()} />
         ) : loading && groups.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-14 text-sm text-muted-foreground">
-            <Spinner className="size-4" />
-            正在加载用户组…
-          </div>
+          <SkeletonTable rows={4} cols={6} />
         ) : groups.length === 0 ? (
           <EmptyState
             title="还没有用户组"
@@ -442,9 +439,7 @@ function CreateGroupDialog({
       <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
           <DialogTitle>新建用户组</DialogTitle>
-          <DialogDescription>
-            建好后在详情里按邮箱添加成员。
-          </DialogDescription>
+          <DialogDescription>建好后在详情里按邮箱添加成员。</DialogDescription>
         </DialogHeader>
         <form
           noValidate

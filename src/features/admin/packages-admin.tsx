@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { sortByCredits } from "@/features/billing/billing-display";
@@ -22,6 +21,7 @@ import { formatPrice, parsePrice } from "@/features/billing/money";
 import { OrderNo } from "@/features/billing/order-no";
 import { shortOrderId } from "@/features/billing/order-number";
 import { creditsText } from "@/features/models/model-shared";
+import { SkeletonTable } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
 import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
@@ -158,7 +158,7 @@ export function PackagesAdmin() {
     }
   }, []);
   const loadOrders = useCallback(
-    async (cursor?: string) => {
+    async (cursor?: string): Promise<boolean> => {
       const seq = ++orderSeq.current;
       setLoadingOrders(true);
       setOrdersError("");
@@ -168,13 +168,15 @@ export function PackagesAdmin() {
       if (cursor) query.set("cursor", cursor);
       try {
         const data = await fetchJson<OrderPage>(`/api/billing/orders?${query}`);
-        if (seq === orderSeq.current)
-          setOrders((prior) => ({
-            ...data,
-            items: cursor ? [...(prior?.items ?? []), ...data.items] : data.items,
-          }));
+        if (seq !== orderSeq.current) return false;
+        setOrders((prior) => ({
+          ...data,
+          items: cursor ? [...(prior?.items ?? []), ...data.items] : data.items,
+        }));
+        return true;
       } catch (err) {
         if (seq === orderSeq.current) setOrdersError(errorText(err));
+        return false;
       } finally {
         if (seq === orderSeq.current) setLoadingOrders(false);
       }
@@ -247,7 +249,7 @@ export function PackagesAdmin() {
         }),
       });
       setDraft(null);
-      toast.success("套餐版本已保存");
+      toast.success(draft.version ? `已保存为 v${draft.version + 1}` : "已添加套餐 v1");
       await loadCatalog();
     });
   }
@@ -263,7 +265,11 @@ export function PackagesAdmin() {
           body: JSON.stringify({ action: "confirm", reason: reason.trim() }),
         },
       );
-      toast.success(result.replayed ? "原订单已发放，没有重复入账" : "积分已发放");
+      toast.success(
+        result.replayed
+          ? "原订单已发放，没有重复入账"
+          : `已给 ${confirming.accountEmail ?? confirming.accountId} 发放 ${creditsText(confirming.creditsMicro)} 积分`,
+      );
       void refreshAdminPending();
       setConfirming(null);
       setReason("");
@@ -318,7 +324,7 @@ export function PackagesAdmin() {
     >
       {tab === "catalog" ? (
         <>
-          <div className="mb-3 flex flex-wrap items-center gap-3">
+          <div className="mb-3 flex flex-wrap items-center gap-2.5">
             <p className="min-w-0 flex-1 text-sm text-muted-foreground">
               每次保存生成新版本；已有订单按下单时的版本结算，不受影响。
             </p>
@@ -341,10 +347,7 @@ export function PackagesAdmin() {
                 onRetryAction={() => void loadCatalog()}
               />
             ) : packages === null ? (
-              <div className="flex items-center justify-center gap-2 py-14 text-sm text-muted-foreground">
-                <Spinner className="size-4" />
-                正在加载…
-              </div>
+              <SkeletonTable rows={4} cols={7} />
             ) : packages.length === 0 ? (
               <EmptyState title="还没有套餐">添加一个积分包，用户才能在账户里下单。</EmptyState>
             ) : (
@@ -424,22 +427,25 @@ export function PackagesAdmin() {
           {stats && (
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Stat
+                small
                 label="待人工处理"
                 value={String(stats.pending)}
                 className={cn(stats.pending > 0 && "border-warning/50")}
               />
-              <Stat label="本月已发放（积分）" value={creditsAmount(stats.creditedMicro)} />
+              <Stat small label="本月已发放（积分）" value={creditsAmount(stats.creditedMicro)} />
               <Stat
+                small
                 label="本月收款（人民币）"
                 value={<Price minor={stats.cnyMinor} currency="CNY" />}
               />
               <Stat
+                small
                 label="本月收款（美元）"
                 value={<Price minor={stats.usdMinor} currency="USD" />}
               />
             </div>
           )}
-          <div className="mb-3 flex flex-wrap items-center gap-3">
+          <div className="mb-3 flex flex-wrap items-center gap-2.5">
             <Segmented
               label="按订单状态筛选"
               items={ORDER_FILTERS}
@@ -462,7 +468,7 @@ export function PackagesAdmin() {
               size="sm"
               className="ml-auto"
               disabled={busy || loadingOrders}
-              onClick={() => void loadOrders()}
+              onClick={() => void loadOrders().then((ok) => ok && toast.success("已刷新"))}
             >
               <ProtoRefresh className={cn("size-3.5", loadingOrders && "animate-spin")} />
               刷新
@@ -476,10 +482,7 @@ export function PackagesAdmin() {
                 onRetryAction={() => void loadOrders()}
               />
             ) : orders === null ? (
-              <div className="flex items-center justify-center gap-2 py-14 text-sm text-muted-foreground">
-                <Spinner className="size-4" />
-                正在加载订单…
-              </div>
+              <SkeletonTable rows={6} cols={8} />
             ) : shownOrders.length === 0 ? (
               orderQuery.trim() ? (
                 <EmptyState title={`没有找到「${orderQuery.trim()}」相关的订单`}>
@@ -596,7 +599,7 @@ export function PackagesAdmin() {
       )}
 
       <Dialog open={draft !== null} onOpenChange={(open) => !open && !busy && setDraft(null)}>
-        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-[520px]">
+        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-[560px]">
           <DialogHeader>
             <DialogTitle>{draft?.version ? "编辑套餐" : "添加套餐"}</DialogTitle>
             <DialogDescription>
@@ -614,39 +617,47 @@ export function PackagesAdmin() {
               }}
             >
               <div className="min-h-0 overflow-y-auto px-0.5">
+                {/* 原型 pkDialog:标识与名称、积分与价格(带币种)各占一行两栏 */}
                 <fieldset disabled={busy} className="grid gap-3.5">
-                  <label
-                    className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
-                    htmlFor="pack-id"
-                  >
-                    <span>
-                      标识 <span className="font-medium text-destructive">*</span>
-                    </span>
-                    <Input
-                      id="pack-id"
-                      required
-                      maxLength={64}
-                      className="font-mono"
-                      disabled={draft.version !== null}
-                      value={draft.id}
-                      onChange={(e) => setDraft({ ...draft, id: e.target.value })}
-                    />
-                  </label>
-                  <label
-                    className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
-                    htmlFor="pack-name"
-                  >
-                    <span>
-                      名称 <span className="font-medium text-destructive">*</span>
-                    </span>
-                    <Input
-                      id="pack-name"
-                      required
-                      maxLength={120}
-                      value={draft.name}
-                      onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                    />
-                  </label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label
+                      className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
+                      htmlFor="pack-id"
+                    >
+                      <span>
+                        标识 <span className="font-medium text-destructive">*</span>
+                      </span>
+                      <Input
+                        id="pack-id"
+                        required
+                        maxLength={64}
+                        className="font-mono"
+                        placeholder="例如 team"
+                        disabled={draft.version !== null}
+                        value={draft.id}
+                        onChange={(e) => setDraft({ ...draft, id: e.target.value })}
+                      />
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {draft.version !== null ? "标识创建后不能改" : "小写字母、数字和连字符"}
+                      </span>
+                    </label>
+                    <label
+                      className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
+                      htmlFor="pack-name"
+                    >
+                      <span>
+                        名称 <span className="font-medium text-destructive">*</span>
+                      </span>
+                      <Input
+                        id="pack-name"
+                        required
+                        maxLength={120}
+                        placeholder="例如 团队包"
+                        value={draft.name}
+                        onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                      />
+                    </label>
+                  </div>
                   <label
                     className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
                     htmlFor="pack-description"
@@ -654,12 +665,14 @@ export function PackagesAdmin() {
                     说明
                     <Textarea
                       id="pack-description"
+                      rows={2}
                       maxLength={1024}
+                      placeholder="用户在选购时看到"
                       value={draft.description}
                       onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                     />
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <label
                       className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
                       htmlFor="pack-credits"
@@ -675,40 +688,36 @@ export function PackagesAdmin() {
                         onChange={(e) => setDraft({ ...draft, credits: e.target.value })}
                       />
                     </label>
-                    <label
-                      className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
-                      htmlFor="pack-price"
-                    >
-                      <span>
+                    <div className="grid gap-2 text-sm font-medium text-foreground">
+                      <label htmlFor="pack-price">
                         价格 <span className="font-medium text-destructive">*</span>
-                      </span>
-                      <Input
-                        id="pack-price"
-                        required
-                        inputMode="decimal"
-                        value={draft.price}
-                        onChange={(e) => setDraft({ ...draft, price: e.target.value })}
-                      />
-                    </label>
+                      </label>
+                      <div className="flex gap-2 font-normal">
+                        <Input
+                          id="pack-price"
+                          required
+                          inputMode="decimal"
+                          className="min-w-0 flex-1"
+                          value={draft.price}
+                          onChange={(e) => setDraft({ ...draft, price: e.target.value })}
+                        />
+                        <NativeSelect
+                          id="pack-currency"
+                          aria-label="币种"
+                          className="w-[110px]"
+                          value={draft.currency}
+                          onChange={(e) =>
+                            setDraft({ ...draft, currency: e.target.value as Draft["currency"] })
+                          }
+                        >
+                          <option value="CNY">CNY</option>
+                          <option value="USD">USD</option>
+                        </NativeSelect>
+                      </div>
+                    </div>
                   </div>
                   <label
-                    className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
-                    htmlFor="pack-currency"
-                  >
-                    币种
-                    <NativeSelect
-                      id="pack-currency"
-                      value={draft.currency}
-                      onChange={(e) =>
-                        setDraft({ ...draft, currency: e.target.value as Draft["currency"] })
-                      }
-                    >
-                      <option value="CNY">CNY（人民币）</option>
-                      <option value="USD">USD（美元）</option>
-                    </NativeSelect>
-                  </label>
-                  <label
-                    className="flex min-h-10 items-center gap-2.5 text-sm"
+                    className="flex min-h-9 items-center gap-2.5 text-sm"
                     htmlFor="pack-enabled"
                   >
                     <Switch
@@ -719,11 +728,11 @@ export function PackagesAdmin() {
                       }
                       className="data-[state=checked]:bg-success"
                     />
-                    上架（用户可以看到并下单）
+                    上架（用户可以下单）
                   </label>
                   <label
                     className={cn(
-                      "flex min-h-10 items-start gap-2.5 text-sm",
+                      "flex min-h-9 items-start gap-2.5 text-sm",
                       !draft.enabled && "text-muted-foreground",
                     )}
                     htmlFor="pack-recommended"
@@ -747,7 +756,7 @@ export function PackagesAdmin() {
                 </fieldset>
               </div>
               {actionError && (
-                <p aria-live="assertive" className="text-sm text-destructive">
+                <p aria-live="assertive" className="-mt-2 text-xs text-destructive">
                   {actionError}
                 </p>
               )}
@@ -761,7 +770,7 @@ export function PackagesAdmin() {
                   取消
                 </Button>
                 <Button type="submit" disabled={busy}>
-                  {busy ? "保存中…" : draft.version ? `保存为 v${draft.version + 1}` : "保存为 v1"}
+                  {busy ? "保存中…" : draft.version ? `保存为 v${draft.version + 1}` : "添加套餐"}
                 </Button>
               </DialogFooter>
             </form>
@@ -773,35 +782,33 @@ export function PackagesAdmin() {
         open={confirming !== null}
         onOpenChange={(open) => !open && !busy && setConfirming(null)}
       >
-        <DialogContent className="sm:max-w-[480px]">
+        <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>人工确认并发放积分</DialogTitle>
-            <DialogDescription>
-              请先核对账号、订单和线下款项。这不是支付渠道的自动到账确认。
-            </DialogDescription>
+            <DialogTitle>人工确认订单</DialogTitle>
+            <DialogDescription>{confirming ? shortOrderId(confirming.id) : ""}</DialogDescription>
           </DialogHeader>
-          <p className="flex items-start gap-2 rounded-md border border-warning-line bg-warning-surface px-3 py-2.5 text-sm text-warning-text">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            {confirming?.status === "expired"
-              ? "这笔订单已过期（下单超过 7 天没确认）。确认后立即发放积分，无法撤回；请先核实确实收到了这笔款。"
-              : "确认后立即给对方发放积分，无法撤回。请先核对线下已收款。"}
-          </p>
+          {/* 原型:先列账号、套餐、金额、发放积分(.lst),再填说明,最后一条醒目提示 */}
           {confirming && (
-            <dl className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-md bg-band px-4 py-3 text-sm">
-              <dt className="text-muted-foreground">订单</dt>
-              <dd className="font-mono text-xs break-all">{confirming.id}</dd>
-              <dt className="text-muted-foreground">账号</dt>
-              <dd className="break-all">{confirming.accountEmail ?? confirming.accountId}</dd>
-              <dt className="text-muted-foreground">套餐</dt>
-              <dd>
-                {confirming.packageName} v{confirming.packageVersion}
-              </dd>
-              <dt className="text-muted-foreground">积分</dt>
-              <dd>{creditsText(confirming.creditsMicro)}</dd>
-              <dt className="text-muted-foreground">金额</dt>
-              <dd>
-                <Price minor={confirming.priceMinor} currency={confirming.currency} />
-              </dd>
+            <dl className="overflow-hidden rounded-lg border border-border text-sm">
+              {(
+                [
+                  ["账号", confirming.accountEmail ?? confirming.accountId],
+                  ["套餐", `${confirming.packageName} v${confirming.packageVersion}`],
+                  [
+                    "金额",
+                    <Price key="p" minor={confirming.priceMinor} currency={confirming.currency} />,
+                  ],
+                  ["发放", <b key="c">{creditsText(confirming.creditsMicro)} 积分</b>],
+                ] as const
+              ).map(([k, v]) => (
+                <div
+                  key={k}
+                  className="flex items-center gap-2.5 border-b border-line-soft px-3 py-2.5 last:border-b-0"
+                >
+                  <dt className="w-[70px] shrink-0 text-muted-foreground">{k}</dt>
+                  <dd className="min-w-0 break-all">{v}</dd>
+                </div>
+              ))}
             </dl>
           )}
           <label
@@ -809,28 +816,48 @@ export function PackagesAdmin() {
             htmlFor="order-confirm-reason"
           >
             <span>
-              人工确认说明 <span className="font-medium text-destructive">*</span>
+              确认说明 <span className="font-medium text-destructive">*</span>
             </span>
             <Textarea
               id="order-confirm-reason"
+              rows={2}
               maxLength={200}
-              placeholder="例如：已核对 11 月 12 日对公转账"
+              placeholder="例如：对公转账已到账，凭证号 HX-1111"
               value={reason}
               disabled={busy}
               onChange={(e) => setReason(e.target.value)}
             />
+            <span className="text-xs font-normal text-muted-foreground">
+              记入账户流水和平台审计，对方能在流水里看到。
+            </span>
           </label>
+          <p className="flex items-center gap-3 rounded-md bg-surface-selected px-3 py-2.5 text-[13px] text-warning">
+            <AlertTriangle className="size-4 shrink-0" />
+            {confirming?.status === "expired"
+              ? "这笔订单已过期（下单超过 7 天没确认）。确认后立即发放积分，无法撤回；请先核实确实收到了这笔款。"
+              : "确认后立即给对方发放积分，无法撤回。请先核对线下已收款。"}
+          </p>
           {actionError && (
-            <p aria-live="assertive" className="text-sm text-destructive">
+            <p aria-live="assertive" className="text-xs text-destructive">
               {actionError}
             </p>
           )}
           <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={() => setConfirming(null)}>
-              返回
+              取消
             </Button>
-            <Button disabled={busy || !reason.trim()} onClick={() => void confirmOrder()}>
-              {busy ? "处理中…" : "确认发放"}
+            <Button
+              disabled={busy}
+              onClick={() => {
+                // 原型:按钮一直可点,没填说明时提示
+                if (!reason.trim()) {
+                  setActionError("请填写确认说明");
+                  return;
+                }
+                void confirmOrder();
+              }}
+            >
+              {busy ? "处理中…" : "确认并发放积分"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -892,7 +919,7 @@ export function PackagesAdmin() {
                 disabled={busy}
                 onClick={() => setCancelling(null)}
               >
-                返回
+                取消
               </Button>
               <Button type="submit" variant="destructive" disabled={busy}>
                 {busy ? "处理中…" : "取消订单"}

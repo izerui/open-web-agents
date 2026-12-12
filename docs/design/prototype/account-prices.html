@@ -43,20 +43,21 @@ const MODELS = {
   tts: [{ n: "CosyVoice 2", id: "cosyvoice-2", p: [2, 6], off: "暂未接入运行时" }],
   stt: [{ n: "Paraformer v2", id: "paraformer-v2", p: [1.2], off: "暂未接入运行时" }],
 };
-let type = "text", configured = true;
+let type = "text", configured = true, loadErr = false, loading = false;
 
 OWA.mount({
   nav: "account",
   body: `<div class="bwrap">${sideNav("account")}
     <main class="main">
       <div class="ph"><div><h1>模型价格</h1><p class="muted" style="margin:6px 0 0">运行按模型实际用量扣积分。1 元 = 100 积分，价目由管理员维护，调整后对之后的运行生效。</p></div>
-        <label class="mp-sw" style="margin-left:auto"><input type="checkbox" id="sw-cfg" checked>原型：平台已配置</label></div>
+        <div class="row" style="margin-left:auto;gap:16px"><label class="mp-sw"><input type="checkbox" id="sw-err">原型：价目没读到</label><label class="mp-sw"><input type="checkbox" id="sw-cfg" checked>原型：平台已配置</label></div></div>
       <div class="mp-top" id="mp-top"></div>
       <div class="tabs" role="tablist" id="mp-tabs"></div>
       <section class="card" id="mp-tb"></section>
     </main></div>`,
 });
 $("#sw-cfg").addEventListener("change", (e) => { configured = e.target.checked; render(); });
+$("#sw-err").addEventListener("change", (e) => { loadErr = e.target.checked; render(); });
 
 function render() {
   $("#mp-top").innerHTML = `
@@ -71,6 +72,12 @@ function render() {
   }).join("");
   const [, tn, unit, cols] = TYPES.find((t) => t[0] === type);
   const list = MODELS[type];
+  /* 代码已有（capabilities/price-list.tsx LoadError）：价目没读到时说清原因并给「重试」，重试时按表格版式占位 */
+  if (loading) { $("#mp-tb").innerHTML = OWA.skel.table(5, cols.length + 4); return; }
+  if (loadErr) {
+    $("#mp-tb").innerHTML = `<div class="empty-state"><div class="ei err">${ic("warn", 20)}</div><div class="serif">模型价格没读到${gap("B", "重试")}</div><p class="muted" style="margin:0 0 16px">网络请求失败（HTTP 502）。</p><button class="btn ghost" data-a="mp-retry">${ic("refresh", 16)}重试</button></div>`;
+    return;
+  }
   if (!configured) {
     $("#mp-tb").innerHTML = `<div class="empty-state"><div class="serif">价目暂不可用</div><p class="muted" style="margin:0">平台还没配置模型提供者，配置后这里会显示每个模型的价格。</p></div>`;
     return;
@@ -89,6 +96,7 @@ function render() {
     ${type === "text" ? `<p class="small muted" style="margin:0;padding:12px 22px 16px">例：报销审核助手用 claude-sonnet-4-5，一次读 1 万 tokens、写 1,500 tokens，约 3 + 2.25 = 5.25 积分。运行开始时会按模型先冻结一部分积分，结束后多退少补。</p>` : ""}`;
 }
 OWA.on("type", (el) => { type = el.dataset.k; render(); });
+OWA.on("mp-retry", () => { loading = true; render(); setTimeout(() => { loading = false; loadErr = false; $("#sw-err").checked = false; render(); }, 1100); });
 render();
 </script>
 </body>

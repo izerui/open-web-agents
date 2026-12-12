@@ -15,8 +15,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { SkeletonTable } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
 import { MARKET_CATEGORIES, type MarketAgent } from "@/lib/modules/market/domain/catalog";
@@ -277,7 +277,7 @@ function AgentsTab({
   return (
     <>
       {confirm.dialog}
-      <div className="mb-3.5 flex flex-wrap items-center gap-3">
+      <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
         <label className="relative w-[280px] max-w-full">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -317,10 +317,7 @@ function AgentsTab({
         {error && !loaded ? (
           <LoadError what="已发布智能体" message={error} onRetryAction={() => void reload()} />
         ) : !loaded ? (
-          <div className="flex items-center justify-center gap-2 py-14 text-sm text-muted-foreground">
-            <Spinner className="size-4" />
-            正在加载…
-          </div>
+          <SkeletonTable rows={8} cols={6} />
         ) : items.length === 0 && drafts.length === 0 ? (
           <EmptyState
             title="还没有已发布的智能体"
@@ -567,7 +564,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
         <Info className="size-4 shrink-0" />
         所有者在构建页「发布」阶段提交申请。通过后按所选类别上架到探索页；驳回时写明原因，所有者在构建页看得到，可以修改后重新申请。
       </p>
-      <div className="mb-3.5 flex flex-wrap items-center gap-3">
+      <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
         <Segmented
           label="按申请状态筛选"
           items={REQUEST_FILTERS}
@@ -583,10 +580,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
         {error ? (
           <LoadError what="上架申请" message={error} onRetryAction={() => void load()} />
         ) : rows === null ? (
-          <div className="flex items-center justify-center gap-2 py-14 text-sm text-muted-foreground">
-            <Spinner className="size-4" />
-            正在加载…
-          </div>
+          <SkeletonTable rows={3} cols={2} />
         ) : rows.length === 0 ? (
           <EmptyState title={status === "pending" ? "没有待审核的申请" : "没有申请记录"}>
             所有者在构建页「发布」阶段申请上架后，会出现在这里。

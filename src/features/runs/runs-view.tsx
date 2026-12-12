@@ -106,11 +106,7 @@ function StatusBadge({ status }: { status: RunStatus }) {
 }
 
 function VersionBadge({ version }: { version?: number }) {
-  return (
-    <Badge variant={version ? "outline" : "warning"}>
-      {versionLabel(version)}
-    </Badge>
-  );
+  return <Badge variant={version ? "outline" : "warning"}>{versionLabel(version)}</Badge>;
 }
 
 /**

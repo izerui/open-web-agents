@@ -2,6 +2,7 @@
 
 import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Banner, CardHead, SpacePage, StatCard } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
@@ -17,7 +18,7 @@ import {
 } from "@/lib/modules/billing/domain/credits-display";
 import type { LedgerEntry, WalletBalance } from "@/lib/modules/billing/ports";
 import { useMe } from "@/lib/use-me";
-import { AlertTriangle, Plus, RefreshCw } from "lucide-react";
+import { AlertTriangle, Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -168,18 +169,6 @@ export function AccountBillingView() {
                     ? `可用 ${creditsAmount(statement.balance.availableMicroCredits)}，冻结中 ${creditsAmount(statement.balance.reservedMicroCredits)}`
                     : undefined
                 }
-                actions={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={loading}
-                    onClick={() => void load()}
-                    aria-label="刷新流水"
-                  >
-                    <RefreshCw className="size-[15px]" />
-                    刷新
-                  </Button>
-                }
               />
               {!statement ? (
                 <p className="px-[22px] pb-5 text-sm text-muted-foreground">
@@ -245,7 +234,20 @@ function Overview({
 }) {
   const liveRuns = useLiveRunCount();
   if (!statement) {
-    return loading ? <p className="py-5 text-sm text-muted-foreground">载入中…</p> : null;
+    // 原型 .owa-boot:统计格按真实版式画两条灰条占位
+    return loading ? (
+      <div className="mb-4 grid grid-cols-1 gap-3.5 md:grid-cols-3" aria-busy="true">
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="owa-stat min-w-0 rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card"
+          >
+            <Skeleton className="h-3 w-[42%]" />
+            <Skeleton className="mt-3 h-2.5 w-[68%]" />
+          </div>
+        ))}
+      </div>
+    ) : null;
   }
   const month = statement.month;
   const pct = monthShare(month);

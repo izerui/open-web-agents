@@ -381,29 +381,30 @@ export function TrialPanel({
       )}
       <div className="relative flex min-h-0 flex-1 flex-col">
         {turns.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-8 text-center">
+          // 原型:贴着消息区顶部(上 30px),不垂直居中
+          <div className="flex flex-1 flex-col items-center overflow-y-auto px-7 pt-[50px] pb-[30px] text-center">
             <AgentAvatar id={agentId ?? "new-agent"} icon={agentIcon} size={64} />
-            <div className="mt-2.5 font-display font-semibold text-[22px]">和「{name}」试聊</div>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">
+            <div className="mt-2.5 font-display text-[22px] leading-[1.6] font-semibold">
+              和「{name}」试聊
+            </div>
+            <p className="my-3.5 text-muted-foreground">
               用的是当前草稿，不影响发布版；不开新标签。觉得回答对，就把它存成评测用例。
             </p>
             {ready && agentId ? (
-              <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+              <div className="mt-0.5 flex max-w-[820px] flex-wrap justify-center gap-2">
                 {starters.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => void send(s)}
-                    className="rounded-full border border-border bg-card px-3 py-1.5 text-[13px] hover:bg-surface-hover-strong max-md:min-h-11"
+                    className="inline-flex h-[34px] items-center rounded-full border border-border bg-card px-3.5 text-[13px] text-ink-secondary transition-[border-color,scale] duration-150 hover:border-line-hover active:scale-[0.97] max-md:min-h-11"
                   >
                     {s}
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                先在档案里写好名称和提示词，才能试聊。
-              </p>
+              <p className="m-0 text-muted-foreground">先在档案里写好名称和提示词，才能试聊。</p>
             )}
           </div>
         ) : (

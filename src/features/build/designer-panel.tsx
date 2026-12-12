@@ -914,11 +914,14 @@ export function DesignerRail({ onOpen, pending }: { onOpen: () => void; pending:
       onClick={onOpen}
       aria-label="打开智能体设计器"
       title="打开智能体设计器"
-      className="flex w-14 shrink-0 flex-col items-center gap-2.5 rounded-lg border border-border bg-surface-panel pt-3 hover:bg-secondary"
+      className="group flex w-14 shrink-0 flex-col items-center gap-2.5 rounded-md border border-border bg-surface-panel pt-3"
     >
-      <ChevronRight className="size-[18px] text-muted-foreground" />
+      {/* 原型 .b-collapse:32px 圆钮,悬停白底、图标加深 */}
+      <span className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors group-hover:bg-card group-hover:text-foreground">
+        <ChevronRight className="size-[18px]" />
+      </span>
       <AgentAvatar id="agent-architect" size={30} />
-      <span className="text-[13px] tracking-[2px] text-muted-foreground [writing-mode:vertical-rl]">
+      <span className="mt-1.5 text-[13px] tracking-[2px] text-muted-foreground [writing-mode:vertical-rl]">
         智能体设计器
       </span>
       {pending > 0 && (

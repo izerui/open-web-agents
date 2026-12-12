@@ -102,9 +102,12 @@ const P = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
 };
 /** 差异标注：gap("A3") → 与 gaps.md 编号对应的小标，默认隐藏，打开「差异标注」开关后显示 */
 const gap = (id, text = "") => `<span class="gap" title="见 gaps.md ${id}">${id}${text ? " " + text : ""}</span>`;
+/** 第二轮补画标注：代码里已经有、原型这次补画的效果或小功能（同一个「新增功能标注」开关显示，点线框和 gaps.md 的新功能区分） */
+const codeHas = (text = "") => `<span class="gap had" title="代码已有，原型补画">代码已有${text ? " " + text : ""}</span>`;
 const ic = (n, s = 18, w = 1.7) =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
 
@@ -177,6 +180,8 @@ const ADMIN = { name: "周岚", email: "zhoulan@xinghe.example", role: "管理�
 /* ---------- 跨页演示状态（localStorage） ---------- */
 const OWA = {
   handlers: {},
+  /** 待确认的充值订单数（与 admin-packages.html 里「待人工处理」的两单一致） */
+  adminPending: 2,
   on(name, fn) { this.handlers[name] = fn; },
   get admin() { return localStorage.getItem("owa.proto.role") === "admin" || /admin-/.test(location.pathname); },
   me() { return this.admin ? ADMIN : USER; },
@@ -225,6 +230,13 @@ const NAV = [
   ["dev", "开发者", "dev-keys.html"],
   ["account", "账户", "account-billing.html"],
 ];
+/** 导航上的待办数量角标（代码 use-admin-pending.tsx）：管理员视角下待确认的充值订单数，0 时不显示；页面处理完订单后改 OWA.adminPending 再重画 */
+function pendBadge() {
+  const n = OWA.admin ? OWA.adminPending : 0;
+  if (!n) return "";
+  const t = `${n} 个充值订单待确认`;
+  return `<span class="owa-pend" title="${t}" aria-label="${t}">${n > 99 ? "99+" : n}</span>`;
+}
 function brand() {
   return `<a class="brand navlink" href="explore.html" aria-label="Open Web Agents">Open Web <span class="wm-a">Agents</span></a>`;
 }
@@ -233,7 +245,7 @@ function topnav(active) {
   const items = OWA.admin ? [...NAV, ["admin", "管理", "admin-accounts.html"]] : NAV;
   return `<nav class="topnav">
     ${brand()}
-    <div class="navs">${items.map(([k, n, h]) => `<a href="${h}" class="${k === active ? "on" : ""}" ${k === active ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</div>
+    <div class="navs">${items.map(([k, n, h]) => `<a href="${h}" class="${k === active ? "on" : ""}" ${k === active ? 'aria-current="page"' : ""}>${n}${k === "admin" ? pendBadge() : ""}</a>`).join("")}${OWA.admin && OWA.adminPending ? codeHas("待办角标") : ""}</div>
     <div class="nav-r">
       <button class="owa-theme-btn" data-a="owa-theme" aria-label="切换深浅色" title="切换深浅色（账号菜单里可选跟随系统）"><span class="sun">${ic("sun", 18)}</span><span class="moon">${ic("moon", 17)}</span></button>
       <button class="credit" data-a="owa-palette" title="搜索页面、智能体与会话">${ic("search", 16)}<span class="muted">搜索</span><span class="kbd">⌘K</span></button>
@@ -242,12 +254,12 @@ function topnav(active) {
     </div>
   </nav>`;
 }
-function meMenu(btn) {
+function meMenu(btn, byKey = false) {
   closeMenus();
   const me = OWA.me();
   const r = btn.getBoundingClientRect();
   const m = document.createElement("div");
-  m.className = "menu";
+  m.className = "menu owa-me-menu";
   m.style.cssText = `top:${r.bottom + 8}px;right:${innerWidth - r.right}px;position:fixed`;
   m.innerHTML = `<div class="mh2"><div style="font-weight:600">${me.name}</div><div class="muted small">${me.email}</div><span class="tag ${OWA.admin ? "dark" : ""}" style="margin-top:6px">${me.role}</span></div>
     <a href="account-billing.html">${ic("coin", 16)}积分与套餐<span class="muted small" style="margin-left:auto">${me.credits}</span></a>
@@ -257,9 +269,37 @@ function meMenu(btn) {
     <div class="owa-theme-row"><span>外观</span><div class="seg">${[["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]].map(([v, n]) => `<button data-a="owa-theme-set" data-v="${v}" class="${THEME.pref === v ? "on" : ""}">${n}</button>`).join("")}</div></div>
     <hr><button data-a="owa-role">${ic("users", 16)}原型：切换为${OWA.admin ? "普通账号" : "管理员"}视角</button>
     <a href="login.html">${ic("logout", 16)}登出</a>`;
+  m.setAttribute("role", "menu");
+  menuItems(m).forEach((x) => { x.setAttribute("role", "menuitem"); x.tabIndex = -1; });
+  menuTrigger = btn;
   document.body.appendChild(m);
+  /* 键盘打开（回车、空格）时焦点落在第一项；鼠标打开时不选中任何项，按 ↓ 再从第一项开始（radix DropdownMenu 同款） */
+  if (byKey) menuItems(m)[0]?.focus();
 }
-function closeMenus() { $$(".menu").forEach((x) => x.remove()); }
+/* 菜单项 = 菜单里直接的链接和按钮（外观那一行的分段按钮不算，方向键跳过它） */
+const menuItems = (m) => $$(":scope > a, :scope > button", m);
+let menuTrigger = null;
+function closeMenus(refocus = false) {
+  const had = $$(".menu");
+  had.forEach((x) => x.remove());
+  if (refocus && had.length && menuTrigger?.isConnected) menuTrigger.focus();
+}
+/** 账号菜单开着时：↑ ↓ 在菜单项之间移动（到头停住），Home / End 跳到首尾，Tab 关掉菜单（页面自己的菜单不接管方向键） */
+function menuKey(e) {
+  const m = $(".menu.owa-me-menu");
+  if (!m) return false;
+  const its = menuItems(m), i = its.indexOf(document.activeElement);
+  let j = null;
+  if (e.key === "ArrowDown") j = i < 0 ? 0 : Math.min(i + 1, its.length - 1);
+  else if (e.key === "ArrowUp") j = i < 0 ? its.length - 1 : Math.max(i - 1, 0);
+  else if (e.key === "Home") j = 0;
+  else if (e.key === "End") j = its.length - 1;
+  else if (e.key === "Tab") { closeMenus(); return false; }
+  if (j === null) return false;
+  e.preventDefault();
+  its[j]?.focus();
+  return true;
+}
 
 /* ---------- ⌘K 跳转面板 ---------- */
 function palette(open = true) {
@@ -278,12 +318,17 @@ function palette(open = true) {
       const its = $$("#pal-l .pi"); let i = its.findIndex((x) => x.classList.contains("sel"));
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); its[i]?.classList.remove("sel"); i = (i + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length; its[i]?.classList.add("sel"); its[i]?.scrollIntoView({ block: "nearest" }); }
       if (e.key === "Enter" && its[i]) location.href = its[i].getAttribute("href");
-      if (e.key === "Escape") palette(false);
+      if (e.key === "Escape") { e.preventDefault(); palette(false); }
     });
   }
+  const was = p.classList.contains("on");
   p.classList.toggle("on", open);
+  /* 关掉时焦点回到打开面板之前的地方（radix Dialog 同款） */
+  if (open && !was) palFrom = document.activeElement;
+  if (!open && was && palFrom?.isConnected) { palFrom.focus({ preventScroll: true }); palFrom = null; }
   if (open) { $("#pal-q").value = ""; renderPal(); setTimeout(() => $("#pal-q").focus(), 10); }
 }
+let palFrom = null;
 function renderPal() {
   const q = $("#pal-q").value.trim();
   const hit = (s) => !q || s.toLowerCase().includes(q.toLowerCase());
@@ -301,20 +346,48 @@ function renderPal() {
   MY_AGENTS.filter((a) => hit(a.n + a.id)).forEach((a) => add("智能体", item(`build.html?agent=${a.id}`, av(a.k, 20), a.n, a.st)));
   SESSIONS.filter((s) => !s.archived && hit(s.t)).forEach((s) => add("会话", item(`chat.html?session=${s.id}`, av(s.k, 20), s.t, `${s.turns} 轮`)));
   const order = q ? ["页面", "智能体", "会话", "操作"] : ["操作", "页面", "智能体", "会话"];
-  const html = order.filter((g) => groups[g]).map((g) => `<div class="pg">${g}</div>${groups[g].slice(0, q ? 20 : 6).join("")}`).join("");
+  /* 没输入时智能体组只列前 6 个，多出来的给一行「在工作室查看全部」，右边写总数（代码 command-palette.tsx） */
+  const more = !q && (groups["智能体"]?.length || 0) > 6 ? item("studio.html", ic("arrow", 16), "在工作室查看全部", `共 ${MY_AGENTS.length} 个`) : "";
+  const html = order.filter((g) => groups[g]).map((g) => `<div class="pg">${g}${g === "智能体" && more ? codeHas("查看全部") : ""}</div>${groups[g].slice(0, q ? 20 : 6).join("")}${g === "智能体" ? more : ""}`).join("");
   $("#pal-l").innerHTML = html || `<div class="empty-state muted">没有匹配「${esc(q)}」的页面、智能体或会话</div>`;
   $("#pal-l .pi")?.classList.add("sel");
 }
 
 /* ---------- toast / modal / drawer ---------- */
-function toast(msg, ok = true) {
+/**
+ * 提示条。kind：true 成功（对勾）/ false 出错、提醒（三角）/ "info" 说明（圆 i）/ "plain" 纯消息（不带图标）——代码 sonner 的 success / error、warning / info / message。
+ * opt.desc 第二行说明；opt.dur 停留毫秒（默认 2400，Infinity 常驻）。
+ * 同时最多 3 条，第 4 条进来时最早的那条先退场；鼠标停在提示上时全部暂停计时，移开接着走（代码 sonner 同款）。
+ */
+function toast(msg, kind = true, opt = {}) {
+  const k = kind === true ? "ok" : kind === false ? "bad" : kind;
+  const icon = { ok: ic("check", 16, 2.2), bad: ic("warn", 16), info: ic("info", 16) }[k] || "";
   const t = document.createElement("div");
-  t.className = "t";
-  t.innerHTML = (ok ? ic("check", 16, 2.2) : ic("warn", 16)) + `<span>${msg}</span>`;
-  $("#toast").appendChild(t);
-  setTimeout(() => t.classList.add("out"), 2400);
-  setTimeout(() => t.remove(), 2620);
+  t.className = "t " + k;
+  t.innerHTML = icon + (opt.desc ? `<span class="tc"><span>${msg}</span><span class="td">${opt.desc}</span></span>` : `<span>${msg}</span>`);
+  const box = $("#toast");
+  box.appendChild(t);
+  TOASTS.push({ el: t, left: opt.dur ?? 2400, at: performance.now(), timer: 0 });
+  if (!box.matches(":hover")) toastRun(TOASTS[TOASTS.length - 1]);
+  const live = TOASTS.filter((x) => !x.el.classList.contains("out"));
+  if (live.length > 3) toastOut(live[0]);
 }
+const TOASTS = [];
+function toastRun(x) { if (Number.isFinite(x.left)) { x.at = performance.now(); x.timer = setTimeout(() => toastOut(x), x.left); } }
+function toastOut(x) {
+  clearTimeout(x.timer);
+  if (x.el.classList.contains("out")) return;
+  x.el.classList.add("out");
+  setTimeout(() => { x.el.remove(); const i = TOASTS.indexOf(x); if (i >= 0) TOASTS.splice(i, 1); }, 220);
+}
+document.addEventListener("mouseover", (e) => {
+  const box = $("#toast");
+  if (!box || !e.target.closest?.("#toast .t") || box.dataset.paused) return;
+  box.dataset.paused = "1";
+  TOASTS.forEach((x) => { if (!x.el.classList.contains("out") && Number.isFinite(x.left)) { clearTimeout(x.timer); x.left = Math.max(0, x.left - (performance.now() - x.at)); } });
+  const leave = (ev) => { if (ev.relatedTarget?.closest?.("#toast .t")) return; box.removeEventListener("mouseout", leave); delete box.dataset.paused; TOASTS.forEach((x) => { if (!x.el.classList.contains("out")) toastRun(x); }); };
+  box.addEventListener("mouseout", leave);
+});
 let modalTimer = 0;
 function openModal(html, w = 520) {
   const m = $("#modal"), box = m.querySelector(".box");
@@ -322,14 +395,36 @@ function openModal(html, w = 520) {
   m.classList.remove("closing");
   box.style.width = w + "px";
   box.innerHTML = html;
+  const fresh = !m.classList.contains("on");
+  if (fresh) modalFrom = document.activeElement;
   m.classList.add("on");
   OWA.motion.once(box, "opening", 360);
+  /* 打开时（弹窗里换内容不算）焦点移进第一个能操作的东西（右上角关闭按钮除外，代码里它排在最后）；Tab 在弹窗里转圈；关掉后回到打开前的地方（radix Dialog 同款） */
+  if (fresh || !box.contains(document.activeElement)) {
+    const first = focusables(box).find((x) => !x.classList.contains("xbtn")) || focusables(box)[0];
+    if (first) first.focus({ preventScroll: true }); else { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+  }
+}
+let modalFrom = null;
+const focusables = (r) => $$('a[href],button:not(:disabled),input:not(:disabled):not([type=hidden]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])', r).filter((x) => x.offsetParent !== null);
+function trapTab(e) {
+  /* ⌘K：焦点一直留在输入框（条目用方向键选） */
+  if ($("#palette.on")) return e.preventDefault();
+  const r = $("#modal.on .box");
+  if (!r) return;
+  const f = focusables(r);
+  if (!f.length) return e.preventDefault();
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
 }
 function closeModal() {
   const m = $("#modal");
   if (!m || !m.classList.contains("on") || m.classList.contains("closing")) return;
   m.classList.add("closing");
   modalTimer = setTimeout(() => m.classList.remove("on", "closing"), 140);
+  if (modalFrom?.isConnected) modalFrom.focus({ preventScroll: true });
+  modalFrom = null;
 }
 /** 确认弹窗：danger=true 时主按钮为危险样式 */
 function confirmBox({ title, body, ok = "继续", danger = false, onOk }) {
@@ -379,7 +474,7 @@ const SIDES = {
 };
 function sideNav(kind) {
   const here = location.pathname.split("/").pop();
-  return `<aside class="side">${SIDES[kind].map(([g, its]) => `<div class="g">${g}</div>${its.map(([h, n, i]) => `<a href="${h}" class="${h === here ? "on" : ""}" ${h === here ? 'aria-current="page"' : ""}>${ic(i, 17)}${n}</a>`).join("")}`).join('<div style="height:10px"></div>')}</aside>`;
+  return `<aside class="side">${SIDES[kind].map(([g, its]) => `<div class="g">${g}</div>${its.map(([h, n, i]) => `<a href="${h}" class="${h === here ? "on" : ""}" ${h === here ? 'aria-current="page"' : ""}>${ic(i, 17)}${n}${h === "admin-packages.html" ? pendBadge() : ""}</a>`).join("")}`).join('<div style="height:10px"></div>')}</aside>`;
 }
 
 /* ---------- 挂载 ---------- */
@@ -387,7 +482,7 @@ OWA.mount = function ({ nav, body }) {
   const app = $("#app") || Object.assign(document.body.appendChild(document.createElement("div")), { id: "app" });
   const first = !OWA.mounted;
   OWA.mounted = true;
-  app.innerHTML = (nav === false ? "" : topnav(nav)) + body;
+  app.innerHTML = (nav === false ? "" : `<a class="owa-skip" href="#" data-a="owa-skip">跳到主要内容</a>` + topnav(nav)) + body;
   if (first) OWA.motion.boot(app, nav !== false);
   if (!$("#modal")) document.body.insertAdjacentHTML("beforeend", '<div id="modal"><div class="box"></div></div><div id="toast"></div>');
   if (!$("#proto-fab")) document.body.insertAdjacentHTML("beforeend", `<a id="proto-fab" href="index.html">${ic("grid", 13)}原型目录</a><button id="gap-fab" data-a="owa-gaps">${ic("sparkle", 13)}新增功能标注</button><button id="theme-fab" data-a="owa-theme" aria-label="切换深浅色"><span class="sun">${ic("sun", 13)}</span><span class="moon">${ic("moon", 13)}</span></button>`);
@@ -406,8 +501,15 @@ document.addEventListener("click", (e) => {
   if (a === "owa-palette") return palette(true);
   if (a === "owa-theme") return THEME.toggle(t);
   if (a === "owa-theme-set") { $$(".owa-theme-row .seg button").forEach((b) => b.classList.toggle("on", b === t)); return THEME.set(t.dataset.v, t); }
-  if (a === "owa-me") return meMenu(t);
+  if (a === "owa-me") return meMenu(t, e.detail === 0);
   if (a === "owa-close") return closeModal();
+  if (a === "owa-skip") {
+    /* 跳到主要内容（代码 app-shell.tsx）：焦点移到主区，再按 Tab 就是页面里的第一个控件 */
+    e.preventDefault();
+    const main = $("#app .main, #app .bmain, #app .cwrap, #app .pbody") || $("#app > :not(.topnav):not(.owa-skip)");
+    if (main) { if (!main.hasAttribute("tabindex")) main.tabIndex = -1; main.style.outline = "none"; main.focus(); }
+    return;
+  }
   if (a === "owa-drawer-close") return closeDrawer();
   if (a === "owa-role") { localStorage.setItem("owa.proto.role", OWA.admin ? "user" : "admin"); location.href = OWA.admin ? "explore.html" : "admin-accounts.html"; return; }
   if (a === "owa-gaps") { const on = !document.body.classList.contains("show-gaps"); document.body.classList.toggle("show-gaps", on); localStorage.setItem("owa.proto.gaps", on ? "1" : "0"); return; }
@@ -418,7 +520,20 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "k" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); palette(!$("#palette")?.classList.contains("on")); }
-  if (e.key === "Escape") { closeModal(); closeMenus(); }
+  if (menuKey(e)) return;
+  if (e.key === "Tab") trapTab(e);
+  if (e.key === "Escape") {
+    /* Esc 只关最上面那一层：弹窗 → 菜单 → ⌘K（输入框自己处理）→ 抽屉（代码 DockedPane：Esc 关闭详情栏） */
+    if ($("#modal.on")) { closeModal(); closeMenus(); return; }
+    if ($(".menu")) return closeMenus(!!$(".menu.owa-me-menu"));
+    if (e.defaultPrevented || $("#palette.on")) return;
+    const d = $("#owa-drawer:not(.closing)");
+    if (d) { const x = d.querySelector('[data-a="owa-drawer-close"]'); x ? x.click() : closeDrawer(); }
+  }
+});
+document.addEventListener("mouseover", (e) => {
+  const it = e.target.closest?.(".owa-me-menu > a, .owa-me-menu > button");
+  if (it && document.activeElement !== it && it.closest(".menu").contains(document.activeElement)) it.focus({ preventScroll: true });
 });
 
 
@@ -608,6 +723,42 @@ OWA.motion = (() => {
 
   return { once, boot, tabIn, copied, blurIn, confetti, countUp, sync: syncAll };
 })();
+
+/* 提示气泡（代码 ui/tooltip.tsx）：给元素加 data-tip="文字"，悬停或键盘聚焦时立刻在正上方出现，离开就消失 */
+(() => {
+  let tip = null, host = null;
+  const hide = () => { tip?.remove(); tip = host = null; };
+  const show = (el) => {
+    if (el === host) return;
+    hide();
+    host = el;
+    tip = document.createElement("div");
+    tip.className = "owa-tipbox";
+    tip.setAttribute("role", "tooltip");
+    tip.textContent = el.dataset.tip;
+    document.body.append(tip);
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    /* 在元素正上方居中，三角 5px 落在元素上沿；贴边时往里收 8px；上面放不下就翻到下面，三角朝上 */
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+    const above = r.top - h - 5 >= 8;
+    tip.style.left = left + "px";
+    tip.style.top = (above ? r.top - h - 5 : r.bottom + 5) + "px";
+    if (!above) tip.classList.add("below");
+  };
+  document.addEventListener("pointerover", (e) => { const el = e.target.closest?.("[data-tip]"); el ? show(el) : host && !host.contains(e.target) && hide(); });
+  document.addEventListener("focusin", (e) => { const el = e.target.closest?.("[data-tip]"); if (el) show(el); });
+  document.addEventListener("focusout", (e) => { if (e.target === host) hide(); });
+  document.addEventListener("pointerdown", hide, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+  addEventListener("scroll", hide, true);
+})();
+
+/**
+ * 一块数据没读到（代码 load-error.tsx LoadError）：说清是哪块、为什么，给一个重试。
+ * OWA.loadErr("账号列表", "服务端返回 HTTP 502", "重试动作名", compact) —— 重试按钮是 data-a="重试动作名"；compact = 区块里一行的小号样式
+ */
+OWA.loadErr = (what, msg, retry = "", compact = false) =>
+  `<output class="owa-loaderr${compact ? " compact" : ""}"><p class="t">${ic("warn", 14)}${esc(what)}没读到</p><p class="m">${esc(msg)}</p>${retry ? `<button class="btn ghost" data-a="${retry}">${ic("refresh", 14)}重试</button>` : ""}</output>`;
 
 /* 列表重新加载时的占位：按真实版式画，结果到了直接替换，不逐行浮现 */
 OWA.skel = {

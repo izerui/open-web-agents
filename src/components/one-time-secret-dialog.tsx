@@ -33,7 +33,7 @@ export function OneTimeSecretDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {/* 与签发页同一个样子(原型 .keybox):深色底等宽字,明文从乱码「破译」出来 */}
-        <code className="block break-all rounded-sm bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
+        <code className="block break-all rounded-sm bg-surface-dark px-4 py-3.5 font-mono text-sm text-on-dark-strong">
           <ScrambleText text={secret ?? ""} />
         </code>
         <DialogFooter>

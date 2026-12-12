@@ -25,8 +25,8 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          /* 开关(原型 .pk-sw):40×24,关是灰、开是绿,白色圆钮带细阴影滑过去 */
-          "pointer-events-none block rounded-full bg-card shadow-[0_1px_2px_rgb(0_0_0/15%)] ring-0 transition-transform duration-200 group-data-[size=default]/switch:size-[18px] group-data-[size=sm]/switch:size-2.5 data-[state=checked]:translate-x-4 group-data-[size=sm]/switch:data-[state=checked]:translate-x-3 data-[state=unchecked]:translate-x-0"
+          /* 开关(原型 .pk-sw):40×24,关是灰、开是绿,白色圆钮带细阴影滑过去;深色主题圆钮用浅字色(原型同款) */
+          "pointer-events-none block rounded-full bg-card dark:bg-on-dark-strong shadow-[0_1px_2px_rgb(0_0_0/15%)] ring-0 transition-transform duration-200 group-data-[size=default]/switch:size-[18px] group-data-[size=sm]/switch:size-2.5 data-[state=checked]:translate-x-4 group-data-[size=sm]/switch:data-[state=checked]:translate-x-3 data-[state=unchecked]:translate-x-0"
         )}
       />
     </SwitchPrimitive.Root>

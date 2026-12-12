@@ -30,6 +30,16 @@
 .ab-tot td{font-weight:600;background:var(--c-surface-row-hover)}
 .ab-sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);cursor:pointer}
 .ab-sw input{width:16px;height:16px;accent-color:var(--c-primary)}
+/* 代码已有（billing/account-billing-view.tsx MonthBySource）：「本月花在哪」每一项可点，直接下钻到运行消耗明细 */
+.ab-src{display:block;width:100%;text-align:left;margin-bottom:10px;border-radius:var(--r-ctl)}
+/* 代码已有（billing/order-no.tsx）：订单号旁的复制按钮 */
+.ab-ord{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ab-ord .ibtn{height:28px;width:28px;padding:0;justify-content:center;color:var(--sub)}
+.ab-ord .ibtn:hover{color:var(--ink)}
+/* 代码已有（billing/payment-instructions.tsx）：充值页的「付款方式」 */
+.ab-pay{padding:16px 22px;margin-bottom:16px}
+.ab-pay h3{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px}
+.ab-pay p{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.6}
 </style>
 </head>
 <body>
@@ -65,7 +75,7 @@ let ledgerAll = false;
 /* 套餐与订单 */
 const PKGS = [
   { id: "p1", n: "体验包", cr: 1000, pr: 10, v: 1, d: "适合个人试用" },
-  { id: "p2", n: "标准包", cr: 5000, pr: 48, v: 2, d: "约 2,500 次轻量对话" },
+  { id: "p2", n: "标准包", cr: 5000, pr: 48, v: 2, d: "约 2,500 次轻量对话", rec: true },
   { id: "p3", n: "团队包", cr: 20000, pr: 180, v: 1, d: "适合一个部门一个月" },
   { id: "p4", n: "企业包", cr: 100000, pr: 850, v: 3, d: "长期接入、批量调用" },
 ];
@@ -73,10 +83,12 @@ let orders = [
   { id: "ORD-20261111-0107", p: "团队包 v1", cr: 20000, pr: 180, at: "11-11 09:40", st: "pending" },
   { id: "ORD-20261108-0042", p: "标准包 v2", cr: 5000, pr: 48, at: "11-08 16:12", st: "done", note: "11-10 周岚 确认：财务已转账" },
   { id: "ORD-20261020-0019", p: "体验包 v1", cr: 1000, pr: 10, at: "10-20 10:03", st: "cancelled" },
+  { id: "ORD-20261009-0011", p: "体验包 v1", cr: 1000, pr: 10, at: "10-09 15:26", st: "expired" },
 ];
 const ordersMore = [{ id: "ORD-20260915-0008", p: "标准包 v1", cr: 5000, pr: 50, at: "09-15 14:22", st: "done", note: "09-16 周岚 确认" }];
 let ordersAll = false;
-const OST = { pending: ["待人工处理", "warn"], done: ["积分已发放", "ok"], cancelled: ["已取消", "line"] };
+const OST = { pending: ["待人工处理", "warn"], done: ["积分已发放", "ok"], cancelled: ["已取消", "line"], expired: ["已过期", "line"] };
+let payInfo = true;
 
 /* 运行消耗 */
 const DIMS = { source: "来源", agent: "智能体", key: "API Key" };
@@ -86,7 +98,7 @@ const BASE = {
   key: [["报销系统对接（生产）", 322, 572, 3.4, 40], ["会议纪要，飞书机器人", 162, 268, 0, 0], ["不经 Key（网页内使用）", 475, 1022, 6, 80]],
 };
 const PERIOD = { this: ["本月", 1], last: ["上月", 1.38], d30: ["近 30 天", 1.21], d90: ["近 90 天", 3.6] };
-let dim = "source", period = "this", drill = null;
+let dim = "source", period = "this", drill = null, detAll = false;
 const DST = { frozen: ["冻结中", "warn"], settled: ["已结算", "ok"], refunded: ["多扣已退还", "ok"], debt: ["欠额", "bad"], pending: ["待核对", ""] };
 const DETAIL = [
   { t: "11-11 14:32", ag: "报销审核助手", src: "工作台", key: "不经 Key（网页内使用）", st: "frozen", fz: 80, ded: 0, note: "运行中，结束后按实际用量结算" },
@@ -100,6 +112,11 @@ const DETAIL = [
   { t: "11-10 11:30", ag: "合同条款比对", src: "API 会话", key: "会议纪要，飞书机器人", st: "pending", fz: 40, ded: 4.4, note: "模型没回报完整用量，按已知部分扣除，等待核对" },
   { t: "11-09 16:40", ag: "竞品周报（新版）", src: "工作台", key: "不经 Key（网页内使用）", st: "settled", fz: 40, ded: 21.0, note: "" },
   { t: "11-09 16:10", ag: "SQL 助手", src: "工作台", key: "不经 Key（网页内使用）", st: "settled", fz: 10, ded: 1.0, note: "" },
+];
+
+const DETAIL_MORE = [
+  { t: "11-08 17:05", ag: "会议纪要整理", src: "API 会话", key: "会议纪要，飞书机器人", st: "settled", fz: 40, ded: 16.2, note: "" },
+  { t: "11-08 10:12", ag: "报销审核助手", src: "工作台", key: "不经 Key（网页内使用）", st: "settled", fz: 40, ded: 8.8, note: "" },
 ];
 
 OWA.mount({
@@ -116,11 +133,14 @@ OWA.mount({
 function renderTabs() { $("#ab-tabs").innerHTML = TABS.map(([k, n]) => `<button role="tab" class="${tab === k ? "on" : ""}" aria-selected="${tab === k}" data-a="tab" data-t="${k}">${n}</button>`).join(""); }
 OWA.on("tab", (el) => { tab = el.dataset.t; history.replaceState(null, "", "#" + tab); render(); $(".main").scrollTop = 0; });
 const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
+/* 代码已有：时间、积分悬停看完整值（formatTime / creditsExact，积分精确到 6 位小数） */
+const exact = (n) => n.toLocaleString(undefined, { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+const fullT = (t) => (/^\d\d:\d\d$/.test(t) ? `2026-11-11 ${t}:00` : t.length === 5 ? `2026-${t} 00:00:00` : `2026-${t}:00`);
 
 function ledgerTable(rows, more) {
   return `<table class="tb"><thead><tr><th style="padding-left:22px">时间</th><th>类型</th><th class="ab-r">积分</th><th class="ab-r">可用余额</th><th style="padding-right:22px">说明</th></tr></thead><tbody>
-    ${rows.map((r) => `<tr><td style="padding-left:22px" class="ab-num">${r.t}</td><td><span class="tag ${LTYPE[r.ty][1]}">${LTYPE[r.ty][0]}</span></td>
-      <td class="ab-r ab-num ${r.amt > 0 ? "ab-plus" : ""}">${r.amt > 0 ? "+" : ""}${fmt(r.amt)}</td><td class="ab-r ab-num">${r.bal}</td><td style="padding-right:22px">${esc(r.d)}</td></tr>`).join("")}</tbody></table>
+    ${rows.map((r) => `<tr><td style="padding-left:22px" class="ab-num"><span title="${fullT(r.t)}">${r.t}</span></td><td><span class="tag ${LTYPE[r.ty][1]}">${LTYPE[r.ty][0]}</span></td>
+      <td class="ab-r ab-num ${r.amt > 0 ? "ab-plus" : ""}"><span title="${r.amt > 0 ? "+" : ""}${exact(r.amt)} 积分">${r.amt > 0 ? "+" : ""}${fmt(r.amt)}</span></td><td class="ab-r ab-num"><span title="${r.bal.includes(".") ? r.bal + "00000" : r.bal + ".000000"} 积分">${r.bal}</span></td><td style="padding-right:22px">${esc(r.d)}</td></tr>`).join("")}</tbody></table>
     ${more === undefined ? "" : `<div class="ab-foot">${more ? `<button class="btn ghost sm" data-a="ledger-more">加载更早的</button>` : `<span class="muted small">没有更早的流水了</span>`}</div>`}`;
 }
 
@@ -129,8 +149,8 @@ function overview() {
   return `<div class="row" style="justify-content:flex-end;margin:-4px 0 10px"><label class="ab-sw"><input type="checkbox" id="sw-legacy" ${legacy ? "checked" : ""}>原型：显示「旧上限未重设」提示</label></div>
     ${legacy ? `<div class="banner warn">${ic("warn", 18)}<div><b>你的月度上限还是旧的美元额度（$20.00），需要按积分重新设置，设置前不能发起运行。</b><br>请联系管理员 周岚 在「平台管理，账号」里为你设置积分上限。</div></div>` : ""}
     <div class="ab-stats">
-      <div class="stat"><div class="l">可用</div><div class="n">12,480</div><div class="small muted">积分长期有效，不清零</div></div>
-      <div class="stat"><div class="l">冻结中</div><div class="n">120</div><div class="small muted">2 个运行进行中，结束后按实际用量结算</div></div>
+      <div class="stat"><div class="l">可用</div><div class="n"><span title="12,480.000000 积分">12,480</span></div><div class="small muted">积分长期有效，不清零</div></div>
+      <div class="stat"><div class="l">冻结中</div><div class="n"><span title="120.000000 积分">120</span></div><div class="small muted">2 个运行进行中，结束后按实际用量结算</div></div>
       <div class="stat"><div class="l">本月已用 / 月度上限</div><div class="n">1,862 <span style="font-size:16px;color:var(--sub);font-family:var(--sans);font-weight:400">/ ${CAP.toLocaleString()}</span></div>
         <div class="ab-bar"><i style="width:${pct}%"></i></div><div class="small muted" style="margin-top:6px">已用 ${pct}%，上限由管理员设置，超过后新运行会被拒绝</div></div>
     </div>
@@ -138,7 +158,7 @@ function overview() {
       <section class="card"><div class="ab-sech"><h3>最近流水</h3><button class="link small" style="margin-left:auto" data-a="tab" data-t="ledger">查看全部流水</button></div>${ledgerTable(ledger.slice(0, 5))}<div style="height:6px"></div></section>
       <section class="card" style="padding:20px 22px">
         <h3 style="margin:0 0 4px;font-size:16px">本月花在哪</h3><p class="muted small" style="margin:0 0 12px">按来源，实际扣除</p>
-        ${BASE.source.map(([n, , d]) => `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><span>${n}</span><span class="ab-num">${d.toLocaleString()}</span></div><div class="ab-bar" style="margin-top:4px"><i style="width:${(d / 1862) * 100}%;background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))"></i></div></div>`).join("")}
+        ${BASE.source.map(([n, , d]) => `<button class="ab-src" data-a="src-drill" data-n="${esc(n)}" title="查看「${esc(n)}」的运行明细"><div class="row" style="justify-content:space-between"><span>${n}</span><span class="ab-num">${d.toLocaleString()}</span></div><div class="ab-bar" style="margin-top:4px"><i style="width:${(d / 1862) * 100}%;background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))"></i></div></button>`).join("")}${gap("B", "点一项看明细")}
         <button class="btn ghost sm" style="margin-top:6px" data-a="tab" data-t="cost">看运行消耗明细</button>
         <hr style="border:0;border-top:1px solid var(--line2);margin:18px 0 14px">
         <div class="row"><div><div style="font-weight:600">积分不够了？</div><div class="small muted">买固定积分包，管理员人工确认后到账</div></div><button class="btn sm" style="margin-left:auto" data-a="tab" data-t="packages">去充值</button></div>
@@ -149,14 +169,16 @@ function overview() {
 function packages() {
   const list = ordersAll ? orders.concat(ordersMore) : orders;
   return `<div class="banner info">${ic("info", 18)}<div>积分包是固定额度，买到就长期有效。下单后由管理员人工确认收款并发放积分；<b>在线支付和自动扣费都没有启用</b>，创建订单不会扣款。<button class="link" data-a="tab" data-t="overview">查看积分账户</button></div></div>
-    <div class="ab-pk">${PKGS.map((p) => `<div class="card ab-pkc"><div class="row"><span class="nm">${p.n}</span><span class="tag line" style="margin-left:auto">v${p.v}</span></div>
+    <div class="row" style="justify-content:flex-end;margin:-4px 0 10px"><label class="ab-sw"><input type="checkbox" id="sw-pay" ${payInfo ? "checked" : ""}>原型：管理员已填写付款方式</label></div>
+    ${payInfo ? `<section class="card ab-pay" aria-label="付款方式"><h3>${ic("coin", 16)}付款方式${gap("B", "代码已有")}</h3><p>对公转账：星河科技有限公司\n开户行：招商银行上海张江支行　账号：1219 0866 0110 801\n转账备注里写订单号；开票请联系财务 qianxiao@xinghe.example</p><p class="small muted" style="margin-top:8px">下单后按上面的方式付款，管理员确认收款后积分到账。订单 7 天内未确认会自动过期。</p></section>` : ""}
+    <div class="ab-pk">${PKGS.map((p) => `<div class="card ab-pkc"><div class="row"><span class="nm">${p.n}</span>${p.rec ? `<span class="tag dark">推荐</span>` : ""}<span class="tag line" style="margin-left:auto">v${p.v}</span></div>
       <div class="cr">${p.cr.toLocaleString()} <span style="font-size:14px;font-family:var(--sans);font-weight:400;color:var(--sub)">积分</span></div>
       <div class="pr">¥${p.pr.toLocaleString()} <span class="muted small">CNY</span></div><div class="small muted">${p.d}</div>
-      <button class="btn ${p.id === "p2" ? "" : "ghost"}" data-a="order" data-id="${p.id}">创建订单</button></div>`).join("")}</div>
-    <section class="card"><div class="ab-sech"><h3>我的订单</h3><span class="muted small">${list.length} 笔</span></div>
+      <button class="btn ${p.rec ? "" : "ghost"}" data-a="order" data-id="${p.id}">创建订单</button></div>`).join("")}</div>
+    <section class="card"><div class="ab-sech"><h3>我的订单</h3><span class="muted small">${list.length} 笔${ordersAll ? "" : "，还有更早的"}</span></div>
       <table class="tb"><thead><tr><th style="padding-left:22px">订单号</th><th>积分包</th><th class="ab-r">积分</th><th class="ab-r">金额</th><th>创建时间</th><th>状态</th><th style="padding-right:22px;text-align:right">操作</th></tr></thead><tbody>
-      ${list.map((o) => `<tr><td style="padding-left:22px;font-family:var(--mono);font-size:12.5px">${o.id}</td><td>${o.p}</td><td class="ab-r ab-num">${o.cr.toLocaleString()}</td><td class="ab-r ab-num">¥${o.pr}</td><td class="ab-num">${o.at}</td>
-        <td><span class="tag ${OST[o.st][1]}">${OST[o.st][0]}</span>${o.note ? `<div class="small muted">${o.note}</div>` : ""}${o.st === "pending" ? `<div class="small muted">等待管理员确认收款</div>` : ""}</td>
+      ${list.map((o) => `<tr><td style="padding-left:22px;font-size:12.5px"><span class="ab-ord"><span style="font-family:var(--mono)" title="${o.id}">${o.id}</span><button class="ibtn" data-a="copy-ord" data-v="${o.id}" title="复制完整订单号" aria-label="复制完整订单号 ${o.id}">${ic("copy", 14)}</button></span></td><td>${o.p}</td><td class="ab-r ab-num">${o.cr.toLocaleString()}</td><td class="ab-r ab-num">¥${o.pr}</td><td class="ab-num">${o.at}</td>
+        <td><span class="tag ${OST[o.st][1]}">${OST[o.st][0]}</span>${o.note ? `<div class="small muted">${o.note}</div>` : ""}${o.st === "pending" ? `<div class="small muted">${payInfo ? "按上方付款方式付款后，等待管理员确认收款" : "管理员还没填写付款方式，请联系管理员付款"}</div>` : ""}${o.st === "expired" ? `<div class="small muted">7 天内未确认，已过期。如已付款请联系管理员；需要的话重新下单</div>` : ""}</td>
         <td style="padding-right:22px;text-align:right">${o.st === "pending" ? `<button class="btn danger sm" data-a="cancel-order" data-id="${o.id}">取消订单</button>` : ""}</td></tr>`).join("")}
       </tbody></table>
       <div class="ab-foot">${ordersAll ? `<span class="muted small">没有更早的订单了</span>` : `<button class="btn ghost sm" data-a="orders-more">加载更早的</button>`}</div></section>`;
@@ -171,22 +193,23 @@ function cost() {
   const rows = BASE[dim].map(([n, c, d, debt, fz]) => ({ n, c: Math.round(c * k), d: d * k, debt: period === "this" ? debt : debt * k, fz: period === "this" || period === "d30" || period === "d90" ? fz : 0 }));
   const tot = rows.reduce((a, r) => ({ c: a.c + r.c, d: a.d + r.d, debt: a.debt + r.debt, fz: a.fz + r.fz }), { c: 0, d: 0, debt: 0, fz: 0 });
   const field = { source: "src", agent: "ag", key: "key" }[dim];
-  const det = drill ? DETAIL.filter((x) => x[field] === drill) : DETAIL;
+  const src = detAll ? DETAIL.concat(DETAIL_MORE) : DETAIL;
+  const det = drill ? src.filter((x) => x[field] === drill) : src;
   return `<div class="ab-tools"><span class="muted">维度</span><div class="seg">${Object.entries(DIMS).map(([k2, n]) => `<button class="${dim === k2 ? "on" : ""}" data-a="dim" data-k="${k2}">${n}</button>`).join("")}</div>
       <select class="inp" id="period" aria-label="时间范围" style="margin-left:8px">${Object.entries(PERIOD).map(([k2, [n]]) => `<option value="${k2}" ${period === k2 ? "selected" : ""}>${n}</option>`).join("")}</select>
       <span class="muted small" style="margin-left:auto">合计 = 实际扣除 + 欠额 + 冻结中</span></div>
     <section class="card" style="margin-bottom:16px"><table class="tb"><thead><tr><th style="padding-left:22px">${DIMS[dim]}</th><th class="ab-r">次数</th><th class="ab-r">实际扣除</th><th class="ab-r">欠额</th><th class="ab-r">冻结中</th><th class="ab-r" style="padding-right:22px">合计</th></tr></thead><tbody>
-      ${rows.map((r) => `<tr class="click ${drill === r.n ? "sel" : ""}" data-a="drill" data-n="${esc(r.n)}" title="查看「${esc(r.n)}」的运行明细"><td style="padding-left:22px"><span class="row" style="gap:6px">${r.n}${ic("chev", 14)}</span></td><td class="ab-r ab-num">${r.c.toLocaleString()}</td><td class="ab-r ab-num">${fmt(r.d)}</td>
+      ${rows.map((r) => `<tr class="click ${drill === r.n ? "sel" : ""}" data-a="drill" data-n="${esc(r.n)}" tabindex="0" aria-selected="${drill === r.n}" title="查看「${esc(r.n)}」的运行明细"><td style="padding-left:22px"><span class="row" style="gap:6px">${r.n}${ic("chev", 14)}</span></td><td class="ab-r ab-num">${r.c.toLocaleString()}</td><td class="ab-r ab-num"><span title="${exact(r.d)} 积分">${fmt(r.d)}</span></td>
         <td class="ab-r ab-num" style="${r.debt ? "color:var(--bad)" : ""}">${r.debt ? fmt(r.debt) : '<span class="muted">0</span>'}</td><td class="ab-r ab-num">${r.fz ? fmt(r.fz) : '<span class="muted">0</span>'}</td><td class="ab-r ab-num" style="padding-right:22px">${fmt(r.d + r.debt + r.fz)}</td></tr>`).join("")}
       <tr class="ab-tot"><td style="padding-left:22px">合计（${PERIOD[period][0]}）</td><td class="ab-r ab-num">${tot.c.toLocaleString()}</td><td class="ab-r ab-num">${fmt(tot.d)}</td><td class="ab-r ab-num">${fmt(tot.debt)}</td><td class="ab-r ab-num">${fmt(tot.fz)}</td><td class="ab-r ab-num" style="padding-right:22px">${fmt(tot.d + tot.debt + tot.fz)}</td></tr>
     </tbody></table></section>
     <section class="card" id="ab-detail"><div class="ab-sech"><h3>运行明细</h3>
       ${drill ? `<span class="ab-filter">只看：${esc(drill)}<button data-a="drill-all">看全部</button></span>` : `<span class="muted small">点上表的一行，只看那一项</span>`}
-      <span class="muted small" style="margin-left:auto">${det.length} 条</span></div>
+      <span class="muted small" style="margin-left:auto">${det.length} 条${detAll ? "" : "，还有更早的"}</span></div>
       ${det.length ? `<table class="tb"><thead><tr><th style="padding-left:22px">时间</th><th>智能体</th><th>来源</th><th>API Key</th><th>状态</th><th class="ab-r">冻结</th><th class="ab-r">实际扣除</th><th style="padding-right:22px">说明</th></tr></thead><tbody>
-      ${det.map((x) => `<tr><td style="padding-left:22px" class="ab-num">${x.t}</td><td>${x.ag}</td><td>${x.src}</td><td class="small">${x.key}</td><td><span class="tag ${DST[x.st][1]}">${DST[x.st][0]}</span></td><td class="ab-r ab-num">${x.fz}</td><td class="ab-r ab-num">${x.st === "frozen" ? '<span class="muted">—</span>' : fmt(x.ded)}</td><td style="padding-right:22px" class="small muted">${x.note || "—"}</td></tr>`).join("")}</tbody></table>`
+      ${det.map((x) => `<tr><td style="padding-left:22px" class="ab-num"><span title="${fullT(x.t)}">${x.t}</span></td><td>${x.ag}</td><td>${x.src}</td><td class="small">${x.key}</td><td><span class="tag ${DST[x.st][1]}">${DST[x.st][0]}</span></td><td class="ab-r ab-num"><span title="${exact(x.fz)} 积分">${x.fz}</span></td><td class="ab-r ab-num">${x.st === "frozen" ? '<span class="muted">—</span>' : `<span title="${exact(x.ded)} 积分">${fmt(x.ded)}</span>`}</td><td style="padding-right:22px" class="small muted">${x.note || "—"}</td></tr>`).join("")}</tbody></table>`
       : `<div class="empty-state"><div class="serif">这个时间段里没有明细</div><button class="btn ghost sm" data-a="drill-all">看全部</button></div>`}
-      <div class="ab-foot"><a class="link small" href="dev-runs.html">去运行记录看每次运行的输入和回答</a></div></section>`;
+      <div class="ab-foot" style="gap:16px">${detAll ? "" : `<button class="btn ghost sm" data-a="det-more">加载更早的运行</button>${gap("B", "分页")}`}<a class="link small" href="dev-runs.html">去运行记录看每次运行的输入和回答</a></div></section>`;
 }
 
 function render() {
@@ -194,6 +217,7 @@ function render() {
   $("#ab-body").innerHTML = { overview, packages, ledger: ledgerTab, cost }[tab]();
   $("#sw-legacy")?.addEventListener("change", (e) => { legacy = e.target.checked; render(); });
   $("#period")?.addEventListener("change", (e) => { period = e.target.value; render(); });
+  $("#sw-pay")?.addEventListener("change", (e) => { payInfo = e.target.checked; render(); });
 }
 OWA.on("ledger-more", (el) => { el.outerHTML = '<span class="spin"></span>'; setTimeout(() => { ledgerAll = true; render(); }, 600); });
 OWA.on("orders-more", (el) => { el.outerHTML = '<span class="spin"></span>'; setTimeout(() => { ordersAll = true; render(); }, 600); });
@@ -217,6 +241,11 @@ OWA.on("cancel-order", (el) => {
 OWA.on("dim", (el) => { dim = el.dataset.k; drill = null; render(); });
 OWA.on("drill", (el) => { drill = el.dataset.n; render(); $("#ab-detail").scrollIntoView({ behavior: "smooth", block: "start" }); });
 OWA.on("drill-all", () => { drill = null; render(); });
+OWA.on("det-more", (el) => { el.outerHTML = '<span class="spin"></span>'; setTimeout(() => { detAll = true; render(); }, 600); });
+OWA.on("src-drill", (el) => { tab = "cost"; dim = "source"; period = "this"; drill = el.dataset.n; history.replaceState(null, "", "#cost"); render(); $("#ab-detail").scrollIntoView({ behavior: "smooth", block: "start" }); });
+OWA.on("copy-ord", (el) => { navigator.clipboard?.writeText(el.dataset.v).catch(() => {}); toast("已复制完整订单号"); });
+/* 代码已有：汇总行聚焦后回车下钻 */
+document.addEventListener("keydown", (e) => { const tr = e.target.closest?.('tr[data-a="drill"]'); if (tr && e.key === "Enter") tr.click(); });
 render();
 </script>
 </body>

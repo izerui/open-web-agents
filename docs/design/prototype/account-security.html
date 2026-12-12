@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <title>账号安全 · Open Web Agents</title>
 <link rel="stylesheet" href="assets/owa.css">
+<style>
+/* 代码已有：没过校验的输入框红框，聚焦时红色光晕（components/ui/input.tsx aria-invalid） */
+.inp[aria-invalid=true]{border-color:var(--bad)}
+.inp[aria-invalid=true]:focus{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 20%,transparent)}
+.pw-e{font-size:12px;color:var(--bad)}
+.pw-e:empty{display:none}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -19,20 +26,46 @@ OWA.mount({
       <div class="card" style="padding:24px 26px;max-width:520px">
         <h3 style="margin:0 0 4px;font-size:16px">修改密码</h3>
         <p class="muted" style="margin:0 0 18px">修改后其他设备上的登录会失效。</p>
-        <div class="fld"><label for="pw0">当前密码</label><input class="inp" id="pw0" type="password" autocomplete="current-password"></div>
-        <div class="fld"><label for="pw1">新密码</label><input class="inp" id="pw1" type="password" autocomplete="new-password" placeholder="至少 8 位"></div>
-        <div class="fld"><label for="pw2">再次输入新密码</label><input class="inp" id="pw2" type="password" autocomplete="new-password"><span class="small" id="pw-err" style="color:var(--bad);min-height:18px"></span></div>
-        <button class="btn" data-a="save-pw">修改密码</button>
+        <form id="pw-form" novalidate>
+        <div class="fld"><label for="pw0">当前密码</label><input class="inp" id="pw0" type="password" autocomplete="current-password"><span class="pw-e" id="e-pw0"></span></div>
+        <div class="fld"><label for="pw1">新密码${gap("B", "边输边校验")}</label><input class="inp" id="pw1" type="password" autocomplete="new-password" placeholder="至少 8 位"><span class="pw-e" id="e-pw1"></span></div>
+        <div class="fld"><label for="pw2">再次输入新密码</label><input class="inp" id="pw2" type="password" autocomplete="new-password"><span class="pw-e" id="e-pw2"></span><span class="small" id="pw-err" style="color:var(--bad);min-height:18px" aria-live="polite"></span></div>
+        <button class="btn" type="submit" id="pw-go">修改密码</button>
+        </form>
       </div>
     </main></div>`,
 });
-OWA.on("save-pw", () => {
+/* 代码已有（settings/account-security-view.tsx）：错误写在对应那一栏下面、输入框标红；新密码不足 8 位、两次不一致边输边提示；
+   回车提交；提交中按钮变「保存中…」并禁用；接口失败的原因写在按钮上方 */
+let pwField = null;
+function pwPaint() {
   const a = $("#pw1").value, b = $("#pw2").value;
-  if (!$("#pw0").value) return ($("#pw-err").textContent = "请输入当前密码");
-  if (a.length < 8) return ($("#pw-err").textContent = "新密码至少 8 位");
-  if (a !== b) return ($("#pw-err").textContent = "两次输入的密码不一致");
+  const err = {
+    pw0: pwField?.f === "pw0" ? pwField.t : "",
+    pw1: a.length > 0 && a.length < 8 ? "至少 8 位" : pwField?.f === "pw1" ? pwField.t : "",
+    pw2: b.length > 0 && b !== a ? "两次输入的密码不一致" : pwField?.f === "pw2" ? pwField.t : "",
+  };
+  for (const k in err) { $("#e-" + k).textContent = err[k]; if (err[k]) $("#" + k).setAttribute("aria-invalid", "true"); else $("#" + k).removeAttribute("aria-invalid"); }
+}
+["pw0", "pw1", "pw2"].forEach((k) => $("#" + k).addEventListener("input", () => { pwField = null; pwPaint(); }));
+$("#pw-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("#pw-go");
+  if (btn.disabled) return;
+  const a = $("#pw1").value, b = $("#pw2").value;
   $("#pw-err").textContent = "";
+  if (!$("#pw0").value) pwField = { f: "pw0", t: "请输入当前密码" };
+  else if (a.length < 8) pwField = { f: "pw1", t: "新密码至少 8 位" };
+  else if (a !== b) pwField = { f: "pw2", t: "两次输入的密码不一致" };
+  else pwField = null;
+  pwPaint();
+  if (pwField) return;
+  btn.disabled = true; btn.textContent = "保存中…";
+  await later(700);
+  btn.disabled = false; btn.textContent = "修改密码";
+  if ($("#pw0").value === "wrong") return ($("#pw-err").textContent = "修改失败：当前密码不对");
   ["#pw0", "#pw1", "#pw2"].forEach((s) => ($(s).value = ""));
+  pwPaint();
   toast("密码已修改");
 });
 </script>

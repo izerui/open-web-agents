@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { Activity } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CallStateIcon, callStateOf } from "./chat-bits";
+import { CallStateIcon, PanelEmpty, callStateOf } from "./chat-bits";
 import { ToolDuration, shortenPaths, summarizeToolInput, toolNameClass } from "./conversation";
 import { type ToolCall, foldEvents, toolLocator, turnKeyOf } from "./conversation.logic";
 import type { Turn } from "./types";
@@ -105,13 +105,9 @@ export function RunTree({
 
   if (all.length === 0) {
     return (
-      <div className="px-6 py-10 text-center text-sm text-muted-foreground">
-        <Activity className="mx-auto size-7" />
-        <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
-          这个会话还没有调用过工具
-        </p>
-        <p>智能体调用工具、技能包、MCP 或子代理时，会按轮次列在这里。</p>
-      </div>
+      <PanelEmpty icon={Activity} title="这个会话还没有调用过工具">
+        智能体调用工具、技能包、MCP 或子代理时，会按轮次列在这里。
+      </PanelEmpty>
     );
   }
 
@@ -130,7 +126,7 @@ export function RunTree({
           </span>
         )}
       </div>
-      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-4">
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 pt-2.5 pb-4">
         <ul aria-label="工具调用">
           {rounds
             .filter((r) => r.nodes.length > 0)
@@ -141,7 +137,7 @@ export function RunTree({
                   <p className="flex items-center gap-2 px-1 pt-2.5 pb-1.5 text-[13px] font-semibold">
                     第 {r.index} 轮
                     <span className="font-normal text-muted-foreground">
-                      {r.nodes.length} 次，{roundFailed} 失败
+                      · {r.nodes.length} 次，{roundFailed} 失败
                     </span>
                   </p>
                   <ul>
@@ -152,17 +148,17 @@ export function RunTree({
                           key={n.locator}
                           data-locator={n.locator}
                           className={cn(
-                            "mb-1.5 overflow-hidden rounded-md border border-border",
+                            "mb-1.5 overflow-hidden rounded-md border border-border transition-shadow duration-300",
                             n.state === "error" && "border-error-line",
                             open &&
-                              "border-brand shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_45%,transparent)]",
+                              "border-accent-line shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_45%,transparent)]",
                           )}
                         >
                           <button
                             type="button"
                             onClick={() => select(open ? null : n.locator)}
                             aria-expanded={open}
-                            className="flex min-h-[38px] w-full items-center gap-2 px-2.5 py-2 text-left text-[13px] hover:bg-surface-row-hover"
+                            className="flex min-h-[38px] w-full items-center gap-2 px-2.5 py-2 text-left text-[13px] transition-colors hover:bg-surface-row-hover active:bg-surface-hover-strong"
                           >
                             <CallStateIcon state={n.state} />
                             <span
@@ -193,8 +189,11 @@ export function RunTree({
                           {open && (
                             <section
                               aria-label="调用详情"
-                              className="border-t border-line-soft px-3 pt-1 pb-3 text-[13px]"
+                              className="border-t border-line-soft px-3 pt-0.5 pb-3 text-[13px]"
                             >
+                              <p className="mt-2 break-words text-muted-foreground">
+                                {shortenPaths(summarizeToolInput(n.call.tool, n.call.input))}
+                              </p>
                               <p className="mt-2.5 mb-1 text-xs text-muted-foreground">
                                 {n.call.subagent ? "由哪个子代理发起" : "发起者"}
                               </p>

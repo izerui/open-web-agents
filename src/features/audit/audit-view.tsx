@@ -3,7 +3,6 @@
 import { SpaceShell } from "@/components/space-shell";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { filterParam } from "@/features/admin/account-links";
 import { AccountPicker, useAccountEmail } from "@/features/admin/account-picker";
 import {
@@ -15,7 +14,7 @@ import {
   actorLabel,
   describeAudit,
 } from "@/features/audit/labels";
-import { EmptyState, SpacePage, tb } from "@/features/settings/space-page";
+import { EmptyState, SkeletonTable, SpacePage, tb } from "@/features/settings/space-page";
 import { shortTime } from "@/features/settings/time-format";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
@@ -65,7 +64,11 @@ function ActorFace({ actor }: { actor: AuditItem["actor"] }) {
         actor.type === "user" && "bg-face text-ink-secondary",
       )}
     >
-      {actor.type === "apiKey" ? "K" : (label.trim()[0] ?? "?").toUpperCase()}
+      {actor.type === "apiKey"
+        ? "K"
+        : actor.type === "anonymous"
+          ? "?"
+          : (label.trim()[0] ?? "?").toUpperCase()}
     </span>
   );
 }
@@ -184,6 +187,8 @@ function AuditContent({ platform }: { platform: boolean }) {
         {error ? (
           <EmptyState
             title="操作记录没有载入"
+            icon={<AlertTriangle />}
+            tone="error"
             action={
               <Button variant="outline" onClick={() => void load()}>
                 <RefreshCw />
@@ -194,34 +199,53 @@ function AuditContent({ platform }: { platform: boolean }) {
             {error}
           </EmptyState>
         ) : loading && items.length === 0 ? (
-          <div className="space-y-3 p-5" aria-busy>
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-8 w-full" />
-            ))}
-          </div>
+          <SkeletonTable rows={6} cols={5} />
         ) : items.length === 0 ? (
-          <EmptyState
-            title={
-              label || actorId
-                ? `没有符合条件的记录${label ? `（${label}）` : ""}`
-                : "还没有操作记录"
-            }
-            action={
-              label || actorId ? (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setAction("");
-                    setActorId("");
-                  }}
-                >
-                  清除筛选
-                </Button>
-              ) : undefined
-            }
-          >
-            {label || actorId ? "换一个操作类型或操作者试试。" : undefined}
-          </EmptyState>
+          !platform ? (
+            // 原型 account-audit 空状态:点名筛的是哪种操作,可以回到全部类型或再往前翻
+            <EmptyState
+              title={`没有「${label || "任何"}」的记录`}
+              action={
+                <>
+                  {label && (
+                    <Button variant="outline" size="sm" onClick={() => setAction("")}>
+                      看全部类型
+                    </Button>
+                  )}
+                  {cursor && (
+                    <Button variant="outline" size="sm" onClick={() => void load(cursor)}>
+                      加载更早的
+                    </Button>
+                  )}
+                </>
+              }
+            >
+              换一个操作类型，或者加载更早的记录。
+            </EmptyState>
+          ) : (
+            <EmptyState
+              title={
+                label || actorId
+                  ? `没有符合条件的记录${label ? `（${label}）` : ""}`
+                  : "还没有操作记录"
+              }
+              action={
+                label || actorId ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setAction("");
+                      setActorId("");
+                    }}
+                  >
+                    清除筛选
+                  </Button>
+                ) : undefined
+              }
+            >
+              {label || actorId ? "换一个操作类型或操作者试试。" : undefined}
+            </EmptyState>
+          )
         ) : (
           <div className={tb.wrap}>
             <table className={cn("owa-tb", tb.table, "min-w-[820px]")}>

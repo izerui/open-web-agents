@@ -18,6 +18,10 @@
 .lg-right .inp{height:44px;font-size:15px}
 .lg-err{display:flex;align-items:center;gap:8px;background:var(--c-error-surface);border:1px solid var(--c-error-line);color:var(--bad);border-radius:var(--r-ctl);padding:10px 12px;font-size:14px;margin-bottom:14px}
 .lg-fe{color:var(--bad);font-size:12px;min-height:0}
+/* 校验没过的输入框：红边，聚焦时再加一圈 3px 浅红光圈（代码 Input 的 aria-invalid 样式，深色下光圈浓一些） */
+.lg-right .inp[aria-invalid=true],.lg-right .inp[aria-invalid=true]:hover{border-color:var(--c-error)}
+.lg-right .inp[aria-invalid=true]:focus{border-color:var(--c-error);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-error) 20%,transparent)}
+:root[data-theme=dark] .lg-right .inp[aria-invalid=true]:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--c-error) 40%,transparent)}
 .lg-submit{width:100%;height:46px;border-radius:8px;font-size:15px;margin-top:6px}
 .lg-switch{margin-top:18px;text-align:center;font-size:14px;color:var(--sub)}
 /* 切换登录 / 注册：和 PawMaaS 一样用橙色文字链接 */
@@ -88,9 +92,10 @@ async function submit() {
   if (S.busy) return;
   const reg = S.mode !== "login";
   const e = $("#lg-email").value.trim(), p = $("#lg-pw").value, p2 = reg ? $("#lg-pw2").value : "";
-  ["email", "pw", "pw2"].forEach((k) => { const el = $("#fe-" + k); if (el) el.textContent = ""; });
+  ["email", "pw", "pw2"].forEach((k) => { const el = $("#fe-" + k); if (el) el.textContent = ""; const inp = $("#lg-" + k); if (inp) { inp.removeAttribute("aria-invalid"); inp.removeAttribute("aria-describedby"); } });
   let bad = false;
-  const fe = (k, t) => { $("#fe-" + k).textContent = t; bad = true; };
+  /* 出错的输入框标红（aria-invalid），光标落到第一个出错的框（和代码 login-form.tsx submit 一致） */
+  const fe = (k, t) => { $("#fe-" + k).textContent = t; const inp = $("#lg-" + k); inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", "fe-" + k); if (!bad) inp.focus(); bad = true; };
   if (!e) fe("email", "请输入邮箱"); else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) fe("email", "邮箱格式不对");
   if (!p) fe("pw", "请输入密码"); else if (reg && p.length < 8) fe("pw", "密码至少 8 位");
   if (reg && !bad && p !== p2) fe("pw2", "两次输入的密码不一致");

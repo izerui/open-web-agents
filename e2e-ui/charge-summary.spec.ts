@@ -277,7 +277,7 @@ test.describe("消耗汇总", () => {
     await expect(page.getByRole("heading", { level: 1, name: "用量分析" })).toBeVisible();
     await expect(page.getByTestId("usage-billing-note")).toContainText("实际扣费以积分页为准");
     await expect(
-      page.getByTestId("usage-billing-note").getByRole("link", { name: "积分与套餐的运行消耗" }),
+      page.getByTestId("usage-billing-note").getByRole("link", { name: "积分与套餐，运行消耗" }),
     ).toHaveAttribute("href", "/account/billing?tab=runs");
     await expect(page.getByText("积分估算")).toHaveCount(0);
   });

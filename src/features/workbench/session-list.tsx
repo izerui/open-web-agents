@@ -146,7 +146,7 @@ export function SessionList({
   let body: React.ReactNode;
   if (error) {
     body = (
-      <div className="px-3.5 py-7 text-center text-sm">
+      <div className="px-3.5 py-7 text-center text-[13px]">
         <p className="text-destructive">会话列表加载失败：{error}</p>
         <Button variant="outline" size="sm" className="mt-3" onClick={onRetryAction}>
           <RefreshCw />
@@ -174,7 +174,7 @@ export function SessionList({
         {visible.length > 0 ? (
           <ul>{visible.map(row)}</ul>
         ) : (
-          <p className="px-3.5 py-7 text-center text-sm text-muted-foreground">
+          <p className="px-3.5 py-7 text-center text-[13px] text-muted-foreground">
             {q ? `没有匹配「${q}」的归档会话` : "没有归档的会话"}
           </p>
         )}
@@ -182,7 +182,7 @@ export function SessionList({
     );
   } else if (groups.length === 0 && !(draft && !q)) {
     body = (
-      <p className="px-3.5 py-7 text-center text-sm text-muted-foreground">
+      <p className="px-3.5 py-7 text-center text-[13px] text-muted-foreground">
         {q ? `没有匹配「${q}」的会话` : "还没有会话"}
       </p>
     );

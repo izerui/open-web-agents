@@ -10,10 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ChevronRight, Info, RefreshCw, TriangleAlert } from "lucide-react";
+import { Bot, ChevronRight, Info, RefreshCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
-import { Spin } from "./chat-bits";
+import { PanelEmpty, Spin } from "./chat-bits";
 import { groupPickerAgents, pickerNote } from "./chat-view.logic";
 import type { AgentSummary } from "./types";
 
@@ -69,23 +69,20 @@ export function NewSessionDialog({
               正在读取智能体…
             </p>
           ) : agentsState === "error" ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              <TriangleAlert className="mx-auto size-6 text-destructive" />
-              <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
-                智能体列表没读到
-              </p>
-              <Button variant="outline" size="sm" className="mt-2" onClick={onRetryAction}>
-                <RefreshCw />
-                重试
-              </Button>
-            </div>
+            <PanelEmpty
+              icon={TriangleAlert}
+              title="智能体列表没读到"
+              action={
+                <Button variant="outline" size="sm" onClick={onRetryAction}>
+                  <RefreshCw />
+                  重试
+                </Button>
+              }
+            />
           ) : agents.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              <p className="mb-1 font-display font-semibold text-[17px] text-foreground">
-                还没有可用的智能体
-              </p>
-              <p>先创建一个智能体，或请管理员分享给你。</p>
-            </div>
+            <PanelEmpty icon={Bot} title="还没有可用的智能体">
+              先创建一个智能体，或请管理员分享给你。
+            </PanelEmpty>
           ) : (
             groups.map((g) => (
               <section key={g.group} aria-label={g.group}>
@@ -98,7 +95,7 @@ export function NewSessionDialog({
                       <button
                         type="button"
                         onClick={() => onPickAction(a.id)}
-                        className="flex w-full items-center gap-3 rounded-md border border-transparent px-3 py-2.5 text-left hover:border-border hover:bg-surface-muted"
+                        className="flex w-full items-center gap-3 rounded-md border border-transparent px-3 py-2.5 text-left transition-colors hover:border-border hover:bg-surface-muted active:bg-surface-hover-strong"
                       >
                         <AgentAvatar id={a.id} icon={a.icon} size={36} className="shrink-0" />
                         <span className="min-w-0 flex-1">
@@ -110,11 +107,11 @@ export function NewSessionDialog({
                               </span>
                             )}
                           </span>
-                          <span className="block truncate text-[13px] text-muted-foreground">
+                          <span className="block truncate text-[12.5px] text-muted-foreground">
                             {pickerNote(a, g.group)}
                           </span>
                         </span>
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                        <ChevronRight className="size-4 shrink-0" />
                       </button>
                     </li>
                   ))}
@@ -126,7 +123,7 @@ export function NewSessionDialog({
         <DialogFooter className="items-center sm:justify-between">
           <Link
             href="/"
-            className="text-sm underline underline-offset-[3px]"
+            className="text-sm text-primary underline decoration-accent-line underline-offset-[3px] transition-colors hover:text-primary-hover hover:decoration-current"
             onClick={() => onOpenChangeAction(false)}
           >
             去探索找更多智能体

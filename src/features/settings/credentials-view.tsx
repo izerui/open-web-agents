@@ -20,7 +20,7 @@ export function CredentialsView({ configured }: { configured: boolean }) {
             <Cpu className="size-5" />
           </span>
           <div>
-            <h2 className="mb-0.5 text-[15px] font-semibold">算力来源：平台统一提供</h2>
+            <h2 className="mb-0.5 text-[15px] font-bold">算力来源：平台统一提供</h2>
             <p className="text-sm text-muted-foreground">
               不需要自己配置模型 Key。所有运行都走平台的模型提供者，按下表价目从积分里扣。
             </p>
@@ -36,7 +36,7 @@ export function CredentialsView({ configured }: { configured: boolean }) {
             {configured ? <Check className="size-5" /> : <AlertTriangle className="size-5" />}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="mb-0.5 text-[15px] font-semibold">
+            <h2 className="mb-0.5 text-[15px] font-bold">
               平台配置状态：
               <span className={configured ? "text-success-text" : "text-warning-text"}>
                 {configured ? "已配置" : "待配置，请联系管理员"}
@@ -47,7 +47,7 @@ export function CredentialsView({ configured }: { configured: boolean }) {
                 ? "文本模型可以正常运行。"
                 : "管理员还没配置模型提供者，现在发起运行会失败。"}
             </p>
-            <nav aria-label="费用相关页面" className="flex flex-wrap gap-x-3.5 gap-y-2 text-sm">
+            <nav aria-label="费用相关页面" className="flex flex-wrap gap-x-3.5 gap-y-2 text-xs">
               <Link className="underline underline-offset-[3px]" href="/account/usage">
                 用量分析
               </Link>

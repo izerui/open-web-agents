@@ -269,7 +269,7 @@ typography:
     fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 14px
     fontWeight: 400
-    lineHeight: 1.55
+    lineHeight: 1.6
   button:
     fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 14px
@@ -289,7 +289,7 @@ typography:
     fontFamily: "Geist, PingFang SC, system-ui, sans-serif"
     fontSize: 12px
     fontWeight: 400
-    lineHeight: 1.45
+    lineHeight: 1.6
   code-md:
     fontFamily: "Geist Mono, SF Mono, ui-monospace, Menlo, monospace"
     fontSize: 14px
@@ -973,11 +973,11 @@ components:
 | `body-lg` | 15 / 1.55 | 正文 | 页面副标题、详情页说明、列表里加重的名称 |
 | `label-brand` | 15，600 | 正文 | 顶栏品牌名、对话标题 |
 | `body-chat` | 14.5 / 1.7 | 正文 | 对话消息正文、思考块 |
-| **`body-md`** | **14 / 1.55** | 正文 | **默认**：按钮、输入框、表格、列表、说明 |
+| **`body-md`** | **14 / 1.6** | 正文 | **默认**：按钮、输入框、表格、列表、说明 |
 | `button` | 14，500 | 正文 | 按钮文字 |
 | `label-md` | 13 / 1.45 | 正文 | 小按钮、表单标签、分段控件、chip、工具摘要 |
 | `label-table` | 12.5，500 | 正文 | 表头 |
-| `caption` | 12 / 1.45 | 正文 | 时间、标签、阶段徽标 |
+| `caption` | 12 / 1.6 | 正文 | 时间、标签、阶段徽标 |
 | `code-md` | 14 / 1.65 | 等宽 | 代码块、Key、快照 |
 | `code-sm` | 12.5 / 1.55 | 等宽 | diff |
 | `kbd` | 12 | 正文 | 快捷键键帽（⌘K、Esc、↑↓↵） |
@@ -1085,6 +1085,7 @@ components:
 - 时机和参数的完整表见 `docs/design/spec/motion.md`。
 - 只动 `transform` 和 `opacity`，不动会引起重排的属性。
 - 遵守 `prefers-reduced-motion`：关闭循环动画和进场位移，扫描线改成静止的半透明细线。
+- 提示气泡只淡入 0.15 秒、不位移，悬停或键盘聚焦立刻出现；toast 鼠标停在上面时暂停计时，移开接着走。
 
 ## Voice & Content Strategy
 
@@ -1152,6 +1153,8 @@ components:
 
 - **选中 = 白底 + 细阴影**（侧栏、导航、会话列表），图标变深橙；悬停 `surface-hover`，按下 `control-groove`。
 - 顶栏空间导航：34px 高、8px 圆角、500 字重，选中白底细阴影 600。侧栏 220px，项高 38px、8px 圆角，分组标题 12px / 500 `muted`。
+- 待办数量角标：管理员视角下有待确认的充值订单时，顶栏「管理」和侧栏「套餐与订单」名称后面出现一个 18px 高、最小 18px 宽的全圆角角标，`warning` 底白字 11px / 600、等宽数字，超过 99 写「99+」，没有待办不显示；每分钟和切回页面时刷新。
+- 外壳：按 Tab 第一下在左上角出现「跳到主要内容」（白底 8px 圆角，12px 内边距），回车把焦点移到主区。滚动条 10px，透明轨道、全圆角滑块，平时灰色 30%、悬停 50%。
 - 表格（PawMaaS 列表同款，代码统一挂 `.owa-tb`）：表头 40px、12px / 500 `muted`、下边 `line`；行 42px、单元格上下 8 左右 8（首尾列 16）、下边 `line-soft`。行的状态与 maas 列表（`.ltable`）逐条一致：所有行悬停 `surface-muted`；可点行按下 `surface-hover`；键盘聚焦 2px 主色内描边；选中 `accent` 浅橙底 + 左侧 3px 深橙条，选中行悬停为 `accent` 80% 混 `accent-line`；勾选行 `accent-soft`，悬停变 `accent`。代码里选中行加 `owa-sel`（或 `aria-selected` / `data-selected`），可点行加 `cursor-pointer`，底色不要在页面里另写。
 
 ### 状态反馈 → `@docs/design/prototype/design-preview.html#banner-ok`
@@ -1160,11 +1163,15 @@ components:
 - 横幅：10px 圆角，`banner-ok`（成功浅底绿字）/ `banner-warn`（浅橙底橙字）/ `banner-info`（中性浅底）。
 - 加载：按真实版式的灰条占位（浅灰光带扫过）+ 顶部 2px 深橙进度条；加载圈用深橙转动段。
 - 空状态：居中，上下 48px，15px / 600 标题 + `muted` 说明 + 一个下一步按钮，整块淡入。
-- toast：底部居中深色表面、10px 圆角、浮层阴影，成功对勾是 `success-on-dark`；深色主题加一圈 `line-dark` 细边。复制成功时复制图标换成绿色对勾弹一下。
+- toast：底部居中深色表面、10px 圆角、浮层阴影，宽度随文字（最宽 560px），成功对勾是 `success-on-dark`；出错、提醒是跟文字同色的三角，说明类是 `on-dark-muted` 的圆 i，纯消息不带图标；可带第二行说明（13px `on-dark-muted`）；同时最多 3 条，鼠标停在上面时暂停计时；深色主题加一圈 `line-dark` 细边。复制成功时复制图标换成绿色对勾弹一下。
+- 一块数据没读到：红字「××没读到」（带三角）+ 灰字原因 + 28px 高的描边「重试」小按钮，12px 字；区块里一行时用小号（8px 圆角、红色 30% 细边、红色 5% 底）。只显示失败，不同时挂「加载中」。
 
 ### 浮层 → `@docs/design/prototype/design-preview.html#modal`
 
-弹窗默认 520px，按内容在 440–720px 之间取（表单窄、表格和对比宽），12px 圆角、`line-soft` 边、浮层阴影，内边距 `20px 24px`，标题 17px / 600，底部按钮右对齐、间距 8px；打开时上移淡入、里面的块错峰出现，关闭时下沉淡出。菜单 10px 圆角、4px 内边距、项高 36px（5px 圆角），半透明毛玻璃底；抽屉从右侧滑入，顶栏下方贴右，默认 440px，详情多的加宽到 460–560px；⌘K 面板（同 PawMaaS）640px、最高 72% 屏高、距顶 120px、实底，遮罩只压暗不模糊；输入行 52px 高 15px 字，左边放大镜、右边 `Esc` 键帽；条目最少 40px 高，带图标，右侧灰字写所属空间，选中项浅橙底、图标变主色、右侧出现回车符，鼠标移到哪选中就跟到哪；输入时命中的字标主色；底部一行键盘提示「↑ ↓ 选择 · ↵ 打开」。
+弹窗默认 520px，按内容在 440–720px 之间取（表单窄、表格和对比宽），12px 圆角、`line-soft` 边、浮层阴影，内边距 `20px 24px`，标题 17px / 600，底部按钮右对齐、间距 8px；打开时上移淡入、里面的块错峰出现，关闭时下沉淡出。菜单 10px 圆角、4px 内边距、项高 36px（5px 圆角），半透明毛玻璃底；抽屉从右侧滑入，顶栏下方贴右，默认 440px，详情多的加宽到 460–560px；⌘K 面板（同 PawMaaS）640px、最高 72% 屏高、距顶 120px、实底，遮罩只压暗不模糊；输入行 52px 高 15px 字，左边放大镜、右边 `Esc` 键帽；条目最少 40px 高，带图标，右侧灰字写所属空间，选中项浅橙底、图标变主色、右侧出现回车符，鼠标移到哪选中就跟到哪；输入时命中的字标主色；底部一行键盘提示「↑ ↓ 选择 · ↵ 打开」；没输入时每组最多 6 条，智能体多于 6 个时组末多一行「在工作室查看全部」（右边写「共 N 个」）。
+
+- 键盘：弹窗打开时焦点落在第一个能操作的控件（右上角关闭按钮除外），Tab 在弹窗里转圈，关掉后焦点回到打开前的按钮；⌘K 关掉后同样回去。账号菜单用回车、空格打开时焦点落在第一项，↑ ↓ 移动、Home / End 跳到首尾，Esc 关菜单并回到头像。Esc 只关最上面一层：弹窗 → 菜单 → ⌘K → 详情栏 / 抽屉。
+- 提示气泡：图标按钮等需要说明的地方，悬停或键盘聚焦立刻在正上方出现，浮层底、`line` 细边、5px 圆角、12px 字、上下 6 左右 10、浮层阴影，带指向元素的小三角；上面放不下时翻到下面。
 
 ### 对话与构建专用 → `@docs/design/prototype/design-preview.html#user-bubble`
 

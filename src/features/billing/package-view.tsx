@@ -411,21 +411,40 @@ export function PackageView({
           <DialogHeader>
             <DialogTitle>
               {purchase
-                ? "确认创建订单"
+                ? `创建「${purchase.name}」订单？`
                 : action?.kind === "confirm"
                   ? "人工确认并发放积分"
                   : "取消这笔订单？"}
             </DialogTitle>
+            {/* 原型 confirmBox:下单与取消只写一两句话(第一句正文色,补充说明灰色);管理员确认发放仍列出明细 */}
             <DialogDescription>
-              {purchase
-                ? "创建订单不会扣款或立即发放积分。当前由管理员人工核对并处理。"
-                : action?.kind === "confirm"
-                  ? "请先核对账号、订单和线下款项。这不是支付渠道的自动到账确认。"
-                  : "只能取消还没发放积分的订单。如果已经转账，请先联系管理员。"}
+              {purchase ? (
+                <>
+                  <span className="block text-foreground">
+                    {creditsText(purchase.creditsMicro)} 积分，
+                    <PriceText minor={purchase.priceMinor} currency={purchase.currency} />
+                    ，积分包 v{purchase.version}。
+                  </span>
+                  <span className="mt-2 block">
+                    现在<b>不会扣款</b>
+                    。订单交给管理员人工处理，确认收款后积分发放到你的账户；没发放前可以随时取消。
+                  </span>
+                </>
+              ) : action?.kind === "confirm" ? (
+                "请先核对账号、订单和线下款项。这不是支付渠道的自动到账确认。"
+              ) : action && !admin ? (
+                <span className="block text-foreground">
+                  <OrderNo id={action.order.id} />（{action.order.packageName} v
+                  {action.order.packageVersion}，{creditsText(action.order.creditsMicro)}{" "}
+                  积分）。如果已经转账，请先联系管理员。
+                </span>
+              ) : (
+                "只能取消还没发放积分的订单。如果已经转账，请先联系管理员。"
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 space-y-3 overflow-y-auto">
-            <dl className="space-y-2 text-sm">
+            <dl className={cn("space-y-2 text-sm", (purchase || (action && !admin)) && "hidden")}>
               {action && (
                 <div>
                   <dt className="text-muted-foreground">订单号</dt>
@@ -482,14 +501,14 @@ export function PackageView({
           </div>
           <DialogFooter className="shrink-0">
             <Button
-              variant="ghost"
+              variant={admin ? "ghost" : "outline"}
               disabled={busy}
               onClick={() => {
                 setPurchase(null);
                 setAction(null);
               }}
             >
-              返回
+              {admin ? "返回" : "取消"}
             </Button>
             <Button
               variant={action?.kind === "cancel" ? "destructive" : "default"}
@@ -794,11 +813,11 @@ function UserPackages({
     <>
       <Banner icon={<Info />}>
         积分包是固定额度，买到就长期有效。下单后由管理员人工确认收款并发放积分；
-        <b>在线支付尚未开通</b>，创建订单不会扣款。运行按实际用量从积分里扣。
+        <b>在线支付和自动扣费都没有启用</b>，创建订单不会扣款。
         {onOpenAccount && (
           <button
             type="button"
-            className="ml-1 underline underline-offset-[3px]"
+            className="underline underline-offset-[3px]"
             onClick={onOpenAccount}
           >
             查看积分账户
@@ -838,15 +857,13 @@ function UserPackages({
               className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-line-soft bg-card shadow-card p-5"
             >
               <div className="flex items-center gap-2">
-                <h3 className="min-w-0 break-words font-display text-lg font-semibold">
-                  {pack.name}
-                </h3>
+                <h3 className="min-w-0 break-words font-display text-lg font-[650]">{pack.name}</h3>
                 {pack.recommended && <Badge variant="dark">推荐</Badge>}
                 <Badge variant="outline" className="ml-auto">
                   v{pack.version}
                 </Badge>
               </div>
-              <p className="break-all font-display text-[28px] leading-tight font-semibold">
+              <p className="break-all font-display text-[28px] leading-[1.2] font-semibold">
                 {creditsText(pack.creditsMicro)}{" "}
                 <span className="font-sans text-sm font-normal text-muted-foreground">积分</span>
               </p>
@@ -857,12 +874,11 @@ function UserPackages({
                 <p className="break-words text-xs text-muted-foreground">{pack.description}</p>
               )}
               <Button
-                className="mt-auto"
+                className="mt-2"
                 variant={pack.recommended ? "default" : "outline"}
                 disabled={busy}
                 onClick={() => onBuy(pack)}
               >
-                <ShoppingCart />
                 创建订单
               </Button>
             </li>
@@ -883,17 +899,6 @@ function UserPackages({
             orders
               ? `${orders.items.length} 笔${orders.nextCursor ? "，还有更早的" : ""}`
               : undefined
-          }
-          actions={
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy || loadingOrders}
-              onClick={() => onReloadOrders()}
-            >
-              <RefreshCw className={cn("size-[15px]", loadingOrders && "animate-spin")} />
-              刷新
-            </Button>
           }
         />
         {ordersError ? (

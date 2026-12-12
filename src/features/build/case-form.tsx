@@ -70,9 +70,9 @@ export function CaseForm({
 
   return (
     <div className={cn("rounded-md border border-border bg-surface-subtle p-3.5", className)}>
-      <div className="mb-2 flex flex-wrap items-baseline gap-2">
+      <div className="mb-2.5 flex flex-wrap items-center gap-2.5">
         <b>{title}</b>
-        {note && <span className="text-[13px] text-muted-foreground">{note}</span>}
+        {note && <span className="text-xs text-muted-foreground">{note}</span>}
       </div>
       <div className="grid gap-x-3 sm:grid-cols-2">
         <Field label="用例名" required>
@@ -103,7 +103,7 @@ export function CaseForm({
           placeholder={f.inputIsJson ? '{"invoice_url": "…", "amount": 6800}' : "输入文本"}
         />
       </Field>
-      <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
+      <div className="mb-3 flex flex-wrap gap-x-[18px] gap-y-2 text-[13px]">
         <label className="flex items-center gap-1.5">
           <input
             type="checkbox"
@@ -160,11 +160,11 @@ export function CaseForm({
         </Field>
       </div>
       {error && (
-        <p className="mt-0 mb-2 text-[13px] text-destructive" aria-live="polite">
+        <p className="mt-0 mb-1.5 text-xs text-destructive" aria-live="polite">
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5">
         <Button size="sm" disabled={saving} onClick={() => void save()}>
           {saving && <Loader2 className="animate-spin" />}
           保存用例
@@ -172,7 +172,7 @@ export function CaseForm({
         <Button size="sm" variant="outline" disabled={saving} onClick={onCancel}>
           取消
         </Button>
-        {footnote && <span className="text-[13px] text-muted-foreground">{footnote}</span>}
+        {footnote && <span className="text-xs text-muted-foreground">{footnote}</span>}
       </div>
     </div>
   );

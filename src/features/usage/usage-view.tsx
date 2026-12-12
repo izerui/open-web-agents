@@ -189,7 +189,7 @@ function UsageContent({
               className="ml-1 underline underline-offset-[3px]"
               href={scope === "all" ? "/admin/billing" : "/account/billing?tab=runs"}
             >
-              {scope === "all" ? "计费" : "积分与套餐的运行消耗"}
+              {scope === "all" ? "计费" : "积分与套餐，运行消耗"}
             </Link>
             。
           </span>
@@ -199,9 +199,16 @@ function UsageContent({
       {error && <LoadError what="用量" message={error} onRetryAction={() => void load()} />}
 
       {loading && !data && (
+        // 原型 .owa-boot:统计格连成读数带,每格两条灰条占位
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-28 rounded-lg" />
+            <div
+              key={i}
+              className="owa-stat min-w-0 rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card"
+            >
+              <Skeleton className="h-3 w-[42%]" />
+              <Skeleton className="mt-3 h-2.5 w-[68%]" />
+            </div>
           ))}
         </div>
       )}
@@ -326,7 +333,7 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
       className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5 max-md:px-4"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-semibold">按智能体</h2>
+        <h2 className="text-base font-bold">按智能体</h2>
         <Legend
           items={[
             ["未失败", OK_COLOR],
@@ -343,7 +350,7 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
             return (
               <li
                 key={b.key}
-                className="mt-3 grid grid-cols-[minmax(0,128px)_minmax(0,1fr)_104px] items-center gap-2.5 text-sm max-sm:grid-cols-[minmax(0,1fr)_auto]"
+                className="mt-3 grid grid-cols-[minmax(0,128px)_minmax(0,1fr)_128px] items-center gap-2.5 text-sm max-sm:grid-cols-[minmax(0,1fr)_auto]"
               >
                 <span className="flex min-w-0 items-center gap-1.5">
                   <AgentAvatar id={b.key} size={20} />
@@ -351,11 +358,15 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
                     {b.label}
                   </span>
                 </span>
+                {/* 原型 .au-track:灰底只铺到这条的长度(宽度按最多的那个智能体归一),后面不留灰槽 */}
                 <span
-                  className="flex h-3.5 overflow-hidden rounded-xxs bg-surface-well max-sm:order-last max-sm:col-span-2"
+                  className="flex h-3.5 max-sm:order-last max-sm:col-span-2"
                   title={`${b.label}：${b.runs} 次，失败 ${b.failed} 次`}
                 >
-                  <span className="flex h-full" style={{ width: `${w.total}%` }}>
+                  <span
+                    className="flex h-full overflow-hidden rounded-xxs bg-surface-well"
+                    style={{ width: `${w.total}%` }}
+                  >
                     <span className="h-full" style={{ width: `${w.ok}%`, background: OK_COLOR }} />
                     <span
                       className="h-full"
@@ -366,9 +377,6 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
                 <span className="text-right whitespace-nowrap tabular-nums">
                   {b.runs.toLocaleString()} 次
                   {b.failed > 0 && <span className="text-destructive">，{b.failed} 失败</span>}
-                  <span className="block text-xs text-muted-foreground">
-                    {formatUsd(b.costMicroUsd)}
-                  </span>
                 </span>
               </li>
             );
@@ -448,7 +456,7 @@ function ByDay({
       className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5 max-md:px-4"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-semibold">按天（北京时间）</h2>
+        <h2 className="text-base font-bold">按天（北京时间）</h2>
         <Legend
           items={[
             ["运行", OK_COLOR],
@@ -478,9 +486,9 @@ function ByDay({
                 {/* 悬停或聚焦立即出现的提示(原生 title 要停一会儿才出) */}
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-surface-dark px-2.5 py-1.5 text-xs text-on-dark-strong shadow-md group-hover:block group-focus-visible:block"
+                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-sm bg-primary px-[9px] py-[5px] text-xs text-primary-foreground group-hover:block group-focus-visible:block"
                 >
-                  {d.key.slice(5)}：{d.runs} 次{d.failed > 0 ? `，失败 ${d.failed}` : ""}
+                  {d.key.slice(5)}：{d.runs} 次，失败 {d.failed}
                 </span>
                 <i
                   className="block rounded-t-xxs group-hover:opacity-80"
@@ -558,7 +566,7 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
       aria-label="运行明细"
       className="rounded-lg border border-line-soft bg-card shadow-card"
     >
-      <CardHead title="运行明细" meta="点一行展开每个模型的 tokens" />
+      <CardHead bold tight title="运行明细" meta="点一行展开每个模型的 tokens" />
       {runs.length === 0 ? (
         <p className="px-[22px] pb-5 text-sm text-muted-foreground">窗口内没有运行记录</p>
       ) : (
@@ -582,9 +590,11 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
                 <th scope="col" className={cn(tb.th, tb.right)}>
                   模型数
                 </th>
-                <th scope="col" className={cn(tb.th, tb.right)}>
-                  输入 / 输出
-                </th>
+                {scope === "all" && (
+                  <th scope="col" className={cn(tb.th, tb.right)}>
+                    输入 / 输出
+                  </th>
+                )}
                 <th scope="col" className={cn(tb.th, tb.right, tb.last)}>
                   估算成本
                 </th>
@@ -614,7 +624,7 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
                         {hasModels && (
                           <ChevronRight
                             className={cn(
-                              "size-[15px] text-muted-foreground transition-transform",
+                              "size-[15px] text-muted-foreground transition-transform duration-200",
                               open && "rotate-90",
                             )}
                           />
@@ -638,9 +648,11 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
                         )}
                       </td>
                       <td className={cn(tb.td, tb.num, tb.right)}>{est.models.length}</td>
-                      <td className={cn(tb.td, tb.num, tb.right)}>
-                        {compactCount(r.inputTokens)} / {compactCount(r.outputTokens)}
-                      </td>
+                      {scope === "all" && (
+                        <td className={cn(tb.td, tb.num, tb.right)}>
+                          {compactCount(r.inputTokens)} / {compactCount(r.outputTokens)}
+                        </td>
+                      )}
                       <td className={cn(tb.td, tb.num, tb.right, tb.last)}>
                         {formatUsd(r.costMicroUsd)}
                       </td>
@@ -648,20 +660,19 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
                     {open && (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={scope === "all" ? 7 : 6}
                           className="border-b border-line-soft bg-surface-row-hover p-0"
                         >
+                          {/* 原型 .au-sub:子表头沿用表格表头(40px、白底),格子 8px 12px、浅底;首列缩进 58px */}
                           <table className="owa-tb w-full text-[13px]">
                             <thead>
-                              <tr className="text-xs text-muted-foreground">
-                                <th className="py-2 pr-3 pl-14 text-left font-medium">模型</th>
-                                <th className="px-3 py-2 text-right font-medium">输入</th>
-                                <th className="px-3 py-2 text-right font-medium">输出</th>
-                                <th className="px-3 py-2 text-right font-medium">缓存读</th>
-                                <th className="px-3 py-2 text-right font-medium">缓存写</th>
-                                <th className="py-2 pr-[22px] pl-3 text-right font-medium">
-                                  积分估算
-                                </th>
+                              <tr>
+                                <th className="pl-[58px]! text-left">模型</th>
+                                <th className="text-right">输入</th>
+                                <th className="text-right">输出</th>
+                                <th className="text-right">缓存读</th>
+                                <th className="text-right">缓存写</th>
+                                <th className="pr-[22px]! text-right">积分估算</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -670,7 +681,7 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
                                   key={`${r.runId}-${m.model ?? "unknown"}-${i}`}
                                   className="border-t border-line-soft"
                                 >
-                                  <td className="py-2 pr-3 pl-14 font-mono text-[12.5px]">
+                                  <td className="bg-surface-row-hover px-3! py-2! pl-[58px]! font-mono text-[12.5px]">
                                     {m.name}
                                     {m.version !== null && (
                                       <span className="ml-1 text-muted-foreground">
@@ -687,12 +698,12 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
                                     <td
                                       // biome-ignore lint/suspicious/noArrayIndexKey: 固定的四列
                                       key={j}
-                                      className="px-3 py-2 text-right tabular-nums"
+                                      className="bg-surface-row-hover px-3! py-2! text-right tabular-nums"
                                     >
                                       {v.toLocaleString()}
                                     </td>
                                   ))}
-                                  <td className="py-2 pr-[22px] pl-3 text-right tabular-nums">
+                                  <td className="bg-surface-row-hover py-2! pr-[22px]! pl-3! text-right tabular-nums">
                                     {m.unpriced || m.microCredits === null ? (
                                       <span className="text-muted-foreground">未定价</span>
                                     ) : (
@@ -705,7 +716,7 @@ function RunDetailSection({ runs, scope }: { runs: RunDetail[]; scope: "self" | 
                                 <tr className="border-t border-line-soft">
                                   <td
                                     colSpan={6}
-                                    className="py-2 pr-3 pl-14 text-xs text-warning-text"
+                                    className="bg-surface-row-hover py-2! pr-3! pl-[58px]! text-xs text-warning-text"
                                   >
                                     有模型调用没有回报用量，按已知部分统计。
                                   </td>

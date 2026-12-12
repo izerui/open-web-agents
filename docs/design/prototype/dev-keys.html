@@ -97,12 +97,16 @@ function renderIssue() {
       <div class="row"><button class="btn sm" data-a="saved">我已保存</button>${issued.agent ? `<a class="link small" href="build.html#acc">去「${esc(agentName(issued.agent))}」的接入页试调</a>` : ""}</div>
     </div>` : ""}`;
 }
-OWA.on("issue", () => {
+OWA.on("issue", async (btn) => {
   const name = $("#f-name").value.trim();
   const rpmRaw = $("#f-rpm").value.trim();
   if (!name) return ($("#f-err").textContent = "请填写用途备注，方便以后认出这个 Key");
   if (rpmRaw && (!/^\d+$/.test(rpmRaw) || +rpmRaw < 1 || +rpmRaw > AGENT_RPM)) return ($("#f-err").textContent = `每分钟上限填 1 到 ${AGENT_RPM} 之间的整数，留空用默认 ${DEF_RPM}`);
   $("#f-err").textContent = "";
+  /* 签发请求进行中：按钮变「签发中…」、不能再点（developer-keys-view.tsx） */
+  if (btn.disabled) return;
+  btn.disabled = true; btn.innerHTML = `${ic("key", 16)}签发中…${codeHas()}`;
+  await later(600);
   const exp = $("#f-exp").value, agent = $("#f-agent").value || null;
   const expObj = exp === "never" ? { t: "never" } : { t: "date", v: { 30: "2026-12-11", 90: "2027-02-09", 365: "2027-11-11" }[exp] + " 到期" };
   const tail = rnd(4);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/components/confirm-dialog";
+import { Coin } from "@/components/icons/coin";
 import { LoadError } from "@/components/load-error";
 import { OneTimeSecretDialog } from "@/components/one-time-secret-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -16,24 +17,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
+import { SkeletonTable } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
 import { formatCredits, parseCredits } from "@/lib/modules/capabilities/domain/catalog";
 import { peekMe } from "@/lib/use-me";
 import { cn } from "@/lib/utils";
-import {
-  AlertTriangle,
-  Copy,
-  Lock,
-  Plus,
-  Search,
-} from "lucide-react";
+import { AlertTriangle, Copy, Lock, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Coin } from "@/components/icons/coin";
 import { accountRecordLinks } from "./account-links";
-import { ProtoAudit, ProtoPulse, ProtoRefresh } from "./proto-icons";
 import {
   AdminDrawer,
   AdminPage,
@@ -49,6 +43,7 @@ import {
   useTabParam,
 } from "./admin-ui";
 import { GroupsPanel } from "./groups-panel";
+import { ProtoAudit, ProtoPulse, ProtoRefresh } from "./proto-icons";
 
 interface Account {
   id: string;
@@ -115,7 +110,8 @@ export function AccountsView() {
   const [secret, setSecret] = useState<{ title: string; value: string } | null>(null);
 
   const seq = useRef(0);
-  const load = useCallback(async () => {
+  /** 返回这一次是否成功取到(被后一次请求盖掉的也算不成功) */
+  const load = useCallback(async (): Promise<boolean> => {
     const mine = ++seq.current;
     setLoading(true);
     try {
@@ -125,12 +121,14 @@ export function AccountsView() {
         summary?: { total: number; active: number; monthUsedMicroCredits: string };
       }>(`/api/admin/accounts${q ? `?q=${encodeURIComponent(q)}` : ""}`);
       // 连着输入时只认最后一次的结果
-      if (mine !== seq.current) return;
+      if (mine !== seq.current) return false;
       setAccounts(d.accounts ?? []);
       setSummary(d.summary ?? null);
       setError(null);
+      return true;
     } catch (e) {
       if (mine === seq.current) setError(errorText(e));
+      return false;
     } finally {
       if (mine === seq.current) setLoading(false);
     }
@@ -155,7 +153,11 @@ export function AccountsView() {
       actions={
         tab === "accounts" ? (
           <>
-            <Button variant="outline" disabled={loading} onClick={() => void load()}>
+            <Button
+              variant="outline"
+              disabled={loading}
+              onClick={() => void load().then((ok) => ok && toast.success("已刷新"))}
+            >
               <ProtoRefresh className={cn(loading && "animate-spin")} />
               刷新
             </Button>
@@ -211,7 +213,10 @@ export function AccountsView() {
           onClose={() => setCreating(false)}
           onCreated={async (email, role, password) => {
             setCreating(false);
-            setSecret({ title: `${email}（${role === "admin" ? "管理员" : "普通账号"}）`, value: password });
+            setSecret({
+              title: `${email}（${role === "admin" ? "管理员" : "普通账号"}）`,
+              value: password,
+            });
             await load();
           }}
         />
@@ -236,7 +241,7 @@ function AccountsPanel({
   onQuery: (q: string) => void;
   loading: boolean;
   error: string | null;
-  reload: () => Promise<void>;
+  reload: () => Promise<unknown>;
 }) {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   // undefined = 还没选过:列表到了默认看第一个(右侧详情栏常驻,maas 列表页同款);点 × 收起后是 null
@@ -312,7 +317,7 @@ function AccountsPanel({
   return (
     <>
       {confirm.dialog}
-      <div className="mb-3.5 flex flex-wrap items-center gap-3">
+      <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
         <label className="relative w-[300px] max-w-full">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -340,10 +345,7 @@ function AccountsPanel({
         {error ? (
           <LoadError what="账号列表" message={error} onRetryAction={() => void reload()} />
         ) : loading && accounts.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-14 text-sm text-muted-foreground">
-            <Spinner className="size-4" />
-            正在加载账号…
-          </div>
+          <SkeletonTable rows={8} cols={7} />
         ) : accounts.length === 0 ? (
           <EmptyState title="还没有任何账号">点右上角「创建账号」建第一个。</EmptyState>
         ) : (
@@ -737,7 +739,10 @@ function AccountDrawer({
         )}
         {selfNote("你自己的密码请到「账号安全」修改。")}
         {isSelf && (
-          <Link href="/account/security" className="text-xs text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current">
+          <Link
+            href="/account/security"
+            className="text-xs text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current"
+          >
             去账号安全
           </Link>
         )}

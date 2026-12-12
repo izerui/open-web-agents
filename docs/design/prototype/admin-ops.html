@@ -30,6 +30,31 @@ table.tb th.op-num{text-align:right}
 .op-kv{display:grid;grid-template-columns:80px minmax(0,1fr);gap:6px 10px;font-size:14px}
 .op-kv .k{color:var(--sub)}
 .op-exp td{background:var(--c-surface-row-hover)}
+/* ---- 代码已有、原型补上（usage-view / runs-view / audit-view / account-picker） ---- */
+/* 刷新时图标转圈、按钮禁用（代码 animate-spin：1s 匀速） */
+.op-spin svg{animation:sp 1s linear infinite}
+/* 按天柱子：悬停或键盘聚焦立即出提示（原生 title 要停一会儿才出），柱子变浅 */
+.op-days .d{position:relative;outline:none}
+.op-days .d:hover .b,.op-days .d:focus-visible .b{opacity:.8}
+.op-days .d .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--c-primary);color:var(--c-on-primary);font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap;z-index:2}
+.op-days .d:hover .tip,.op-days .d:focus-visible .tip{display:block}
+.op-part td{color:var(--warnt);font-size:12px}
+/* 账号选择器：点开是搜索框，按邮箱边输边找 */
+.op-pick{height:36px;min-width:150px;max-width:240px;justify-content:space-between;font-weight:400}
+.op-pick .v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op-pick .v.ph{color:var(--sub)}
+.op-pick svg{opacity:.5;flex:none}
+.menu.op-pm{padding:0;min-width:300px;overflow:hidden}
+.op-pm .pin{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-bottom:1px solid var(--line2);color:var(--sub)}
+.op-pm .pin input{flex:1;border:0;outline:0;background:transparent;font-size:14px;color:var(--ink)}
+.op-pm .lst{max-height:280px;overflow:auto;padding:4px}
+.op-pm .lst button .ck{width:16px;flex:none;display:inline-flex}
+.op-pm .lst button .ck svg{opacity:0}
+.op-pm .lst button.on .ck svg{opacity:1}
+.op-pm .none{padding:16px 12px;font-size:14px;color:var(--sub)}
+/* 输入像 JSON 的用等宽字 */
+.op-in.js{font-family:var(--mono);font-size:13px}
+.op-pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:13px;background:var(--c-surface-well);border-radius:8px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -74,13 +99,17 @@ const AUDIT = [
   ["11-10 16:40", "linzhou", "重发投递", "hooks.xinghe.example/owa #dlv_0912", "10.2.4.18"],
 ];
 const PEOPLE = ["zhoulan", "linzhou", "xumu", "heqing", "chenxi", "tangyue", "luojing", "songdi"];
-const S = { tab: "usage", win: "7 天", queued: 14, running: 6, exp: null, f: { ag: "全部智能体", st: "全部状态", src: "全部来源", who: "全部账号" }, moreRuns: false, sel: null, at: "全部操作", aw: "全部操作者", moreAudit: false, loading: false };
+/* 账号选择器能搜到的全部账号（含没出现在列表里的老账号、已停用的） */
+const ALL_ACC = [...PEOPLE, "wanglei", "chenyifan", "liuqiang", "sunmo", "gaoyan", "fangyu", "dengke", "jiangning", "huxin", "qianxiao", "weiran", "yangfan", "mengqi", "luyao", "baijing", "kongwei"];
+const OFF_ACC = ["liuqiang", "dengke", "kongwei"];
+const looksJson = (t) => /^\s*[{[]/.test(t);
+const S = { tab: "usage", win: "7 天", queued: 14, running: 6, exp: 0, f: { ag: "全部智能体", st: "全部状态", src: "全部来源", who: "全部账号" }, moreRuns: false, sel: null, at: "全部操作", aw: "全部操作者", moreAudit: false, loading: false };
 
 OWA.dockDrawer = true; // 平台运行：详情栏常驻在列表右侧，进来默认看第一条
 OWA.mount({ nav: "admin", body: `<div class="bwrap">${sideNav("admin")}<main class="main" id="op-main"></main></div>` });
 
 function render() {
-  history.replaceState(null, "", "#" + S.tab);
+  { const q = new URLSearchParams(); if (S.f.who !== "全部账号") q.set("who", S.f.who); if (S.aw !== "全部操作者") q.set("aw", S.aw); history.replaceState(null, "", (q.size ? "?" + q : location.pathname) + "#" + S.tab); } /* 换账号筛选同步写进地址，刷新、分享都还在这个账号 */
   $("#op-main").innerHTML = `<div class="ph"><div><h1>平台运行与用量</h1><p class="muted" style="margin:6px 0 0">全平台的 token 用量、所有账号的运行和操作记录。会话内容是私有的，这里看不到对话。</p></div></div>
     <div class="tabs" role="tablist">${[["usage", "平台用量"], ["runs", "平台运行"], ["audit", "平台审计"]].map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? "on" : ""}" data-a="op-tab" data-v="${k}">${t}</button>`).join("")}</div>
     <div style="display:contents" ${S.loading ? 'class="owa-boot" aria-busy="true"' : ""}>${S.tab === "usage" ? usage() : S.tab === "runs" ? runs() : audit()}</div>`;   /* 刷新时原地变成加载占位，版式不动 */
@@ -92,7 +121,7 @@ function usage() {
   const f = WF[S.win], tot = BYAGENT.reduce((s, r) => s + r[1], 0), fail = BYAGENT.reduce((s, r) => s + r[2], 0);
   const mx = Math.max(...DAYS.map((d) => d[1]));
   return `<div class="op-bar"><div class="seg" aria-label="时间窗">${Object.keys(WF).map((w) => `<button data-a="op-win" data-v="${w}" class="${w === S.win ? "on" : ""}">最近 ${w}</button>`).join("")}</div>
-      <button class="btn ghost sm" data-a="op-refresh">${ic("refresh", 14)}刷新</button>
+      ${refreshBtn()}
       <span class="muted small" style="margin-left:auto">花费按模型价目估算，实际扣费以 <a class="link" href="admin-billing.html">计费</a> 为准</span></div>
     <div class="op-stats">
       <div class="stat"><div class="muted small">总花费（估算）</div><div class="n">$ ${(184.3 * f).toFixed(2)}</div><div class="s">约 ${Math.round(13300 * f).toLocaleString()} 积分</div></div>
@@ -104,14 +133,15 @@ function usage() {
     <div class="op-two">
       <div class="card" style="overflow:hidden"><h3 class="op-h">按智能体</h3><table class="tb"><thead><tr><th>智能体</th><th class="op-num">运行</th><th class="op-num">失败</th><th class="op-num">失败率</th></tr></thead><tbody>
         ${BYAGENT.map((r) => `<tr><td>${r[0]}</td><td class="op-num">${Math.round(r[1] * f).toLocaleString()}</td><td class="op-num" ${r[2] / r[1] > 0.02 ? 'style="color:var(--bad)"' : ""}>${Math.round(r[2] * f)}</td><td class="op-num">${((r[2] / r[1]) * 100).toFixed(1)}%</td></tr>`).join("")}</tbody></table></div>
-      <div class="card" style="overflow:hidden"><h3 class="op-h">按天（UTC）<span class="muted small" style="font-weight:400;margin-left:8px">红色为失败</span></h3>
-        <div class="op-days">${DAYS.map((d) => `<div class="d" title="${d[0]}：${d[1]} 次，失败 ${d[2]}"><span class="small muted">${d[1].toLocaleString()}</span><div class="b" style="height:${(d[1] / mx) * 100}px"><i style="height:${Math.max(2, (d[2] / mx) * 100 * 4)}px"></i></div><span class="l">${d[0]}</span></div>`).join("")}</div>
+      <div class="card" style="overflow:hidden"><h3 class="op-h">按天（UTC）<span class="muted small" style="font-weight:400;margin-left:8px">红色为失败</span>${gap("B", "悬停即出提示")}</h3>
+        <div class="op-days">${DAYS.map((d) => `<div class="d" tabindex="0" aria-label="${d[0]}：${d[1]} 次，失败 ${d[2]}"><span class="tip" aria-hidden="true">${d[0]}：${d[1].toLocaleString()} 次，失败 ${d[2]}</span><span class="small muted">${d[1].toLocaleString()}</span><div class="b" style="height:${(d[1] / mx) * 100}px"><i style="height:${Math.max(2, (d[2] / mx) * 100 * 4)}px"></i></div><span class="l">${d[0]}</span></div>`).join("")}</div>
         <table class="tb" style="margin-top:8px"><thead><tr><th>日期</th><th class="op-num">运行</th><th class="op-num">失败</th></tr></thead><tbody>${DAYS.slice().reverse().slice(0, 4).map((d) => `<tr><td>${d[0]}</td><td class="op-num">${d[1].toLocaleString()}</td><td class="op-num">${d[2]}</td></tr>`).join("")}</tbody></table></div></div>
     <div class="card" style="overflow:hidden"><h3 class="op-h">运行明细 <span class="muted small" style="font-weight:400;margin-left:8px">点一行展开每个模型的 tokens</span></h3><table class="tb"><thead><tr><th>时间</th><th>账号</th><th>智能体</th><th class="op-num">输入</th><th class="op-num">输出</th><th class="op-num">花费</th><th></th></tr></thead><tbody>
-      ${RUNS.filter((r) => r.tok !== "—").slice(0, 6).map((r, i) => `<tr class="click" data-a="op-exp" data-i="${i}"><td class="muted">${r.at}</td><td>${r.who}</td><td>${r.ag} <span class="muted small">${r.v}</span></td><td class="op-num">${r.tok}</td><td class="op-num">${(parseFloat(r.tok) * 0.18).toFixed(1)}k</td><td class="op-num">$ ${(parseFloat(r.tok) * 0.0061).toFixed(3)}${r.tok.includes("部分") ? ' <span class="tag warn">部分</span>' : ""}</td><td style="color:var(--sub);text-align:right">${ic(S.exp === i ? "down" : "chev", 15)}</td></tr>
-        ${S.exp === i ? `<tr class="op-exp"><td colspan="7"><table class="tb" style="background:var(--c-surface);border:1px solid var(--line2);border-radius:10px"><thead><tr><th>模型</th><th class="op-num">输入</th><th class="op-num">输出</th><th class="op-num">缓存读取</th><th class="op-num">缓存写入</th></tr></thead><tbody>
-          <tr><td class="op-mono">claude-sonnet-4-5</td><td class="op-num">${(parseFloat(r.tok) * 0.62).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.15).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.41).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.08).toFixed(1)}k</td></tr>
-          <tr><td class="op-mono">claude-haiku-4-5（子代理）</td><td class="op-num">${(parseFloat(r.tok) * 0.2).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.03).toFixed(1)}k</td><td class="op-num">0</td><td class="op-num">0</td></tr></tbody></table></td></tr>` : ""}`).join("")}</tbody></table></div>`;
+      ${RUNS.filter((r) => r.tok !== "—").slice(0, 6).map((r, i) => `<tr class="click" data-a="op-exp" data-i="${i}" tabindex="0" aria-expanded="${S.exp === i}"><td class="muted">${r.at}</td><td>${r.who}</td><td>${r.ag} <span class="muted small">${r.v}</span></td><td class="op-num">${r.tok}</td><td class="op-num">${(parseFloat(r.tok) * 0.18).toFixed(1)}k</td><td class="op-num">$ ${(parseFloat(r.tok) * 0.0061).toFixed(3)}${r.tok.includes("部分") ? ' <span class="tag warn">部分</span>' : ""}</td><td style="color:var(--sub);text-align:right">${ic(S.exp === i ? "down" : "chev", 15)}</td></tr>
+        ${S.exp === i ? `<tr class="op-exp"><td colspan="7"><table class="tb" style="background:var(--c-surface);border:1px solid var(--line2);border-radius:10px"><thead><tr><th>模型</th><th class="op-num">输入</th><th class="op-num">输出</th><th class="op-num">缓存读取</th><th class="op-num">缓存写入</th><th class="op-num">积分估算${gap("B")}</th></tr></thead><tbody>
+          <tr><td class="op-mono">claude-sonnet-4-5</td><td class="op-num">${(parseFloat(r.tok) * 0.62).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.15).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.41).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.08).toFixed(1)}k</td><td class="op-num">${Math.round(parseFloat(r.tok) * 3.9).toLocaleString()}</td></tr>
+          <tr><td class="op-mono">claude-haiku-4-5（子代理）</td><td class="op-num">${(parseFloat(r.tok) * 0.2).toFixed(1)}k</td><td class="op-num">${(parseFloat(r.tok) * 0.03).toFixed(1)}k</td><td class="op-num">0</td><td class="op-num">0</td><td class="op-num"><span class="muted">未定价</span></td></tr>
+          ${r.tok.includes("部分") ? '<tr class="op-part"><td colspan="6">有模型调用没有回报用量，按已知部分统计。</td></tr>' : ""}</tbody></table></td></tr>` : ""}`).join("")}</tbody></table></div>`;
 }
 
 /* ---------- 平台运行 ---------- */
@@ -120,27 +150,30 @@ function runs() {
   const f = S.f;
   const rows = all.filter((r) => (f.ag === "全部智能体" || r.ag === f.ag) && (f.st === "全部状态" || r.st === f.st) && (f.src === "全部来源" || r.src === f.src) && (f.who === "全部账号" || r.who === f.who));
   const sel = (k, opts) => `<select class="inp op-sel" data-f="${k}" aria-label="${opts[0]}">${opts.map((o) => `<option ${o === f[k] ? "selected" : ""}>${o}</option>`).join("")}</select>`;
-  return `<div class="op-bar">${sel("who", ["全部账号", ...PEOPLE])}${sel("ag", ["全部智能体", ...AGENTS, "竞品周报（新版）"])}${sel("st", ["全部状态", ...Object.keys(ST)])}${sel("src", ["全部来源", "工作台", "API 会话", "接口调用", "评测", "AI 编辑"])}
-      <button class="btn ghost sm" data-a="op-refresh">${ic("refresh", 14)}刷新</button><span class="muted small" style="margin-left:auto">${rows.length} 条</span></div>
+  return `<div class="op-bar">${picker("who", "全部账号", f.who)}${sel("ag", ["全部智能体", ...AGENTS, "竞品周报（新版）"])}${sel("st", ["全部状态", ...Object.keys(ST)])}${sel("src", ["全部来源", "工作台", "API 会话", "接口调用", "评测", "AI 编辑"])}
+      ${refreshBtn()}<span class="muted small" style="margin-left:auto">${rows.length} 条${S.moreRuns ? "" : "，还有更早的"}</span></div>
     <div class="card" style="overflow:hidden">${rows.length ? `<table class="tb"><thead><tr><th>时间</th><th>账号</th><th>智能体</th><th>来源</th><th>状态</th><th>输入</th><th class="op-num">耗时</th><th class="op-num">花费（tokens）</th></tr></thead><tbody>
-      ${rows.map((r) => `<tr class="click ${S.sel === r.id ? "sel" : ""}" data-a="op-run" data-id="${r.id}"><td class="muted">${r.at}</td><td>${r.who}</td><td>${r.ag} <span class="muted small">${r.v}</span></td><td>${r.src}</td><td><span class="tag ${ST[r.st]}">${r.st === "运行中" ? '<span class="spin" style="width:10px;height:10px;border-width:1.5px"></span>' : ""}${r.st}</span></td><td><div class="op-in">${esc(r.input)}</div></td><td class="op-num">${r.dur}</td><td class="op-num">${r.tok.replace("（部分）", "")}${r.tok.includes("部分") ? ' <span class="tag warn">部分</span>' : ""}</td></tr>`).join("")}</tbody></table>`
+      ${rows.map((r) => `<tr class="click ${S.sel === r.id ? "sel" : ""}" data-a="op-run" data-id="${r.id}" tabindex="0"><td class="muted">${r.at}</td><td>${r.who}</td><td>${r.ag} <span class="muted small">${r.v}</span></td><td>${r.src}</td><td><span class="tag ${ST[r.st]}">${r.st === "运行中" ? '<span class="spin" style="width:10px;height:10px;border-width:1.5px"></span>' : ""}${r.st}</span></td><td><div class="op-in ${looksJson(r.input) ? "js" : ""}" title="${esc(r.input)}">${esc(r.input)}</div></td><td class="op-num">${r.dur}</td><td class="op-num">${r.tok.replace("（部分）", "")}${r.tok.includes("部分") ? ' <span class="tag warn">部分</span>' : ""}</td></tr>`).join("")}</tbody></table>`
       : `<div class="empty-state"><div class="serif">没有符合条件的运行</div><p class="muted" style="margin:0 0 14px">换一个筛选条件试试。</p><button class="btn ghost sm" data-a="op-clear">清除筛选</button></div>`}</div>
-    <div style="text-align:center;margin-top:12px">${S.moreRuns ? '<span class="muted small">没有更早的运行了</span>' : '<button class="btn ghost sm" data-a="op-more-runs">加载更多</button>'}</div>`;
+    <div style="text-align:center;margin-top:12px">${S.moreRuns ? '<span class="muted small">没有更早的运行了</span>' : '<button class="btn ghost sm" data-a="op-more-runs" ${S.paging ? "disabled" : ""}>${S.paging ? "载入中…" : "加载更多"}</button>'}</div>`;
 }
 function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split("\n").map((l) => (l.startsWith("- ") ? `<li>${l.slice(2)}</li>` : `<div>${l}</div>`)).join("").replace(/(<li>.*<\/li>)/, "<ul>$1</ul>"); }
 function runDrawer() {
   const r = RUNS.concat(MORE_RUNS).find((x) => x.id === S.sel);
   const had = $("#owa-drawer");
   const live = r.st === "运行中" || r.st === "排队中";
+  const noChat = ["接口调用", "评测"].includes(r.src); /* 接口调用和评测没有对话可看（代码 hasChatTranscript） */
   openDrawer(`<div class="dh"><div style="min-width:0"><div style="font-weight:600;font-size:16px">${r.ag} <span class="muted" style="font-weight:400">${r.v}</span></div><div class="muted small">${r.who}@xinghe.example，${r.src}，${r.at}</div></div><button class="xbtn" data-a="owa-drawer-close" aria-label="关闭详情">${ic("x")}</button></div>
     <div class="db">
       <div class="row" style="margin-bottom:12px"><span class="tag ${ST[r.st]}">${r.st}</span><span class="muted small">耗时 ${r.dur}，${r.tok} tokens</span>
         ${live ? `<button class="btn danger sm" style="margin-left:auto" data-a="op-cancel">${ic("stop", 14)}取消运行</button>` : ""}</div>
-      <div class="dsec"><h4>输入</h4><div class="snap" style="margin:6px 0 0">${esc(r.input)}</div></div>
+      <div class="dsec"><h4>输入</h4>${looksJson(r.input) ? `<pre class="op-pre">${esc(r.input)}</pre>` : `<div class="snap" style="margin:6px 0 0">${esc(r.input)}</div>`}</div>
       ${r.err ? `<div class="dsec" style="border-color:var(--c-error-line)"><h4 style="color:var(--bad)">错误 <span class="tag bad" style="margin-left:6px">${r.err}</span></h4><p style="margin:6px 0 0">${esc(r.errMsg)}</p></div>` : ""}
-      ${r.ans ? (r.struct ? `<div class="dsec"><h4>结构化结果</h4><pre class="code" style="margin-top:6px;white-space:pre-wrap">${esc(r.ans)}</pre></div>` : `<div class="dsec"><h4>最终回答</h4><div class="op-md">${md(r.ans)}</div></div>`) : live ? `<div class="dsec"><h4>最终回答</h4><p class="muted" style="margin:6px 0 0">${r.st === "排队中" ? "还在排队，前面有 " + S.queued + " 个运行。" : "运行中，完成后显示。"}</p></div>` : ""}
-      <div class="dsec"><h4>标识</h4><div class="op-kv" style="margin-top:6px"><span class="k">runId</span><span class="op-mono">${r.id}</span><span class="k">taskId</span><span class="op-mono">${r.task}</span></div></div>
-      <div class="dsec"><h4>完整过程</h4>${r.own ? `<p class="muted small" style="margin:4px 0 10px">这是你自己的运行，可以在对话里查看完整过程。</p><a class="btn ghost sm" href="chat.html">${ic("chat", 14)}在对话里查看</a>`
+      ${r.ans ? (r.struct ? `<div class="dsec"><h4>结构化结果</h4><pre class="code" style="margin-top:6px;white-space:pre-wrap">${esc(r.ans)}</pre></div>` : `<div class="dsec"><h4>最终回答</h4><div class="op-md">${md(r.ans)}</div></div>`) : live ? `<div class="dsec"><h4>最终回答</h4><p class="muted" style="margin:6px 0 0">${r.st === "排队中" ? "还在排队，前面有 " + S.queued + " 个运行。" : "运行中，完成后显示。"}</p></div>`
+        : r.st === "已取消" ? `<div class="dsec"><h4>最终回答</h4><p class="muted" style="margin:6px 0 0">运行在完成前被取消，没有最终回答。已消耗的 tokens 照常计费。${gap("B")}</p></div>` : ""}
+      <div class="dsec"><h4>标识</h4><div class="op-kv" style="margin-top:6px"><span class="k">runId</span><span class="op-mono">${r.id}</span><span class="k">taskId</span><span class="row" style="gap:4px"><span class="op-mono">${r.task}</span><button class="ibtn" data-a="op-copy-task" aria-label="复制 taskId" title="复制 taskId">${ic("copy", 14)}</button>${gap("B", "复制")}</span></div></div>
+      <div class="dsec"><h4>完整过程</h4>${noChat ? `<p class="muted small" style="margin:4px 0 0">接口调用和评测不产生可查看的对话；完整过程可用 <code class="op-mono">GET /api/sessions/{id}/events</code> 读取事件流。${gap("B")}</p>`
+        : r.own ? `<p class="muted small" style="margin:4px 0 10px">这是你自己的运行，可以在对话里查看完整过程。</p><a class="btn ghost sm" href="chat.html" target="_blank" rel="noreferrer">${ic("chat", 14)}在对话里查看${ic("external", 13)}</a>${gap("B", "新标签打开")}`
         : `<p class="muted small" style="margin:4px 0 10px">会话是私有的，管理员也不能查看别人的对话过程。需要排查时，请联系 ${r.who}@xinghe.example 本人分享。</p><button class="btn ghost sm" disabled>${ic("lock", 14)}在对话里查看</button>`}</div>
     </div>`, 460);
   if (had) $("#owa-drawer").style.animation = "none";
@@ -152,36 +185,83 @@ function audit() {
   const all = S.moreAudit ? AUDIT.concat([["11-10 15:02", "zhoulan", "创建账号", "kongwei@xinghe.example（普通账号）", "10.2.0.7"], ["11-10 14:20", "heqing", "克隆智能体", "sql-helper → sql-helper-finance", "10.2.3.11"]]) : AUDIT;
   const rows = all.filter((r) => (S.at === "全部操作" || r[2] === S.at || typeOf(r[2]) === S.at) && (S.aw === "全部操作者" || r[1] === S.aw));
   return `<div class="op-bar"><select class="inp op-sel" id="op-at" style="min-width:200px" aria-label="操作类型"><option ${S.at === "全部操作" ? "selected" : ""}>全部操作</option>${Object.entries(AUDIT_TYPES).map(([g, ops]) => `<optgroup label="${g}"><option value="${g}" ${S.at === g ? "selected" : ""}>${g}（全部）</option>${ops.map((o) => `<option ${S.at === o ? "selected" : ""}>${o}</option>`).join("")}</optgroup>`).join("")}</select>
-      <select class="inp op-sel" id="op-aw" aria-label="操作者"><option>全部操作者</option>${PEOPLE.map((p) => `<option ${S.aw === p ? "selected" : ""}>${p}</option>`).join("")}</select>
-      <button class="btn ghost sm" data-a="op-refresh">${ic("refresh", 14)}刷新</button><span class="muted small" style="margin-left:auto">约 50 种操作类型，${rows.length} 条</span></div>
+      ${picker("aw", "全部操作者", S.aw)}
+      ${refreshBtn()}<span class="muted small" style="margin-left:auto">约 50 种操作类型，${rows.length} 条</span></div>
     <div class="card" style="overflow:hidden">${rows.length ? `<table class="tb"><thead><tr><th>时间</th><th>操作者</th><th>操作</th><th>内容</th><th>来源地址</th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td class="muted" style="white-space:nowrap">${r[0]}</td><td>${r[1]}</td><td><span class="tag ${/停用|删除|吊销|失败|下架/.test(r[2]) ? "bad" : ""}">${r[2]}</span></td><td>${esc(r[3])}</td><td class="op-mono">${r[4]}</td></tr>`).join("")}</tbody></table>`
       : `<div class="empty-state"><div class="serif">没有符合条件的操作记录</div><button class="btn ghost sm" data-a="op-aclear" style="margin-top:10px">清除筛选</button></div>`}</div>
-    <div style="text-align:center;margin-top:12px">${S.moreAudit ? '<span class="muted small">没有更早的记录了</span>' : '<button class="btn ghost sm" data-a="op-more-audit">加载更多</button>'}</div>`;
+    <div style="text-align:center;margin-top:12px">${S.moreAudit ? '<span class="muted small">没有更早的记录了</span>' : '<button class="btn ghost sm" data-a="op-more-audit" ${S.paging ? "disabled" : ""}>${S.paging ? "载入中…" : "加载更多"}</button>'}</div>`;
 }
 
 OWA.on("op-tab", (t) => { S.tab = t.dataset.v; S.sel = S.tab === "runs" ? RUNS[0]?.id ?? null : null; render(); });
 OWA.on("op-win", (t) => { S.win = t.dataset.v; render(); });
 OWA.on("op-exp", (t) => { const i = +t.dataset.i; S.exp = S.exp === i ? null : i; render(); });
-OWA.on("op-refresh", () => { S.loading = true; render(); setTimeout(() => { S.loading = false; S.queued = Math.max(3, S.queued - 5); S.running = 8; render(); toast("已刷新"); }, 600); });
+OWA.on("op-refresh", () => { if (S.loading) return; S.loading = true; render(); setTimeout(() => { S.loading = false; S.queued = Math.max(3, S.queued - 5); S.running = 8; render(); toast("已刷新"); }, 600); });
 OWA.on("op-run", (t) => { S.sel = t.dataset.id; render(); });
 OWA.on("op-clear", () => { S.f = { ag: "全部智能体", st: "全部状态", src: "全部来源", who: "全部账号" }; render(); });
 OWA.on("op-aclear", () => { S.at = "全部操作"; S.aw = "全部操作者"; render(); });
-OWA.on("op-more-runs", () => { S.moreRuns = true; render(); });
-OWA.on("op-more-audit", () => { S.moreAudit = true; render(); });
+/* 加载更多：按钮先变「载入中…」，到了直接接在后面 */
+OWA.on("op-more-runs", () => { S.paging = true; render(); setTimeout(() => { S.paging = false; S.moreRuns = true; render(); }, 500); });
+OWA.on("op-more-audit", () => { S.paging = true; render(); setTimeout(() => { S.paging = false; S.moreAudit = true; render(); }, 500); });
+OWA.on("op-copy-task", () => toast("taskId 已复制"));
 OWA.on("op-cancel", () => {
   const r = RUNS.concat(MORE_RUNS).find((x) => x.id === S.sel);
-  confirmBox({ title: "取消这次运行？", danger: true, ok: "取消运行", body: `<p>${r.who} 的「${r.ag}」运行会立即停止，已用掉的 tokens 照常计费，冻结的积分剩余部分退回。对方会在运行记录里看到「已取消」。</p>`,
+  confirmBox({ title: "取消这次运行？", danger: true, ok: "取消运行", body: r.st === "排队中" ? `<p>${r.who} 的「${r.ag}」运行会立即停止，排队中的运行不会产生费用。对方会在运行记录里看到「已取消」。</p>` : `<p>${r.who} 的「${r.ag}」运行会立即停止，已用掉的 tokens 照常计费，冻结的积分剩余部分退回。对方会在运行记录里看到「已取消」。</p>`,
     onOk: () => { r.st = "已取消"; r.dur = r.dur === "—" ? "0 秒" : r.dur; render(); toast("已取消运行 " + r.id); } });
 });
 document.addEventListener("click", (e) => { if (e.target.closest('[data-a="owa-drawer-close"]')) { S.sel = null; setTimeout(render, 0); } });
 document.addEventListener("change", (e) => {
   if (e.target.dataset.f) { S.f[e.target.dataset.f] = e.target.value; render(); }
   if (e.target.id === "op-at") { S.at = e.target.value; render(); }
-  if (e.target.id === "op-aw") { S.aw = e.target.value; render(); }
 });
+/* 键盘：运行行回车看详情；明细行回车或空格展开 */
+document.addEventListener("keydown", (e) => {
+  const tr = e.target.closest?.('tr[tabindex="0"][data-a]');
+  if (!tr || !(e.key === "Enter" || (e.key === " " && tr.dataset.a === "op-exp"))) return;
+  e.preventDefault(); tr.click();
+  const id = tr.dataset.id, i = tr.dataset.i;
+  (id ? $(`tr[data-id="${id}"]`) : $(`tr[data-a="op-exp"][data-i="${i}"]`))?.focus();
+});
+
+/* ---------- 账号选择器（代码 AccountPicker）：点开是搜索框，按邮箱边输边找，最多列 20 个 ---------- */
+function picker(k, all, v) {
+  const on = v !== all;
+  return `<button class="btn ghost op-pick" data-a="op-pick" data-k="${k}" data-all="${all}" role="combobox" aria-expanded="false" aria-label="${k === "who" ? "按账号筛选" : "按操作者筛选"}"><span class="v ${on ? "" : "ph"}">${on ? v + "@xinghe.example" : all}</span>${ic("down", 14)}</button>${k === "who" ? gap("B", "搜索账号") : ""}`;
+}
+function pickList(m, k, all, q) {
+  const cur = k === "who" ? S.f.who : S.aw, t = q.trim().toLowerCase();
+  const hit = ALL_ACC.filter((u) => (u + "@xinghe.example").includes(t)).slice(0, 20);
+  $(".lst", m).innerHTML = `${t ? "" : `<button data-a="op-pick-set" data-k="${k}" data-v="${all}" class="${cur === all ? "on" : ""}"><span class="ck">${ic("check", 15, 2)}</span>${all}</button>`}
+    ${hit.map((u) => `<button data-a="op-pick-set" data-k="${k}" data-v="${u}" class="${cur === u ? "on" : ""}"><span class="ck">${ic("check", 15, 2)}</span><span style="overflow:hidden;text-overflow:ellipsis">${u}@xinghe.example</span>${OFF_ACC.includes(u) ? '<span class="muted small" style="margin-left:auto">已停用</span>' : ""}</button>`).join("")}
+    ${hit.length ? "" : '<div class="none">没有匹配的账号</div>'}`;
+}
+OWA.on("op-pick", (t) => {
+  const r = t.getBoundingClientRect(), k = t.dataset.k, all = t.dataset.all;
+  const m = document.createElement("div");
+  m.className = "menu op-pm";
+  m.style.cssText = `position:fixed;top:${r.bottom + 6}px;left:${r.left}px;min-width:${Math.max(300, r.width)}px`;
+  m.innerHTML = `<div class="pin">${ic("search", 16)}<input placeholder="输入邮箱查找" aria-label="输入邮箱查找"></div><div class="lst"></div>`;
+  document.body.appendChild(m);
+  t.setAttribute("aria-expanded", "true");
+  pickList(m, k, all, "");
+  const inp = $("input", m);
+  inp.focus();
+  inp.addEventListener("input", () => pickList(m, k, all, inp.value));
+});
+OWA.on("op-pick-set", (t) => {
+  if (t.dataset.k === "who") S.f.who = t.dataset.v; else S.aw = t.dataset.v;
+  closeMenus(); render();
+});
+function refreshBtn() {
+  return `<button class="btn ghost sm ${S.loading ? "op-spin" : ""}" data-a="op-refresh" ${S.loading ? "disabled" : ""}>${ic("refresh", 14)}刷新</button>`;
+}
 const hh = location.hash.slice(1);
 if (["usage", "runs", "audit"].includes(hh)) S.tab = hh;
+/* 账号详情「相关记录」带着账号过来：?who= 筛平台运行，?aw= 筛平台审计（代码 ?account= / ?actor=） */
+const qs = new URLSearchParams(location.search);
+if (ALL_ACC.includes(qs.get("who"))) S.f.who = qs.get("who");
+if (ALL_ACC.includes(qs.get("aw"))) S.aw = qs.get("aw");
+if (S.tab === "runs") S.sel = RUNS.find((r) => S.f.who === "全部账号" || r.who === S.f.who)?.id ?? null;
 render();
 </script>
 </body>

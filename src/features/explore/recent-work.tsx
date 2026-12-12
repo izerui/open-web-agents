@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateCard } from "@/features/market/state-card";
 import { errorText, fetchJson } from "@/lib/fetch-json";
-import { formatTime } from "@/lib/format-time";
+import { formatShortTime } from "@/lib/format-time";
 import type { WorkStatus, WorkStep } from "@/lib/modules/session/domain/recent-work";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Check, Eye, FileText, MessageSquare, RefreshCw } from "lucide-react";
@@ -203,7 +203,7 @@ function WorkBoard({
                           x.status !== "running" && "text-muted-foreground",
                         )}
                       >
-                        {x.agent.name}，{formatTime(x.lastActiveAt)}
+                        {x.agent.name}，{formatShortTime(x.lastActiveAt)}
                       </span>
                     </span>
                   </span>
@@ -357,12 +357,12 @@ function Reply({ s }: { s: RecentSession }) {
     return (
       <>
         {text}
-        <div className="mt-2.5 rounded-md border border-success-line bg-success-surface px-4 py-3.5">
+        <div className="mt-2.5 rounded-xl border border-success-line bg-success-surface px-4 py-3.5">
           <p className="flex items-center gap-1.5 font-medium text-success-text">
             <Check className="size-4" strokeWidth={2} aria-hidden="true" />
             成果已交付
           </p>
-          <div className="mt-2.5 flex items-center gap-3 rounded-md border border-border bg-card px-3.5 py-3 max-sm:flex-wrap">
+          <div className="mt-2.5 flex items-center gap-2.5 rounded-lg border border-border bg-card px-3.5 py-3 max-sm:flex-wrap">
             <FileText className="size-5 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{s.file.name}</p>

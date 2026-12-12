@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Spinner } from "@/components/ui/spinner";
 import {
   type AdminModel,
   type AliasMapView,
@@ -22,26 +21,18 @@ import {
   type ProviderView,
   priceRows,
 } from "@/features/models/model-shared";
+import { PriceLines } from "@/features/models/price-lines";
+import { SkeletonTable } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
-import type { CapabilityKind } from "@/lib/modules/capabilities/domain/catalog";
 import { formatMarkupPercent } from "@/lib/modules/capabilities/domain/pricing";
 import { MODEL_ALIASES } from "@/lib/shared";
 import { cn } from "@/lib/utils";
-import { ChevronRight, Plus } from "lucide-react";
+import { AlertTriangle, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  AdminPage,
-  AdminTabs,
-  EmptyState,
-  Segmented,
-  TD,
-  TH,
-  TableCard,
-  useTabParam,
-} from "./admin-ui";
+import { AdminPage, AdminTabs, EmptyState, TD, TH, TableCard, useTabParam } from "./admin-ui";
 import { ProtoCpu, ProtoRefresh } from "./proto-icons";
 
 const TABS = [
@@ -78,7 +69,7 @@ export function ModelsPage() {
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     setLoading(true);
     try {
       const [o, m] = await Promise.all([
@@ -92,8 +83,10 @@ export function ModelsPage() {
       setModels(m.models);
       setError("");
       setLoaded(true);
+      return true;
     } catch (err) {
       setError(errorText(err));
+      return false;
     } finally {
       setLoading(false);
     }
@@ -121,10 +114,9 @@ export function ModelsPage() {
           <LoadError what="模型与提供者" message={error} onRetryAction={() => void load()} />
         </TableCard>
       ) : !loaded ? (
-        <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-          <Spinner className="size-4" />
-          正在加载…
-        </div>
+        <TableCard>
+          <SkeletonTable rows={4} cols={5} />
+        </TableCard>
       ) : (
         <>
           {error && (
@@ -142,7 +134,7 @@ export function ModelsPage() {
               providers={providers}
               aliases={aliases}
               loading={loading}
-              onReload={() => void load()}
+              onReload={() => void load().then((ok) => ok && toast.success("已刷新"))}
               onCreate={() => setCreating(true)}
             />
           )}
@@ -184,7 +176,7 @@ function ProvidersTab({
   const router = useRouter();
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2.5">
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">
           点一行进入提供者详情：凭证、按类型的接入地址、模型与价目。
         </p>
@@ -303,75 +295,80 @@ function ProvidersTab({
   );
 }
 
-/** 只读：跨提供者对比模型与售价；编辑在所属提供者的详情页。 */
+/**
+ * 只读：跨提供者对比模型与售价；编辑在所属提供者的详情页。
+ * 原型 overview():按类型分组,每组一个小标题(类型名 + 个数标签,未接入运行时的再加一个描边标签)和一张表。
+ */
 function ModelsTab({ models }: { models: AdminModel[] }) {
-  const [kind, setKind] = useState<CapabilityKind>("llm");
-  const list = models.filter((m) => m.kind === kind);
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <Segmented
-          label="模型类型"
-          value={kind}
-          onChange={setKind}
-          items={KIND_ORDER.map((k) => ({
-            value: k,
-            label: `${KIND_LABEL[k]} ${models.filter((m) => m.kind === k).length}`,
-          }))}
-        />
-        <p className="text-sm text-muted-foreground">点模型名到所属提供者页编辑价目。</p>
-      </div>
-      <TableCard>
-        {list.length === 0 ? (
-          <EmptyState title={`没有${KIND_LABEL[kind]}模型`}>
-            在提供者详情里按类型添加模型。
-          </EmptyState>
-        ) : (
-          <table className="owa-tb w-full min-w-[720px] border-collapse text-sm">
-            <caption className="sr-only">{KIND_LABEL[kind]}模型总览</caption>
-            <thead>
-              <tr>
-                {["模型", "提供者", "售价（积分）", "加价", "状态"].map((h) => (
-                  <th key={h} scope="col" className={TH}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((m) => (
-                <tr key={m.id}>
-                  <td className={TD}>
-                    {m.providerId ? (
-                      <Link
-                        href={`${providerHref(m.providerId, m.kind)}#model-${m.id}`}
-                        className="font-semibold underline-offset-4 hover:underline"
-                      >
-                        {m.name}
-                      </Link>
-                    ) : (
-                      <span className="font-semibold">{m.name}</span>
-                    )}
-                    <div className="font-mono text-xs text-muted-foreground">{m.modelId}</div>
-                  </td>
-                  <td className={TD}>{m.providerName ?? "未归属"}</td>
-                  <td className={cn(TD, "text-[13px] leading-6 whitespace-nowrap")}>
-                    {priceRows(m).map((r) => (
-                      <div key={r.meter}>
-                        {r.label}：<span className="font-medium">{r.saleCredits ?? "—"}</span>
-                      </div>
+      <p className="mb-1.5 text-sm text-muted-foreground">
+        所有提供者的模型和售价（只读）。改价请点模型名称到对应提供者里编辑。
+      </p>
+      {KIND_ORDER.map((kind, i) => {
+        const list = models.filter((m) => m.kind === kind);
+        return (
+          <section key={kind} aria-label={`${KIND_LABEL[kind]}模型`}>
+            <h2
+              className={cn(
+                "mb-2.5 flex items-center gap-2.5 text-lg font-semibold",
+                i === 0 ? "mt-1" : "mt-[22px]",
+              )}
+            >
+              {KIND_LABEL[kind]}
+              <Badge>{list.length} 个</Badge>
+              {kind !== "llm" && <Badge variant="outline">暂未接入运行时</Badge>}
+            </h2>
+            {list.length === 0 ? (
+              <div className="rounded-lg border border-line-soft bg-card px-[18px] py-3.5 text-sm text-muted-foreground shadow-card">
+                还没有{KIND_LABEL[kind]}模型
+              </div>
+            ) : (
+              <TableCard>
+                <table className="owa-tb w-full min-w-[720px] border-collapse text-sm">
+                  <caption className="sr-only">{KIND_LABEL[kind]}模型总览</caption>
+                  <thead>
+                    <tr>
+                      {["模型", "提供者", "售价（积分）", "加价", "状态"].map((h, j) => (
+                        <th key={h} scope="col" className={cn(TH, j === 0 && "w-[30%]")}>
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map((m) => (
+                      <tr key={m.id}>
+                        <td className={TD}>
+                          {m.providerId ? (
+                            <Link
+                              href={`${providerHref(m.providerId, m.kind)}#model-${m.id}`}
+                              className="font-semibold text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current"
+                            >
+                              {m.name}
+                            </Link>
+                          ) : (
+                            <span className="font-semibold">{m.name}</span>
+                          )}
+                          <div className="font-mono text-sm text-ink-tag">{m.modelId}</div>
+                        </td>
+                        <td className={TD}>{m.providerName ?? "未归属"}</td>
+                        <td className={TD}>
+                          <PriceLines rows={priceRows(m).slice(0, 2)} pick="saleCredits" bold />
+                        </td>
+                        <td className={TD}>{formatMarkupPercent(m.markupBp ?? 0)}%</td>
+                        <td className={TD}>
+                          {m.enabled ? <Badge variant="success">启用</Badge> : <Badge>停用</Badge>}
+                        </td>
+                      </tr>
                     ))}
-                  </td>
-                  <td className={TD}>{formatMarkupPercent(m.markupBp ?? 0)}%</td>
-                  <td className={TD}>
-                    {m.enabled ? <Badge variant="success">启用</Badge> : <Badge>停用</Badge>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </TableCard>
+                  </tbody>
+                </table>
+              </TableCard>
+            )}
+          </section>
+        );
+      })}
     </>
   );
 }
@@ -452,12 +449,12 @@ function AliasCard({
   }
 
   return (
-    <section className="max-w-[860px] rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5">
-      <h2 className="text-base font-semibold">默认模型路由</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+    <section className="max-w-[860px] rounded-lg border border-line-soft bg-card px-[22px] py-5 shadow-card">
+      <h2 className="mb-1 text-base font-bold">默认模型路由</h2>
+      <p className="mb-4 text-sm text-muted-foreground">
         智能体里写别名（如 sonnet）时，按这里的映射调用。四个别名必须用同一个提供者的模型。
       </p>
-      <label className="mt-4 grid max-w-80 gap-1.5 text-[13px] text-muted-foreground">
+      <label className="mb-3.5 grid max-w-80 gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
         所属提供者
         <NativeSelect
           aria-label="别名所属提供者"
@@ -468,22 +465,30 @@ function AliasCard({
           }}
         >
           {providers.map((p) => (
-            <option key={p.id} value={p.id}>
+            <option key={p.id} value={p.id} disabled={!p.enabled}>
               {p.name}
+              {p.enabled ? "" : "（已停用）"}
             </option>
           ))}
         </NativeSelect>
       </label>
-      <div className="mt-4 border-t border-line-soft">
+      {options.length === 0 && (
+        <p className="mb-4 flex items-center gap-3 rounded-md bg-surface-selected px-4 py-3 text-sm text-warning">
+          <AlertTriangle className="size-4 shrink-0" />
+          {providers.find((p) => p.id === providerId)?.name ?? "这个提供者"}
+          还没有启用的文本模型，先去添加模型。
+        </p>
+      )}
+      <div className="border-t border-line-soft">
         {MODEL_ALIASES.map((alias) => {
           const picked = byId.get(targets[alias] ?? "");
           return (
             <div
               key={alias}
-              className="grid items-center gap-x-4 gap-y-1.5 border-b border-line-soft py-3 sm:grid-cols-[110px_minmax(0,1fr)_200px]"
+              className="grid items-center gap-x-4 gap-y-1.5 border-b border-line-soft px-1 py-3.5 last:border-b-0 sm:grid-cols-[110px_minmax(0,1fr)_250px]"
             >
               <label htmlFor={`alias-${alias}`}>
-                <span className="block font-mono text-sm font-bold">{alias}</span>
+                <span className="block font-mono font-semibold">{alias}</span>
                 <span className="block text-xs text-muted-foreground">{usageText(alias)}</span>
               </label>
               <NativeSelect
@@ -492,43 +497,43 @@ function AliasCard({
                 value={targets[alias] ?? ""}
                 onChange={(e) => setTargets((t) => ({ ...t, [alias]: e.target.value }))}
               >
-                <option value="">选择模型</option>
+                <option value="">请选择模型</option>
                 {options.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name}({m.modelId})
+                    {m.name}（{m.modelId}）
                   </option>
                 ))}
               </NativeSelect>
-              <div className="text-xs leading-5 text-muted-foreground">
+              {/* 原型:「输入 X，输出 Y」换行「积分 / 百万 tokens」;没选是「未选择」 */}
+              <div className="text-xs text-muted-foreground">
                 {picked
-                  ? priceRows(picked)
-                      .slice(0, 2)
-                      .map((r) => (
-                        <div key={r.meter}>
-                          {r.label}：{r.saleCredits ?? "—"} 积分
-                        </div>
-                      ))
-                  : null}
+                  ? (() => {
+                      const [inRow, outRow] = priceRows(picked);
+                      return (
+                        <>
+                          {inRow?.item} {inRow?.saleCredits ?? "—"}，{outRow?.item}{" "}
+                          {outRow?.saleCredits ?? "—"}
+                          <br />
+                          积分 / {inRow?.unit}
+                        </>
+                      );
+                    })()
+                  : "未选择"}
               </div>
             </div>
           );
         })}
       </div>
-      {options.length === 0 && (
-        <p className="mt-3 text-sm text-warning-text">
-          这个提供者还没有启用的文本模型，先到它的详情页添加。
-        </p>
-      )}
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
-      <div className="mt-4 flex flex-wrap items-end gap-4">
+      <div className="mt-4 flex flex-wrap items-start gap-2.5">
         <div className="min-w-0 flex-1 text-xs text-muted-foreground">
           {aliases ? (
             <>
               <div>当前生效：{current?.name ?? aliases.providerId}</div>
-              <div className="mt-1 font-mono break-all text-ink-tag">
+              <div className="font-mono text-sm break-all text-ink-tag">
                 {MODEL_ALIASES.map(
                   (a) => `${a} → ${byId.get(aliases[a])?.modelId ?? aliases[a]}`,
-                ).join("  ")}
+                ).join("\u3000")}
               </div>
             </>
           ) : (
@@ -536,8 +541,13 @@ function AliasCard({
           )}
         </div>
         <Button
-          disabled={saving || MODEL_ALIASES.some((a) => !targets[a])}
+          disabled={saving}
           onClick={() => {
+            // 原型:按钮一直可点,没选全时提示
+            if (MODEL_ALIASES.some((a) => !targets[a])) {
+              toast.error("四个别名都要选一个模型");
+              return;
+            }
             setError("");
             setConfirming(true);
           }}
@@ -600,9 +610,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>添加提供者</DialogTitle>
-          <DialogDescription>
-            接入地址和 API Key 都可以稍后在详情里填。
-          </DialogDescription>
+          <DialogDescription>接入地址和 API Key 都可以稍后在详情里填。</DialogDescription>
         </DialogHeader>
         <form
           noValidate

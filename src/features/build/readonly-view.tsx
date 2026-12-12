@@ -74,7 +74,7 @@ export function ReadonlyView({ agent }: { agent: BuildAgent }) {
             <AgentAvatar id={agent.id} icon={agent.icon} size={48} />
             <div className="min-w-0">
               <div className="truncate font-display text-xl font-semibold">{agent.name}</div>
-              <div className="text-[13px] text-muted-foreground">{shareModeText(agent)}，只读</div>
+              <div className="text-xs text-muted-foreground">{shareModeText(agent)}，只读</div>
             </div>
           </div>
           {agent.description && (
@@ -88,7 +88,7 @@ export function ReadonlyView({ agent }: { agent: BuildAgent }) {
               {shareModeText({ ...agent, ownerName: null, author: null })}，只读
             </dd>
           </dl>
-          <Banner icon={<Lock />} className="mt-3 mb-3 text-[13px]">
+          <Banner icon={<Lock />} className="mt-3 mb-3 px-3.5 py-2.5">
             {market
               ? "这是市场上架的智能体，你可以直接使用，看不到它的提示词、技能和资料。"
               : "这是平台内置的智能体，所有账号都能直接使用。"}
@@ -116,9 +116,9 @@ export function ReadonlyView({ agent }: { agent: BuildAgent }) {
           {clone.dialog}
         </div>
         <div className="rounded-lg border border-line-soft bg-card shadow-card px-5 py-[18px] text-sm">
-          <div className="text-[13px] text-muted-foreground">发布状态</div>
+          <div className="text-xs text-muted-foreground">发布状态</div>
           <div className="mt-1">{publishedVersion ? `已发布 v${publishedVersion}` : "未发布"}</div>
-          <div className="mt-2.5 text-[13px] text-muted-foreground">你能用的版本</div>
+          <div className="mt-2.5 text-xs text-muted-foreground">你能用的版本</div>
           <div className="mt-1">
             {market && publishedVersion
               ? `市场版本 v${publishedVersion}（作者之后没审核的修改你看不到）`
@@ -131,7 +131,7 @@ export function ReadonlyView({ agent }: { agent: BuildAgent }) {
       <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-soft bg-card shadow-card max-lg:min-h-[480px]">
         <div className="flex flex-wrap items-center gap-3 border-b border-line-soft px-[18px] py-3">
           <span className="text-sm font-medium">使用信息</span>
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             模型、开场建议与接口契约；提示词、技能和资料不对使用者开放
           </span>
         </div>

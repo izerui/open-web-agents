@@ -124,11 +124,11 @@
   --radius-3xl: 18px;
   --radius-4xl: 22px;
 
-  /* 正文 14px、辅助 12px */
+  /* 正文 14px、辅助 12px;行高和原型一样一律 1.6(原型只在 body 上设 1.6,各处字号继承同一比例:14px→22.4、12px→19.2) */
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.375rem;
+  --text-sm--line-height: 1.6;
   --text-xs: 0.75rem;
-  --text-xs--line-height: 1.125rem;
+  --text-xs--line-height: 1.6;
   /* 阴影三档：细阴影（按钮、输入、选中项）、卡片、浮层（菜单、弹窗、⌘K、抽屉）。深色主题下自动换成更深的值 */
   --shadow-xs: var(--sh-hair);
   --shadow-sm: var(--sh-hair);
@@ -372,6 +372,12 @@
     color: var(--primary-hover);
     text-decoration-color: currentColor;
   }
+  /* 按下（原型 :is(.link,.tabs button,.stg):active）：文字链接、页签、阶段条按下时淡到 0.7 */
+  :is(a.underline, button.underline, [data-slot="button"][data-variant="link"]):active,
+  .owa-tabs > :is(button, a):active,
+  .owa-stages > button:active {
+    opacity: 0.7;
+  }
 
   /* 键盘焦点：主色 2px 外框（原型 :focus-visible） */
   :focus-visible {
@@ -413,6 +419,37 @@
   [aria-disabled="true"],
   [data-disabled] {
     cursor: not-allowed;
+  }
+
+  /* 交互状态基线（原型 owa.css「交互状态基线」）：能点、能输入的东西，底色、边框、文字色、阴影、透明度、
+     位移缩放旋转都 0.15 秒缓过去，不瞬间跳。用 :where 零特指度、放在 base 层，
+     组件自己写了 transition-* 的以组件为准。v4 的 translate / scale / rotate 是独立属性，要单独列上 */
+  :where(a[href], button, summary, [role="button"], [role="tab"], input, textarea, select) {
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease,
+      opacity 0.15s ease,
+      transform 0.15s ease,
+      translate 0.15s ease,
+      scale 0.15s ease,
+      rotate 0.15s ease;
+  }
+
+  /* 复选框、单选（原型 input[type=checkbox|radio] 与 label:has(> input)）：主色勾选；
+     包在 label 里时，悬停给框外一圈 3px 浅灰、按下轻缩到 0.9 */
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+  }
+  label:has(> input:is([type="checkbox"], [type="radio"]):not(:disabled)):hover > input {
+    outline: 3px solid var(--surface-muted);
+    outline-offset: 0;
+    border-radius: 3px;
+  }
+  label:has(> input:is([type="checkbox"], [type="radio"]):not(:disabled)):active > input {
+    scale: 0.9;
   }
 
   /* Styled scrollbar (matches open-agents) */
@@ -801,16 +838,139 @@
     opacity: 0;
   }
 }
+@keyframes owa-out-r {
+  to {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
 .owa-fade-in {
   animation: owa-fade 0.24s ease-out;
 }
 .owa-drawer-in {
   animation: owa-slide-in 0.25s ease-out;
 }
+/* 右侧抽屉(原型 .drawer):从右边 30px 滑进来 0.25 秒;关掉时往右 24px 淡出 0.16 秒(.drawer.closing) */
+.owa-sheet-r[data-state="open"] {
+  animation: owa-slide-in 0.25s ease-out;
+}
+.owa-sheet-r[data-state="closed"] {
+  animation: owa-out-r 0.16s ease-in forwards;
+}
+/* 左侧、上下的抽屉(窄屏导航、手机底部面板):同样 30px 滑进来、24px 退出,方向跟着边 */
+@keyframes owa-slide-in-l {
+  from {
+    transform: translateX(-30px);
+    opacity: 0;
+  }
+}
+@keyframes owa-out-l {
+  to {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@keyframes owa-slide-in-t {
+  from {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+}
+@keyframes owa-out-t {
+  to {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+@keyframes owa-slide-in-b {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+@keyframes owa-out-b {
+  to {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+.owa-sheet-l[data-state="open"] {
+  animation: owa-slide-in-l 0.25s ease-out;
+}
+.owa-sheet-l[data-state="closed"] {
+  animation: owa-out-l 0.16s ease-in forwards;
+}
+.owa-sheet-t[data-state="open"] {
+  animation: owa-slide-in-t 0.25s ease-out;
+}
+.owa-sheet-t[data-state="closed"] {
+  animation: owa-out-t 0.16s ease-in forwards;
+}
+.owa-sheet-b[data-state="open"] {
+  animation: owa-slide-in-b 0.25s ease-out;
+}
+.owa-sheet-b[data-state="closed"] {
+  animation: owa-out-b 0.16s ease-in forwards;
+}
+
+/* 原型 .rise:整块从下方 6px 浮上来 0.3 秒(新出现的一条、一块) */
+.owa-rise {
+  animation: owa-rise 0.3s ease-out;
+}
+/* 原型 .sec.open .sec-b(owa-open):展开的内容从上方 6px 落下淡入 0.26 秒 */
+@keyframes owa-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.owa-open {
+  animation: owa-open 0.26s var(--ease-out-soft);
+}
+/* 原型 flash(⑤ 改动落在哪):新建或改过的一行 / 一块底色从深一档的浅橙闪回浅橙,1.2 秒 */
+@keyframes owa-flash {
+  0% {
+    background-color: var(--fresh-flash);
+  }
+  100% {
+    background-color: var(--fresh);
+  }
+}
+.owa-flash {
+  animation: owa-flash 1.2s ease-out;
+}
+/* 原型 owa-grow-y / owa-grow-x:图表第一次出现时柱子从底部、用量条从左边长出 0.35 秒(之后切换范围不再长,由页面决定何时挂类) */
+@keyframes owa-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes owa-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.owa-grow-y {
+  transform-origin: bottom;
+  animation: owa-grow-y 0.35s var(--ease-out-soft) backwards;
+}
+.owa-grow-x {
+  transform-origin: left;
+  animation: owa-grow-x 0.35s var(--ease-out-soft) backwards;
+}
 @media (prefers-reduced-motion: reduce) {
   .owa-fade-in,
-  .owa-drawer-in {
-    animation: none;
+  .owa-drawer-in,
+  .owa-sheet-r,
+  .owa-sheet-l,
+  .owa-sheet-t,
+  .owa-sheet-b,
+  .owa-rise,
+  .owa-open,
+  .owa-flash,
+  .owa-grow-y,
+  .owa-grow-x {
+    animation: none !important;
   }
 }
 
@@ -859,12 +1019,24 @@
 .owa-dialog[data-state="closed"] {
   animation: owa-drop 0.14s ease-in forwards;
 }
-/* 下拉菜单（原型 .menu）：打开时从下方 6px 上浮淡入 0.18 秒；关掉时直接消失（原型是直接移除） */
+/* 带右上角关闭的弹窗（原型 #modal 里 .row > h3 + .xbtn）：标题行 36px 高，标题和关闭按钮在同一行垂直居中；右边给按钮让位 */
+.owa-dialog:has(> [data-slot="dialog-close"]) [data-slot="dialog-title"] {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding-right: 44px;
+}
+/* 下拉菜单、弹出层、下拉选项、悬停卡片（原型 .menu）：打开时从下方 6px 上浮淡入 0.18 秒；关掉时直接消失（原型是直接移除） */
 .owa-menu[data-state="open"] {
   animation: owa-rise 0.18s ease;
 }
+/* 提示气泡：原型只有系统 title 提示，这里只淡入，不位移（radix 的打开状态是 delayed-open / instant-open） */
+.owa-tip:is([data-state="delayed-open"], [data-state="instant-open"]) {
+  animation: owa-scrim-in 0.15s ease;
+}
 @media (prefers-reduced-motion: reduce) {
   .owa-menu,
+  .owa-tip,
   .owa-scrim,
   .owa-dialog,
   .owa-dialog > * {

@@ -269,7 +269,7 @@ export function PublishStage({
       />
       {justPublished !== null && (
         <div className="rise-in mb-[18px] flex items-center gap-4 rounded-lg border border-success-line bg-success-surface px-5 py-[18px] max-md:flex-wrap">
-          <span className="grid size-[46px] shrink-0 animate-in place-items-center rounded-full bg-success text-primary-foreground duration-500 zoom-in-50 fade-in motion-reduce:animate-none">
+          <span className="grid size-[46px] shrink-0 place-items-center rounded-full bg-success text-primary-foreground motion-safe:animate-[owa-pop_.5s_ease-out]">
             <Check className="size-6" strokeWidth={2.6} />
           </span>
           <div className="min-w-0 flex-1">
@@ -292,7 +292,7 @@ export function PublishStage({
             >
               <span
                 className={cn(
-                  "mt-px grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-line-dashed transition-all",
+                  "mt-px grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-line-dashed transition-all duration-300",
                   shown && it.ok && "border-success bg-success text-primary-foreground",
                   shown && !it.ok && "border-warning-line bg-warning-soft text-warning-text",
                 )}
@@ -300,9 +300,12 @@ export function PublishStage({
                 {!shown ? (
                   <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
                 ) : it.ok ? (
-                  <Check className="size-[15px]" strokeWidth={2.6} />
+                  <Check
+                    className="size-[15px] motion-safe:animate-[owa-pop_.35s_ease-out]"
+                    strokeWidth={2.6}
+                  />
                 ) : (
-                  <TriangleAlert className="size-3.5" />
+                  <TriangleAlert className="size-3.5 motion-safe:animate-[owa-pop_.35s_ease-out]" />
                 )}
               </span>
               <div className="min-w-0 flex-1">
@@ -338,7 +341,7 @@ export function PublishStage({
                       </Button>
                     </div>
                     {c.publishHint && (
-                      <div className="text-[13px] text-muted-foreground">{c.publishHint}</div>
+                      <div className="text-xs text-muted-foreground">{c.publishHint}</div>
                     )}
                   </div>
                 )}
@@ -363,7 +366,7 @@ export function PublishStage({
       <div className="mt-[26px] mb-2 text-[15px] font-semibold">
         版本（{versions?.length ?? 0}）
       </div>
-      <p className="mt-0 mb-1.5 text-[13px] text-muted-foreground">
+      <p className="mt-0 mb-1.5 text-xs text-muted-foreground">
         {listed && marketVersion != null
           ? `市场和分享入口当前使用 v${marketVersion}。`
           : "当前没有可供市场用户使用的版本。"}
@@ -396,7 +399,7 @@ export function PublishStage({
               {v.note || "（无说明）"}
             </span>
             <span className="text-xs text-muted-foreground">{formatTime(v.createdAt)}</span>
-            <div className="flex w-full flex-wrap gap-0.5 pl-12 max-md:pl-0">
+            <div className="-mt-1 flex w-full flex-wrap gap-0.5 pl-12 max-md:pl-0 [&_button:disabled]:bg-transparent [&_button:disabled]:text-muted-foreground [&_button:disabled]:opacity-85">
               <TextButton onClick={() => void showSnapshot(v.version, v.note)}>
                 <Eye />
                 查看快照
@@ -708,7 +711,7 @@ function SharePanel({
             <div className="font-medium">{lv.update ? "更新市场版本" : "申请上架市场"}</div>
             <div
               className={cn(
-                "text-[13px] text-muted-foreground",
+                "text-xs text-muted-foreground",
                 lv.tone === "bad" && "text-destructive",
                 lv.tone === "warn" && "text-warning-text",
                 lv.tone === "ok" && "text-success-text",
@@ -803,13 +806,14 @@ function SharePanel({
         </div>
       </div>
 
-      <SubHead>
-        <span>
-          分享给账号或组
-          <span className="ml-2 font-normal text-muted-foreground">
+      <SubHead
+        right={
+          <span className="text-xs text-muted-foreground">
             把上架的智能体直接推给对方，对方不用去市场里找；能用、能克隆，看不到定义
           </span>
-        </span>
+        }
+      >
+        分享给账号或组
       </SubHead>
       <form
         className="mb-2 flex flex-wrap items-center gap-2"

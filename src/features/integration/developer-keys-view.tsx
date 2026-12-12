@@ -159,19 +159,16 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
     setErrField(null);
     setBusy("issue");
     try {
-      const data = await fetchJson<{ plaintext?: string; key?: { id?: string } }>(
-        "/api/keys",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name,
-            agentId: keyAgent || undefined,
-            rateLimitPerMinute: keyLimit.trim() ? Number(keyLimit) : undefined,
-            expiresInDays: keyDays ? Number(keyDays) : undefined,
-          }),
-        },
-      );
+      const data = await fetchJson<{ plaintext?: string; key?: { id?: string } }>("/api/keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          agentId: keyAgent || undefined,
+          rateLimitPerMinute: keyLimit.trim() ? Number(keyLimit) : undefined,
+          expiresInDays: keyDays ? Number(keyDays) : undefined,
+        }),
+      });
       if (!data.plaintext || !data.key?.id) throw new Error("接口没有返回新密钥");
       setIssued({
         id: data.key.id,
@@ -612,8 +609,8 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                               description: (
                                 <span className="block text-foreground">
                                   「{k.name || "未命名"}」
-                                  <code className="font-mono">{keyLabel(k)}</code> 会
-                                  <b>立即失效</b>，正在用它的调用方马上会收到 401，不能撤销。
+                                  <code className="font-mono">{keyLabel(k)}</code> 会<b>立即失效</b>
+                                  ，正在用它的调用方马上会收到 401，不能撤销。
                                 </span>
                               ),
                               confirmLabel: "吊销",

@@ -3,7 +3,6 @@
 import { LoadError } from "@/components/load-error";
 import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   KIND_LABEL,
   KIND_ORDER,
@@ -16,7 +15,6 @@ import { errorText, fetchJson } from "@/lib/fetch-json";
 import type { Capability, CapabilityKind } from "@/lib/modules/capabilities/domain/catalog";
 import { STANDARD_METERS } from "@/lib/modules/capabilities/domain/pricing";
 import { cn } from "@/lib/utils";
-import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type PublicItem = Pick<Capability, "id" | "name" | "kind" | "rates" | "version"> & {
@@ -27,6 +25,9 @@ type PublicItem = Pick<Capability, "id" | "name" | "kind" | "rates" | "version">
 type Aliases = Record<"fable" | "opus" | "sonnet" | "haiku", string | undefined> | null;
 
 /** 每种类型的计价单位(价目表头) */
+/** 表头用原型的短写法（原型 account-prices.html：缓存读 / 缓存写） */
+const SHORT_ITEM: Record<string, string> = { 缓存读取: "缓存读", 缓存写入: "缓存写" };
+
 const UNIT_OF: Record<CapabilityKind, string> = {
   llm: "积分 / 百万 tokens",
   image: "积分 / 张",
@@ -97,16 +98,6 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
           })}
           <SlideIndicator kind="ink" memoKey="price-kind" />
         </fieldset>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="ml-auto shrink-0"
-          title="刷新价格"
-          aria-label="刷新价格"
-          onClick={() => setRefresh((v) => v + 1)}
-        >
-          <RefreshCw className="size-4" />
-        </Button>
       </div>
       <section
         aria-label={`${KIND_LABEL[kind]}价目`}
@@ -154,7 +145,7 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
                     </th>
                     {meters.map((m) => (
                       <th scope="col" key={m.meter} className={cn(tb.th, tb.right)}>
-                        {m.item || `每${m.unit}`}
+                        {SHORT_ITEM[m.item] ?? (m.item || `每${m.unit}`)}
                       </th>
                     ))}
                     {kind === "llm" && (
@@ -192,7 +183,7 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
                         {meters.map((m) => {
                           const price = perStandard(item.rates, m.meter, m.units);
                           return (
-                            <td key={m.meter} className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                            <td key={m.meter} className={cn(tb.td, tb.num, tb.right)}>
                               {price ? (
                                 creditsText(price.micro)
                               ) : (
@@ -202,7 +193,7 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
                           );
                         })}
                         {kind === "llm" && (
-                          <td className={cn(tb.td, "text-xs")}>{notes.join("，")}</td>
+                          <td className={cn(tb.td, "text-sm")}>{notes.join("，")}</td>
                         )}
                         <td className={cn(tb.td, tb.last)}>
                           {item.available ? (
@@ -220,7 +211,7 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
               </table>
             </div>
             {kind === "llm" && (
-              <p className="px-[22px] pt-3 pb-4 text-xs text-muted-foreground max-md:px-4">
+              <p className="px-[22px] pt-3 pb-4 text-sm text-muted-foreground max-md:px-4">
                 {example ? `${example}` : ""}
                 按实际用量与使用时的价格计算。运行开始时会按模型先冻结一部分积分，结束后按实际用量多退少补。
               </p>

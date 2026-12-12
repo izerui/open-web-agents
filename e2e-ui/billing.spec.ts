@@ -51,7 +51,7 @@ test.describe("积分与计费界面", () => {
       await expect(page.getByRole("term").filter({ hasText: /^冻结中$/ })).toBeVisible();
       await expect(page.getByTestId("balance-available")).toHaveText("0");
       await expect(page.getByTestId("balance-reserved")).toHaveText("0");
-      await expect(page.getByText("结束后按实际用量扣除")).toBeVisible();
+      await expect(page.getByText("多冻结的退还")).toBeVisible();
       await page.getByRole("tab", { name: "运行消耗", exact: true }).click();
       const row = page.getByTestId("run-charge").filter({ hasText: runId });
       await expect(row.locator("td").nth(4)).toHaveText("57.75");

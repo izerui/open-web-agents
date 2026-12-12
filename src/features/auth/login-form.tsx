@@ -267,7 +267,7 @@ export function LoginForm({
               <Button
                 type="button"
                 variant="link"
-                className="h-auto rounded-xs px-0 text-sm font-medium no-underline hover:underline max-md:min-h-11"
+                className="h-auto rounded-xs px-0 text-sm font-medium no-underline hover:underline active:opacity-70 max-md:min-h-11"
                 onClick={() => {
                   setMode(mode === "login" ? "register" : "login");
                   setError(null);

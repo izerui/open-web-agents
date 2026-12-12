@@ -1,3 +1,4 @@
+import { Coin } from "@/components/icons/coin";
 import type { Me } from "@/lib/use-me";
 import {
   Activity,
@@ -17,7 +18,6 @@ import {
   Store,
   Users,
 } from "lucide-react";
-import { Coin } from "@/components/icons/coin";
 
 /*
  * 全站导航与路由的唯一来源(coze-v3 信息架构,见 docs/design/spec/information-architecture.md)。

@@ -15,6 +15,10 @@
 .mk-quote{background:var(--c-surface-muted);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px;color:var(--c-ink-secondary)}
 .mk-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .mk-tabs{display:flex;align-items:center;gap:10px}
+/* 代码已有：上架申请的状态筛选与刷新（刷新时图标转圈，同 animate-spin 1s 匀速） */
+.mk-spin svg{animation:sp 1s linear infinite}
+.mk-name{color:inherit;text-decoration:none;text-underline-offset:4px}
+.mk-name:hover{text-decoration:underline}
 a.btn{text-decoration:none}
 </style>
 </head>
@@ -25,9 +29,9 @@ a.btn{text-decoration:none}
 "use strict";
 /* 平台管理，市场上架（原 /admin/market）＋ 新增「上架申请」队列（需后端） */
 const AG = [
-  ...MARKET.map((m) => ({ k: m.k, id: m.id, n: m.n, owner: m.by, v: m.v, cat: m.cat, listed: true, pub: true, open: true })),
-  { k: "expense-reviewer", id: "expense-reviewer", n: "报销审核助手", owner: "财务部 林舟", v: 3, cat: "", listed: false, pub: true, open: true },
-  { k: "currency", id: "fx-helper", n: "汇率换算", owner: "财务部 钱晓", v: 2, cat: "", listed: false, pub: true, open: false },
+  ...MARKET.map((m, i) => ({ k: m.k, id: m.id, n: m.n, owner: m.by, v: m.v, cat: m.cat, listed: true, pub: true, open: true, mv: i === 0 ? m.v - 1 : m.v, pending: i === 0 })),
+  { k: "expense-reviewer", id: "expense-reviewer", n: "报销审核助手", owner: "财务部 林舟", v: 3, cat: "", listed: false, pub: true, open: true, pending: true },
+  { k: "currency", id: "fx-helper", n: "汇率换算", owner: "财务部 钱晓", v: 2, cat: "", listed: false, pub: true, open: false, pending: true },
   { k: "default", id: "default", n: "通用助手", owner: "平台内置", v: 1, cat: "通用助手", listed: false, pub: true, open: true },
   { k: "rival", id: "rival-weekly-draft", n: "竞品周报（新版）", owner: "财务部 林舟", v: 0, cat: "", listed: false, pub: false, open: false },
   { k: "travel", id: "travel-planner", n: "差旅行程规划", owner: "行政部 高妍", v: 0, cat: "", listed: false, pub: false, open: false },
@@ -37,7 +41,15 @@ const APPS = [
   { aid: "fx-helper", by: "钱晓", at: "昨天 18:40", cat: "办公运营", note: "外币发票换算，按开票日汇率，给海外出差的同事用。", st: "待审" },
   { aid: "travel-planner", by: "高妍", at: "11-06", cat: "办公运营", note: "行程规划和酒店比价。", st: "已驳回", why: "还没有发布版本，发布后再申请。" },
 ];
-const S = { tab: "list", q: "", st: "全部", cat: "全部" };
+/* 代码已有（market-admin.tsx RequestsTab）：已上架智能体的「更新审核」、已通过带处理时间、作者撤回的申请 */
+APPS.unshift({ aid: MARKET[0].id, by: MARKET[0].by, at: "今天 16:20", cat: MARKET[0].cat, note: "补了两个评测用例，修正了引用格式。", st: "待审", update: true });
+APPS.push(
+  { aid: MARKET[1].id, by: MARKET[1].by, at: "11-02", cat: MARKET[1].cat, note: "", st: "已通过", done: "11-03 10:12" },
+  { aid: "rival-weekly-draft", by: "林舟", at: "11-01", cat: "研究分析", note: "竞品周报的新版本。", st: "已撤回", why: "作者撤回", done: "11-01 18:30" },
+);
+/* 申请状态筛选：默认只看待审核 */
+const AST = [["待审", "待审核"], ["已通过", "已通过"], ["已驳回", "已驳回"], ["已撤回", "已撤回"], ["全部", "全部"]];
+const S = { tab: "list", q: "", st: "全部", cat: "全部", ast: "待审", apLoading: false, apSkel: false };
 const A = (id) => AG.find((a) => a.id === id);
 
 OWA.mount({ nav: "admin", body: `<div class="bwrap">${sideNav("admin")}<main class="main" id="mk-main"></main></div>` });
@@ -65,12 +77,12 @@ function list() {
       <span class="muted small" style="margin-left:auto">显示 ${rows.length} 个</span></div>
     <div class="card" style="overflow:hidden">${rows.length ? `<table class="tb"><thead><tr><th>智能体</th><th>所有者</th><th>发布版</th><th>公开</th><th>类别</th><th>状态</th><th style="text-align:right">操作</th></tr></thead><tbody>
       ${rows.map((a) => `<tr>
-        <td><div class="row">${av(a.k, 30)}<div><div style="font-weight:600">${a.n}</div><div class="muted small" style="font-family:var(--mono)">${a.id}</div></div></div></td>
+        <td><div class="row">${av(a.k, 30)}<div><div style="font-weight:600">${a.listed ? `<a class="mk-name" href="market-detail.html">${a.n}</a>` : a.n}</div><div class="muted small" style="font-family:var(--mono)">${a.id}</div></div></div></td>
         <td>${a.owner}</td>
-        <td>${a.pub ? "v" + a.v : '<span class="muted">未发布</span>'}</td>
+        <td>${a.pub ? "v" + a.v : '<span class="muted">未发布</span>'}${a.listed && a.mv !== a.v ? `<div class="mk-why">市场上是 v${a.mv}${gap("B")}</div>` : ""}</td>
         <td>${a.open ? '<span class="tag line">已公开</span>' : '<span class="muted small">仅授权可见</span>'}</td>
         <td><select class="inp mk-cat" data-cat="${a.id}" aria-label="${a.n} 的类别" ${a.pub ? "" : "disabled"}><option value="">未分类</option>${CATS.slice(1).map((c) => `<option ${c === a.cat ? "selected" : ""}>${c}</option>`).join("")}</select></td>
-        <td>${a.listed ? '<span class="tag ok">已上架</span>' : '<span class="tag">未上架</span>'}</td>
+        <td><div class="row" style="gap:4px;flex-wrap:wrap">${a.listed ? '<span class="tag ok">已上架</span>' : '<span class="tag">未上架</span>'}${a.pending ? `<span class="tag warn">有待审申请</span>${gap("B")}` : ""}</div></td>
         <td style="text-align:right">${a.listed ? `<button class="btn danger sm" data-a="mk-off" data-id="${a.id}">下架</button>`
           : a.pub ? `<button class="btn sm" data-a="mk-on" data-id="${a.id}">上架</button>`
           : `<button class="btn sm" disabled title="还没有发布版本，所有者发布后才能上架">上架</button><div class="mk-why">未发布，不能上架</div>`}</td></tr>`).join("")}</tbody></table>`
@@ -78,21 +90,29 @@ function list() {
 }
 
 function apps() {
+  const shown = APPS.filter((x) => S.ast === "全部" || x.st === S.ast);
   return `<div class="banner info">${ic("info", 16)}<span>所有者在构建页「发布」阶段提交申请。通过后按所选类别上架到探索页；驳回会把原因通知给所有者。</span></div>
-    <div class="card">${APPS.map((x, i) => { const a = A(x.aid); return `<div class="mk-app">
+    <div class="row" style="margin-bottom:14px"><div class="seg" aria-label="按申请状态筛选">${AST.map(([v, t]) => `<button data-a="ap-st" data-v="${v}" class="${v === S.ast ? "on" : ""}">${t}</button>`).join("")}</div>
+      <button class="btn ghost sm ${S.apLoading ? "mk-spin" : ""}" data-a="ap-refresh" ${S.apLoading ? "disabled" : ""}>${ic("refresh", 14)}刷新</button>${gap("B", "状态筛选与刷新")}</div>
+    <div class="card" style="overflow:hidden">${S.apSkel ? OWA.skel.table(3, 2) : !shown.length ? `<div class="empty-state"><div class="serif">${S.ast === "待审" ? "没有待审核的申请" : "没有申请记录"}</div><p class="muted" style="margin:0">所有者在构建页「发布」阶段申请上架后，会出现在这里。</p></div>`
+    : shown.map((x) => { const i = APPS.indexOf(x), a = A(x.aid); return `<div class="mk-app">
       <div><div class="row">${av(a.k, 36)}<div><div style="font-weight:600;font-size:15px">${a.n} <span class="muted" style="font-weight:400">${a.pub ? "v" + a.v : "未发布"}</span></div><div class="muted small">${x.by} 申请于 ${x.at}</div></div></div>
-        <div class="mk-quote">${esc(x.note)}</div>
-        <div class="mk-meta"><span class="tag line">申请类别：${x.cat}</span>${a.open ? '<span class="tag line">已公开</span>' : '<span class="tag line">未公开</span>'}${a.pub ? '<span class="tag ok">评测已通过</span>' : '<span class="tag warn">没有发布版本</span>'}<a class="link small" style="align-self:center;margin-left:4px" href="market-detail.html">预览详情页</a></div></div>
+        ${x.note ? `<div class="mk-quote">${esc(x.note)}</div>` : '<p class="muted" style="margin:10px 0 0;font-size:14px">没有填写申请说明。</p>'}
+        <div class="mk-meta"><span class="tag line">申请类别：${x.cat}</span>${x.update ? `<span class="tag warn">更新审核：市场上是 v${a.mv}</span>${gap("B")}` : ""}${a.open ? '<span class="tag line">已公开</span>' : '<span class="tag line">未公开</span>'}${a.pub ? '<span class="tag ok">评测已通过</span>' : '<span class="tag warn">没有发布版本</span>'}<a class="link small" style="align-self:center;margin-left:4px" href="market-detail.html">预览详情页</a></div></div>
       <div style="display:flex;flex-direction:column;gap:8px;justify-content:center">
         ${x.st === "待审" ? `<div class="fld" style="margin:0"><label for="ap-cat${i}">上架到类别</label><select class="inp" id="ap-cat${i}">${CATS.slice(1).map((c) => `<option ${c === x.cat ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-          <div class="row"><button class="btn sm" style="flex:1" data-a="ap-ok" data-i="${i}" ${a.pub ? "" : "disabled"}>${ic("check", 14, 2)}通过并上架</button><button class="btn ghost sm" style="flex:1" data-a="ap-no" data-i="${i}">驳回</button></div>`
-        : x.st === "已通过" ? `<span class="tag ok" style="align-self:flex-start">已通过，已上架到「${x.cat}」</span>`
+          <div class="row"><button class="btn sm" style="flex:1" data-a="ap-ok" data-i="${i}" ${a.pub ? "" : "disabled"}>${ic("check", 14, 2)}${x.update ? "通过并更新" : "通过并上架"}</button><button class="btn ghost sm" style="flex:1" data-a="ap-no" data-i="${i}">驳回</button></div>`
+        : x.st === "已通过" ? `<span class="tag ok" style="align-self:flex-start">已通过，已上架到「${x.cat}」</span>${x.done ? `<div class="muted small">处理于 ${x.done}</div>` : ""}`
+        : x.st === "已撤回" ? `<span class="tag" style="align-self:flex-start">已撤回</span><div class="muted small">${esc(x.why)}，${x.done}</div>`
         : `<span class="tag bad" style="align-self:flex-start">已驳回</span><div class="muted small">原因：${esc(x.why)}</div>`}
       </div></div>`; }).join("")}</div>`;
 }
 
 OWA.on("mk-tab", (t) => { S.tab = t.dataset.v; render(); });
 OWA.on("mk-st", (t) => { S.st = t.dataset.v; render(); });
+/* 切状态：列表先换成加载占位再出结果；刷新：列表留着，只有刷新图标转圈（同 market-admin.tsx RequestsTab） */
+OWA.on("ap-st", (t) => { S.ast = t.dataset.v; S.apSkel = true; render(); setTimeout(() => { S.apSkel = false; render(); }, 400); });
+OWA.on("ap-refresh", () => { S.apLoading = true; render(); setTimeout(() => { S.apLoading = false; render(); }, 600); });
 OWA.on("mk-clear", () => { S.q = ""; S.st = "全部"; S.cat = "全部"; render(); });
 document.addEventListener("change", (e) => {
   if (e.target.id === "mk-fcat") { S.cat = e.target.value === "全部类别" ? "全部" : e.target.value; render(); }
@@ -111,8 +131,10 @@ OWA.on("mk-off", (t) => {
 });
 OWA.on("ap-ok", (t) => {
   const i = +t.dataset.i, x = APPS[i], a = A(x.aid), c = $("#ap-cat" + i).value;
+  if (x.update) return confirmBox({ title: `通过并把「${a.n}」更新到 v${a.v}？`, ok: "通过并更新", body: `<p>市场上的 v${a.mv} 换成 v${a.v}，类别「${c}」。</p>`,
+    onOk: () => { x.st = "已通过"; x.cat = c; x.done = "刚刚"; a.cat = c; a.mv = a.v; a.pending = false; render(); toast(`市场已更新到 v${a.v}`); } });
   confirmBox({ title: `通过并上架「${a.n}」？`, ok: "通过并上架", body: `<p>上架 v${a.v} 到「${c}」。所有者之后发布新版本时，市场自动跟随新的发布版。</p>`,
-    onOk: () => { x.st = "已通过"; x.cat = c; a.cat = c; a.listed = true; render(); toast(`已上架，已通知 ${x.by}`); } });
+    onOk: () => { x.st = "已通过"; x.cat = c; x.done = "刚刚"; a.cat = c; a.listed = true; a.pending = false; render(); toast(`已上架，已通知 ${x.by}`); } });
 });
 OWA.on("ap-no", (t) => {
   const i = +t.dataset.i, x = APPS[i], a = A(x.aid);
@@ -124,7 +146,7 @@ OWA.on("ap-no", (t) => {
 OWA.on("ap-no-ok", (t) => {
   const w = $("#ap-why").value.trim();
   if (!w) { $("#ap-why").style.borderColor = "var(--bad)"; return toast("请填写驳回原因", false); }
-  const x = APPS[+t.dataset.i]; x.st = "已驳回"; x.why = w; closeModal(); render(); toast("已驳回，已通知 " + x.by);
+  const x = APPS[+t.dataset.i]; x.st = "已驳回"; x.why = w; A(x.aid).pending = false; closeModal(); render(); toast("已驳回，已通知 " + x.by);
 });
 if (location.hash === "#apps") S.tab = "apps";
 render();

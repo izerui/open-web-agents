@@ -1011,3 +1011,51 @@ table.tb tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--c-primary)}
 table.tb td{white-space:nowrap}
 :is(.card,.tcard):has(> table.tb){overflow-x:auto}
 .drawer.docked .db .row{flex-wrap:wrap;row-gap:8px}
+
+/* =====================================================================
+   第二轮补画：代码里已有、原型原来没画的通用效果和小功能（参数照 src/components、src/app/globals.css）
+   ===================================================================== */
+/* 「代码已有、原型补画」标注：和「新增功能标注」同一个开关显示（owa.js codeHas()） */
+.gap.had{border-style:dotted}
+
+/* 滚动条（globals.css base 层）：10px 宽、透明轨道、全圆角滑块，平时 30% 灰、悬停 50%，滑块四周留 2px */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:rgb(107 104 96/30%);border-radius:999px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgb(107 104 96/50%);border:2px solid transparent;background-clip:content-box}
+
+/* 跳到主要内容（app-shell.tsx）：平时隐藏，按 Tab 第一下出现在左上角，回车把焦点移到主区 */
+.owa-skip{position:absolute;left:0;top:0;z-index:50;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;color:var(--ink);text-decoration:none}
+.owa-skip:focus{width:auto;height:auto;overflow:visible;clip-path:none;padding:12px;border-radius:var(--r-ctl);background:var(--c-surface)}
+
+/* 导航上的待办数量角标（use-admin-pending.tsx PendingBadge）：管理员视角，顶栏「管理」和侧栏「套餐与订单」后面，
+   有待确认的充值订单时出现：18px 高、最小 18px 宽、全圆角、橙色底白字、11px / 600、等宽数字，超过 99 写 99+ */
+.owa-pend{display:inline-flex;align-items:center;justify-content:center;height:18px;min-width:18px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--c-warning);color:var(--c-on-primary);font-size:11px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+
+/* 账号菜单的键盘操作（radix DropdownMenu）：方向键移到哪一项，哪一项就是悬停的底色，不画焦点框 */
+.owa-me-menu > :is(a,button):focus-visible{outline:none;background:var(--c-surface-hover)}
+
+/* toast 的几种样子（ui/sonner.tsx）：成功对勾 success-on-dark；出错、提醒的三角跟文字同色；说明（info）是 on-dark-muted 的圆 i；
+   纯消息（plain）不带图标；带第二行说明时说明 13px、on-dark-muted，两行间 2px；鼠标停在提示上时暂停计时 */
+#toast .t{pointer-events:auto;max-width:min(560px,calc(100vw - 32px));line-height:1.375}
+#toast .t.bad svg{color:var(--c-on-dark)}
+#toast .t.info svg{color:var(--c-on-dark-muted)}
+#toast .t .tc{display:flex;flex-direction:column;gap:2px;min-width:0}
+#toast .t .td{font-size:13px;color:var(--c-on-dark-muted)}
+
+/* 提示气泡（ui/tooltip.tsx）：给元素加 data-tip="文字"，悬停或键盘聚焦立刻出现（不延迟），在元素正上方、带小三角；
+   浮层底、line 细边、5px 圆角、12px 字、上下 6 左右 10、浮层阴影；只淡入 0.15 秒，不位移 */
+.owa-tipbox{position:fixed;z-index:110;width:max-content;max-width:280px;padding:6px 10px;border:1px solid var(--line);border-radius:5px;background:var(--c-surface);color:var(--ink);font-size:12px;line-height:1.6;text-wrap:balance;box-shadow:var(--sh-pop);pointer-events:none;animation:owa-tipin .15s ease}
+.owa-tipbox::after{content:"";position:absolute;left:50%;bottom:-3px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:var(--c-surface);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0 0 3px 0}
+@keyframes owa-tipin{from{opacity:0}}
+
+/* 一块数据没读到（load-error.tsx LoadError）：OWA.loadErr(什么, 原因, 重试动作, 小号)
+   大号：竖排、16px 内边距、12px 字；「××没读到」红字 500 带 14px 三角；原因灰字；28px 高的描边小按钮「重试」
+   小号（区块里一行）：横排可折行、8px 圆角、红色 30% 边、红色 5% 底、上下 8 左右 12 */
+.owa-loaderr{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;font-size:12px}
+.owa-loaderr.compact{flex-direction:row;flex-wrap:wrap;align-items:center;padding:8px 12px;border:1px solid color-mix(in srgb,var(--c-error) 30%,transparent);border-radius:var(--r-ctl);background:color-mix(in srgb,var(--c-error) 5%,transparent)}
+.owa-loaderr p{margin:0}
+.owa-loaderr .t{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--c-error)}
+.owa-loaderr .m{flex:1;min-width:0;color:var(--sub)}
+.owa-loaderr .btn{height:28px;padding:0 10px;gap:4px;font-size:12px}
+.owa-tipbox.below::after{bottom:auto;top:-3px;transform:translateX(-50%) rotate(225deg)}

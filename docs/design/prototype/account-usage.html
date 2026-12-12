@@ -38,6 +38,13 @@ table.tb th.au-r,.au-r{text-align:right}
 .au-sub td.c{padding:8px 12px;border-top:1px solid var(--line2);background:var(--c-surface-row-hover)}
 .au-exp{transition:transform .2s;color:var(--sub);display:inline-flex}
 tr.open .au-exp{transform:rotate(90deg)}
+/* 代码已有（usage/usage-view.tsx）：按天的柱子能用 Tab 聚焦，聚焦时立即出提示；展开行可用回车、空格开合 */
+.au-day{outline:none}
+.au-day:focus-visible .tip{display:block}
+.au-day:focus-visible i{opacity:.8}
+.au-ver{margin-left:4px;color:var(--sub)}
+.au-sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);cursor:pointer}
+.au-sw input{width:16px;height:16px;accent-color:var(--c-primary)}
 </style>
 </head>
 <body>
@@ -61,7 +68,9 @@ const DETAIL = [
   { t: "11-10 16:10", ag: "SQL 助手", k: "sql", st: "ok", usd: 0.010, models: [["claude-haiku-4-5", "4.8k", "0.6k", "2.0k", "0", 0.010]] },
   { t: "11-09 16:40", ag: "竞品周报（新版）", k: "rival", st: "failed", usd: 0.210, models: [["claude-sonnet-4-5", "46.0k", "6.3k", "21.4k", "3.0k", 0.198], ["claude-haiku-4-5", "—", "—", "—", "—", 0.012]], partial: true },
 ];
-let win = 30;
+/* 代码已有：token 数悬停看完整数字 */
+const FULL = { "612k": "612,384", "88k": "88,190", "4.21M": "4,213,906", "602k": "602,517", "16.3M": "16,302,775", "2.31M": "2,310,468", "49.8M": "49,812,330", "7.02M": "7,021,604" };
+let win = 30, loadErr = false, loading = false;
 const open = new Set();
 
 OWA.mount({
@@ -69,7 +78,7 @@ OWA.mount({
   body: `<div class="bwrap">${sideNav("account")}
     <main class="main">
       <div class="ph"><div><h1>用量分析</h1><p class="muted" style="margin:6px 0 0">你名下运行的 token 用量与模型成本估算，按 UTC 日期统计。</p></div>
-        <div class="seg" style="margin-left:auto" role="tablist" aria-label="时间窗" id="au-win"></div></div>
+        <div class="row" style="margin-left:auto;gap:16px"><label class="au-sw"><input type="checkbox" id="sw-err">原型：用量没读到</label><div class="seg" role="tablist" aria-label="时间窗" id="au-win"></div></div></div>
       <div class="banner info">${ic("info", 18)}<div>这里是按模型价目估算的成本（美元），用来看用量趋势；<b>实际扣费以积分页为准</b>，见 <a class="link" href="account-billing.html#cost">积分与套餐，运行消耗</a>。</div></div>
       <div id="au-body"></div>
     </main></div>`,
@@ -79,6 +88,12 @@ function seeded(i) { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Ma
 function render() {
   $("#au-win").innerHTML = [1, 7, 30, 90].map((d) => `<button role="tab" class="${win === d ? "on" : ""}" aria-selected="${win === d}" data-a="win" data-d="${d}">最近 ${d} 天</button>`).join("");
   const w = WIN[win];
+  if (loading) { $("#au-body").innerHTML = `<div class="au-stats" aria-busy="true">${[0, 1, 2, 3].map(() => `<div class="stat">${OWA.skel.lines(2)}</div>`).join("")}</div>`; return; }
+  /* 代码已有：用量没读到时说清原因，给「重试」（components/load-error.tsx） */
+  if (loadErr) {
+    $("#au-body").innerHTML = `<div class="empty-state"><div class="ei err">${ic("warn", 20)}</div><div class="serif">用量没读到${gap("B", "重试")}</div><p class="muted" style="margin:0 0 16px">网络请求失败（HTTP 502）。</p><button class="btn ghost" data-a="au-retry">${ic("refresh", 16)}重试</button></div>`;
+    return;
+  }
   const agents = BY_AGENT.map(([k, n, r, f]) => [k, n, Math.max(1, Math.round(r * w.k)), Math.round(f * w.k)]);
   const maxA = Math.max(...agents.map((a) => a[2]));
   const nDays = win === 1 ? 2 : win;
@@ -93,24 +108,24 @@ function render() {
     <div class="au-stats">
       <div class="stat"><div class="l">总花费（估算）</div><div class="n">$${w.usd.toFixed(2)}</div><div class="small muted">按模型价目估算，不含积分加价</div></div>
       <div class="stat"><div class="l">运行次数</div><div class="n">${w.runs.toLocaleString()}</div><div class="small muted">成功率 <b style="color:var(--ok)">${w.ok}%</b>，现在排队 ${w.q[0]}、在跑 ${w.q[1]}</div></div>
-      <div class="stat"><div class="l">输入 tokens</div><div class="n">${w.inT}</div><div class="small muted">含缓存读写，明细见下表</div></div>
-      <div class="stat"><div class="l">输出 tokens</div><div class="n">${w.outT}</div><div class="small muted">最近 ${win} 天</div></div>
+      <div class="stat"><div class="l">输入 tokens</div><div class="n"><span title="${FULL[w.inT]}">${w.inT}</span></div><div class="small muted">含缓存读写，明细见下表</div></div>
+      <div class="stat"><div class="l">输出 tokens</div><div class="n"><span title="${FULL[w.outT]}">${w.outT}</span></div><div class="small muted">最近 ${win} 天</div></div>
     </div>
     <div class="au-cols">
       <section class="card au-card"><div class="row"><h3>按智能体</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))"></i>未失败</span><span><i style="background:var(--bad)"></i>失败</span></div></div>
         ${agents.map(([k, n, r, f]) => `<div class="au-hb"><span class="nm">${av(k, 20)}${n}</span><div class="au-track" title="${n}：${r} 次，失败 ${f} 次" style="width:${(r / maxA) * 100}%"><span class="ok" style="width:${((r - f) / r) * 100}%"></span><span class="bad" style="width:${(f / r) * 100}%"></span></div><span class="v">${r.toLocaleString()} 次${f ? `，<span style="color:var(--bad)">${f} 失败</span>` : ""}</span></div>`).join("")}
       </section>
       <section class="card au-card"><div class="row"><h3>按天（UTC）</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))"></i>运行</span><span><i style="background:var(--bad)"></i>其中失败</span></div></div>
-        <div class="au-days" style="gap:${nDays > 40 ? 1 : 3}px" role="img" aria-label="最近 ${win} 天每天运行次数">${days.map((x) => `<div class="au-day"><span class="tip">${x.d}：${x.runs} 次，失败 ${x.fail}</span><i style="height:${((x.runs - x.fail) / maxD) * 100}%"></i><i class="f" style="height:${(x.fail / maxD) * 100}%;order:-1;border-radius:3px 3px 0 0"></i></div>`).join("")}</div>
+        <div class="au-days" style="gap:${nDays > 40 ? 1 : 3}px" role="img" aria-label="最近 ${win} 天每天运行次数">${days.map((x) => `<div class="au-day" tabindex="0" aria-label="${x.d}：${x.runs} 次，失败 ${x.fail}"><span class="tip" aria-hidden="true">${x.d}：${x.runs} 次，失败 ${x.fail}</span><i style="height:${((x.runs - x.fail) / maxD) * 100}%"></i><i class="f" style="height:${(x.fail / maxD) * 100}%;order:-1;border-radius:3px 3px 0 0"></i></div>`).join("")}</div>
         <div class="au-xl"><span>${days[0].d}</span>${nDays > 6 ? `<span>${days[Math.floor(nDays / 2)].d}</span>` : ""}<span>${days[nDays - 1].d}（今天）</span></div>
       </section>
     </div>
     <section class="card"><div class="row" style="padding:18px 22px 10px"><h3 style="margin:0;font-size:16px">运行明细</h3><span class="muted small">点一行展开每个模型的 tokens</span></div>
       <table class="tb"><thead><tr><th style="padding-left:22px;width:36px"></th><th>时间</th><th>智能体</th><th>状态</th><th class="au-r">模型数</th><th class="au-r" style="padding-right:22px">估算成本</th></tr></thead><tbody>
-      ${DETAIL.map((r, i) => `<tr class="click ${open.has(i) ? "open" : ""}" data-a="exp" data-i="${i}" aria-expanded="${open.has(i)}"><td style="padding-left:22px"><span class="au-exp">${ic("chev", 15)}</span></td><td class="au-num">${r.t}</td><td><span class="row" style="gap:8px">${av(r.k, 22)}${r.ag}</span></td>
+      ${DETAIL.map((r, i) => `<tr class="click ${open.has(i) ? "open" : ""}" data-a="exp" data-i="${i}" tabindex="0" aria-expanded="${open.has(i)}"><td style="padding-left:22px"><span class="au-exp">${ic("chev", 15)}</span></td><td class="au-num"><span title="2026-${r.t}:00">${r.t}</span></td><td><span class="row" style="gap:8px">${av(r.k, 22)}${r.ag}</span></td>
         <td><span class="tag ${r.st === "ok" ? "ok" : "bad"}">${r.st === "ok" ? "成功" : "失败"}</span>${r.partial ? ' <span class="tag warn" title="有模型没回报用量">部分</span>' : ""}</td><td class="au-r">${r.models.length}</td><td class="au-r au-num" style="padding-right:22px">$${r.usd.toFixed(3)}</td></tr>
         ${open.has(i) ? `<tr class="au-sub"><td colspan="6"><table><thead><tr><th style="padding-left:58px">模型</th><th class="au-r">输入</th><th class="au-r">输出</th><th class="au-r">缓存读</th><th class="au-r">缓存写</th><th class="au-r" style="padding-right:22px">估算成本</th></tr></thead><tbody>
-          ${r.models.map((m) => `<tr><td class="c" style="padding-left:58px;font-family:var(--mono);font-size:12.5px">${m[0]}</td>${m.slice(1, 5).map((v) => `<td class="c au-r au-num">${v}</td>`).join("")}<td class="c au-r au-num" style="padding-right:22px">$${m[5].toFixed(3)}</td></tr>`).join("")}
+          ${r.models.map((m) => `<tr><td class="c" style="padding-left:58px;font-family:var(--mono);font-size:12.5px">${m[0]}<span class="au-ver">v${m[6] || 3}</span></td>${m.slice(1, 5).map((v) => `<td class="c au-r au-num">${v}</td>`).join("")}<td class="c au-r au-num" style="padding-right:22px">$${m[5].toFixed(3)}</td></tr>`).join("")}
           ${r.partial ? `<tr><td class="c small" colspan="6" style="padding-left:58px;color:var(--warnt)">claude-haiku-4-5 这次调用没有回报用量，按已知部分统计。</td></tr>` : ""}
         </tbody></table></td></tr>` : ""}`).join("")}
       </tbody></table>
@@ -118,6 +133,16 @@ function render() {
     </section>`;
 }
 OWA.on("win", (el) => { win = +el.dataset.d; render(); });
+$("#sw-err").addEventListener("change", (e) => { loadErr = e.target.checked; render(); });
+OWA.on("au-retry", () => { loading = true; render(); setTimeout(() => { loading = false; loadErr = false; $("#sw-err").checked = false; render(); }, 1100); });
+/* 代码已有：明细行聚焦后回车、空格开合 */
+document.addEventListener("keydown", (e) => {
+  const tr = e.target.closest?.('tr[data-a="exp"]');
+  if (!tr || (e.key !== "Enter" && e.key !== " ")) return;
+  e.preventDefault();
+  const i = +tr.dataset.i; open.has(i) ? open.delete(i) : open.add(i); render();
+  $(`tr[data-a="exp"][data-i="${i}"]`)?.focus();
+});
 OWA.on("exp", (el) => { const i = +el.dataset.i; open.has(i) ? open.delete(i) : open.add(i); render(); });
 open.add(0);
 render();

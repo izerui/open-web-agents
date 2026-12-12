@@ -78,7 +78,8 @@ export function ContextWindowMeter({
             />
           </svg>
           <span className="max-md:hidden">
-            上下文 {percentageStr ?? "0%"}，累计 {formatContextWindowTokens(totalProcessed ?? 0)} token
+            上下文 {percentageStr ?? "0%"}，累计 {formatContextWindowTokens(totalProcessed ?? 0)}{" "}
+            token
           </span>
           <span className="md:hidden">{percentageStr ?? "0%"}</span>
         </button>

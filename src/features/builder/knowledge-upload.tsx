@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { errorText } from "@/lib/fetch-json";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, HelpCircle, Loader2, Plus, Upload, XCircle } from "lucide-react";
@@ -77,7 +77,7 @@ export function KnowledgeUpload({
     <div className="space-y-2">
       <div
         className={cn(
-          "rounded-md border-[1.5px] border-dashed border-line-dashed bg-surface-subtle px-4 py-4 text-center transition-colors",
+          "rounded-md border-[1.5px] border-dashed border-line-dashed bg-surface-subtle px-4 py-4 text-center transition-all duration-150",
           dragging && "border-foreground bg-surface-hover-strong",
           busy && "opacity-60",
         )}
@@ -101,7 +101,8 @@ export function KnowledgeUpload({
           <span>{busy ? "正在提取文字…" : "把文件拖到这里，或"}</span>
           <label
             className={cn(
-              "inline-flex h-8 cursor-pointer items-center rounded-sm border border-border bg-card px-3 text-[13px] hover:bg-surface-muted hover:border-line-hover has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring max-md:h-11",
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring max-md:h-11",
               busy && "pointer-events-none",
             )}
           >
@@ -118,17 +119,13 @@ export function KnowledgeUpload({
             />
           </label>
           {onManualAdd && (
-            <button
-              type="button"
-              onClick={onManualAdd}
-              className="inline-flex h-8 items-center gap-1 rounded-sm border border-border bg-card px-3 text-[13px] hover:bg-surface-muted hover:border-line-hover max-md:h-11"
-            >
+            <Button variant="outline" size="sm" onClick={onManualAdd} className="max-md:h-11">
               <Plus className="size-3.5" />
               手动添加
-            </button>
+            </Button>
           )}
         </div>
-        <div className="mt-1.5 text-xs text-muted-foreground">
+        <div className="mt-1.5 text-sm text-muted-foreground">
           支持 PDF、Word（.docx）、PPT（.pptx）、Excel（.xlsx）、文本，单个 20MB
           以内；只保存提取出的文字，长文档自动切成多篇
         </div>

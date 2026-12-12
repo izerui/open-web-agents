@@ -1,5 +1,6 @@
 "use client";
 
+import { Coin } from "@/components/icons/coin";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -12,7 +13,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { loginHref } from "@/lib/nav/login-next";
 import { meMenuItems } from "@/lib/nav/routes";
-import { Coin } from "@/components/icons/coin";
 import { initialsOf, isAdminView, useMe } from "@/lib/use-me";
 import { Lock, LogIn, LogOut, type LucideIcon, ScrollText, ShieldCheck } from "lucide-react";
 import Link from "next/link";

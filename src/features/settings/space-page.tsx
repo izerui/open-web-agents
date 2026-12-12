@@ -35,14 +35,14 @@ export function SpacePage({
       <div
         className={cn(
           // 宽屏(与原型、maas 一致):铺满主区,左右各 34px,不再限宽居中;narrow 只给单列表单用
-          "w-full px-[34px] pt-7 pb-12 max-md:px-4 max-md:pt-5",
+          "w-full px-[34px] pt-7 pb-7 max-md:px-4 max-md:pt-5",
           width === "narrow" && "max-w-3xl",
           TABLE_INSET[tableInset],
         )}
       >
         <header className="mb-[18px] flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="min-w-0 flex-1 basis-72">
-            <h1 className="text-2xl leading-tight font-semibold">{title}</h1>
+            <h1 className="text-2xl leading-[1.2] font-semibold">{title}</h1>
             {subtitle && (
               <p className="mt-1.5 text-sm text-muted-foreground max-md:text-base">{subtitle}</p>
             )}
@@ -64,9 +64,10 @@ export function SpacePage({
  * 比 globals.css .owa-tb 的 16px 宽。.owa-tb 不在 layer 里,这里要 ! 才盖得过;窄屏回到 16px。
  * 只作用在 SpacePage 里 —— 同一批组件在管理页(SpaceShell)里仍是 16px,与管理原型一致。
  */
+// 只管表格自己的行(> thead/tbody/tfoot > tr > 格),不碰嵌在格子里的子表和跨列的展开格
 const TABLE_INSET = {
-  22: "md:[&_.owa-tb_:is(th,td):first-child]:pl-[22px]! md:[&_.owa-tb_:is(th,td):last-child]:pr-[22px]!",
-  20: "md:[&_.owa-tb_:is(th,td):first-child]:pl-5! md:[&_.owa-tb_:is(th,td):last-child]:pr-5!",
+  22: "md:[&_.owa-tb:not(td_.owa-tb)>*>tr>:not([colspan]):first-child]:pl-[22px]! md:[&_.owa-tb:not(td_.owa-tb)>*>tr>:not([colspan]):last-child]:pr-[22px]!",
+  20: "md:[&_.owa-tb:not(td_.owa-tb)>*>tr>:not([colspan]):first-child]:pl-5! md:[&_.owa-tb:not(td_.owa-tb)>*>tr>:not([colspan]):last-child]:pr-5!",
 } as const;
 
 /** 原型 .banner:页内说明条 */

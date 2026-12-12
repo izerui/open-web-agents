@@ -40,6 +40,27 @@
 .ex-proto .seg[hidden]{display:none}
 .ex-proto .seg{padding:2px}.ex-proto .seg button{height:24px;padding:0 10px;font-size:12px}
 .mcard .meta .tag.line{color:var(--c-ink-tag)}
+/* ---- 以下是代码里已有、原型补画的效果 ---- */
+/* 输入框聚焦时整块描橙边（ask-panel.tsx focus-within:border-brand） */
+.askbox:focus-within{border-color:var(--c-brand)}
+/* 推荐还在找时发送键变淡、不能再点（disabled:opacity-60） */
+.hero .sendbtn:disabled{opacity:.6;cursor:default}
+/* 推荐加载中：14px 灰圈＋深色转头（ask-panel.tsx 「正在找合适的智能体…」） */
+.ex-sug-load{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;font-size:13px;color:var(--sub)}
+.ex-sug-load .spin{width:14px;height:14px;border-color:var(--c-line-strong);border-top-color:var(--ink)}
+/* 带了附件时推荐框里的说明条 */
+.ex-sug-file{margin:6px 12px 4px;padding:8px 12px;border-radius:var(--r-ctl);background:var(--c-surface-muted);font-size:13px;color:var(--c-ink-tag)}
+/* 刷新进行中不能再点（outline 按钮 disabled:opacity-50） */
+.ex-ref:disabled{opacity:.5;pointer-events:none}
+/* 卡片名称悬停加下划线（market-section.tsx 名称是进详情的链接） */
+.mcard .nm:hover{text-decoration:underline}
+/* 最近会话加载占位：左边 3 条 56px 高的会话行、右边一整块（recent-work.tsx Skeleton） */
+.ex-wskel{display:grid;grid-template-columns:330px 1fr;min-height:300px;margin-top:24px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--c-surface-panel)}
+.ex-wskel>div{padding:20px;display:flex;flex-direction:column;gap:8px}
+.ex-wskel>div+div{padding:28px}
+.ex-wskel i{display:block;border-radius:14px;background:linear-gradient(90deg,var(--c-surface-muted) 0%,var(--c-surface-subtle) 50%,var(--c-surface-muted) 100%) 0 0/200% 100%;animation:owa-shim 1.2s linear infinite}
+.ex-wskel>div+div i{border-radius:12px;flex:1}
+.band .ex-state{margin-top:24px}
 </style>
 </head>
 <body>
@@ -69,7 +90,7 @@ const WORK = {
 };
 const RECENT = SESSIONS.filter((s) => !s.archived).slice(0, 5);
 
-const S = { cat: "全部", q: "", sort: "hot", work: 0, load: "ok", attach: false, sug: "" };
+const S = { cat: "全部", q: "", sort: "hot", work: 0, load: "ok", wload: "ok", attach: false, sug: "", sugBusy: false };
 
 OWA.mount({
   nav: "explore",
@@ -82,7 +103,7 @@ OWA.mount({
         <textarea id="ex-ask" aria-label="想交给它什么事" placeholder="比如：做一个审核报销单的助手，超过 5000 元提醒我"></textarea>
         <div class="bar">
           <span id="ex-att"></span>
-          <button class="ibtn" data-a="ex-attach">${ic("clip", 16)}添加文件</button>
+          <button class="ibtn" data-a="ex-attach" id="ex-attach-btn">${ic("clip", 16)}添加文件</button>
           <span class="muted small">回车发送，Shift＋回车换行</span>${gap("A1", "意图推荐")}
           <button class="sendbtn" data-a="ex-send" aria-label="发送">${ic("up", 18, 2)}</button>
         </div>
@@ -94,7 +115,7 @@ OWA.mount({
     </div>
     <div class="band">
       <div class="row" style="align-items:flex-end"><div><div class="row" style="gap:8px"><h2>你的 AI 同事正在工作</h2>${gap("A2")}</div>
-        <p class="muted" style="margin:0;font-size:16px">最近交给它们的 ${RECENT.length} 件事。点开看过程，或者到对话里接着交代下一项。</p></div>
+        <p class="muted" id="ex-work-sub" style="margin:0;font-size:16px">最近交给它们的 ${RECENT.length} 件事。点开看过程，或者到对话里接着交代下一项。</p></div>
         <a class="btn ghost" style="margin-left:auto;text-decoration:none" href="chat.html">${ic("chat", 16)}全部会话</a></div>
       <div class="working" id="ex-work"></div>
     </div>
@@ -107,11 +128,18 @@ OWA.mount({
   </div>
   <div class="ex-proto" title="原型演示用，不属于产品界面"><button data-a="ex-proto-t">原型开关：市场状态</button>
     <div class="seg" id="ex-proto" hidden>${[["ok", "正常"], ["loading", "加载中"], ["error", "加载失败"], ["none", "还没有上架"]].map(([v, n]) => `<button data-a="ex-proto" data-v="${v}" class="${v === "ok" ? "on" : ""}">${n}</button>`).join("")}</div>
+    <span id="ex-wproto-l" hidden>最近会话</span><div class="seg" id="ex-wproto" hidden>${[["ok", "正常"], ["loading", "加载中"], ["error", "加载失败"], ["none", "还没有"]].map(([v, n]) => `<button data-a="ex-wproto" data-v="${v}" class="${v === "ok" ? "on" : ""}">${n}</button>`).join("")}</div>
   </div>`,
 });
 
 /* ---------- 最近会话 ---------- */
 function renderWork() {
+  $$("#ex-wproto button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.wload));
+  $("#ex-work-sub").textContent = S.wload === "none" || S.wload === "error" ? "交给它们的事会出现在这里。" : `最近交给它们的 ${RECENT.length} 件事。点开看过程，或者到对话里接着交代下一项。`;
+  /* 加载 / 失败 / 还没有：recent-work.tsx 的三种状态，样式和市场区同一套 */
+  if (S.wload === "loading") { $("#ex-work").innerHTML = `<div class="ex-wskel" aria-busy="true"><div>${"<i style=\"height:56px\"></i>".repeat(3)}</div><div><i></i></div></div>`; return; }
+  if (S.wload === "error") { $("#ex-work").innerHTML = `<div class="ex-state"><div class="ei err">${ic("warn", 20)}</div><div class="serif">最近会话加载失败${codeHas()}</div><p>网络异常或服务暂时不可用（请求超时）</p><div class="row"><button class="btn" data-a="ex-wretry">${ic("refresh", 16)}重试</button></div></div>`; return; }
+  if (S.wload === "none") { $("#ex-work").innerHTML = `<div class="ex-state"><div class="ei">${ic("chat", 20)}</div><div class="serif">还没有交给它们的事${codeHas()}</div><p>在上面说一件事，或者从下面的市场里挑一个智能体开始。</p></div>`; return; }
   const s = RECENT[S.work], w = WORK[s.id];
   $("#ex-work").innerHTML = `<div class="wlist"><div class="lab">最近 ${RECENT.length} 个会话</div>
     ${RECENT.map((x, i) => `<button class="witem ${i === S.work ? "on" : ""}" data-a="ex-work" data-i="${i}">${av(x.k, 36)}<div style="min-width:0"><div class="t">${esc(x.t)}</div>
@@ -137,9 +165,9 @@ function renderTools() {
   const n = S.load === "ok" ? MARKET.length : 0;
   $("#ex-tools").innerHTML = `<div class="seg" role="tablist" aria-label="分类">${CATS.map((c) => `<button data-a="ex-cat" data-c="${c}" class="${c === S.cat ? "on" : ""}">${c}</button>`).join("")}</div>
     <span class="ex-count">已上架 <b>${S.load === "ok" ? n : S.load === "none" ? 0 : "—"}</b> 个</span>
-    <div class="ex-search"><span>${ic("search", 18)}</span><input class="inp" id="ex-q" placeholder="搜索名称或说明" aria-label="搜索名称或说明" value="${esc(S.q)}"></div>
+    <div class="ex-search"><span>${ic("search", 18)}</span><input class="inp" id="ex-q" type="search" maxlength="200" placeholder="搜索名称或说明" aria-label="搜索名称或说明" value="${esc(S.q)}"></div>
     <div class="seg" aria-label="排序"><button data-a="ex-sort" data-v="hot" class="${S.sort === "hot" ? "on" : ""}">最常用</button><button data-a="ex-sort" data-v="new" class="${S.sort === "new" ? "on" : ""}">最新</button></div>
-    <button class="ex-ref" data-a="ex-refresh" title="刷新" aria-label="刷新">${ic("refresh", 17)}</button>`;
+    <button class="ex-ref" data-a="ex-refresh" title="刷新" aria-label="刷新" ${S.load === "loading" ? "disabled" : ""}>${ic("refresh", 17)}</button>`;
   $("#ex-q").addEventListener("input", (e) => { S.q = e.target.value; renderMarket(); });
 }
 function card(m) {
@@ -178,21 +206,36 @@ function load(ms = 900) {
 function protoSel(v) { $$("#ex-proto button").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); }
 
 /* ---------- 说一件事 → 推荐 ---------- */
-function send(text) {
+/* 推荐框：第一次出现时浮上来；再发一次只换里面的内容，不重新浮现（ask-panel.tsx Suggestions 一直挂着） */
+const FILE = "11月差旅发票.zip";
+function sugShell(text) {
+  const desc = encodeURIComponent(text);
+  const box = $("#ex-sug .suggest") || ($("#ex-sug").innerHTML = '<div class="suggest rise" role="region" aria-label="推荐" aria-live="polite"></div>', $("#ex-sug .suggest"));
+  const go = S.attach ? `<button class="btn" style="margin-left:auto" data-a="ex-design-file" data-d="${desc}">${ic("sparkle", 16)}用设计器创建</button>`
+    : `<a class="btn" style="margin-left:auto;text-decoration:none" href="studio.html?desc=${desc}#new">${ic("sparkle", 16)}用设计器创建</a>`;
+  return { box, head: `<div class="ex-designer">${av("builder", 48)}<div style="min-width:0"><div class="t">让智能体设计器做一个专门的${gap("A1")}</div><div class="d">说清规则，设计器帮你配好模型、工具、知识和评测。这段描述${S.attach ? "和附件" : ""}会直接带进去。</div></div>${go}</div>` };
+}
+async function send(text) {
   text = (text || "").trim();
   if (!text) { toast("先写下想交给它的事", false); $("#ex-ask").focus(); return; }
+  if (S.sugBusy) return;
+  /* 先出「正在找合适的智能体…」，发送键变淡；推荐回来再换成结果 */
+  S.sugBusy = true; $(".hero .sendbtn").disabled = true;
+  const sh = sugShell(text);
+  sh.box.innerHTML = `${sh.head}<div class="ex-sug-load"><span class="spin"></span>正在找合适的智能体…${codeHas()}</div>`;
+  await later(600);
+  S.sugBusy = false; $(".hero .sendbtn").disabled = false;
   const hits = MARKET.filter((m) => KW[m.k].some((w) => text.includes(w)));
   const mine = /报销|发票/.test(text) ? MY_AGENTS[0] : null;
   const desc = encodeURIComponent(text);
+  /* 「立即使用」先建会话：按钮变「创建中…」，几个按钮一起锁住（market-actions.tsx useAgentActions） */
   const agentRow = (a, fromMine) => `<div class="it">${av(a.k, 36)}<div style="min-width:0"><div style="font-weight:600">交给「${a.n}」</div><div class="muted small">${fromMine ? "你建的智能体，" + a.st : a.by + "，" + a.price}，${esc(a.d)}</div></div>
-    <a class="btn ghost sm" style="margin-left:auto;text-decoration:none" href="chat.html?agent=${a.id}&q=${desc}">立即使用</a></div>`;
+    <button class="btn ghost sm" style="margin-left:auto" data-a="ex-sug-use" data-id="${a.id}" data-n="${a.n}" data-q="${desc}">立即使用</button></div>`;
   const agents = [mine ? agentRow(mine, true) : "", ...hits.slice(0, 2).map((m) => agentRow(m))].join("");
-  $("#ex-sug").innerHTML = `<div class="suggest rise" role="region" aria-label="推荐">
-    <div class="ex-designer">${av("builder", 48)}<div style="min-width:0"><div class="t">让智能体设计器做一个专门的${gap("A1")}</div><div class="d">说清规则，设计器帮你配好模型、工具、知识和评测。这段描述会直接带进去。</div></div>
-      <a class="btn" style="margin-left:auto;text-decoration:none" href="studio.html?desc=${desc}#new">${ic("sparkle", 16)}用设计器创建</a></div>
+  sh.box.innerHTML = `${sh.head}
     <div class="hd">${agents ? "或者先交给现成的智能体" : "市场里暂时没有直接对应的智能体"}</div>
-    ${agents}
-  </div>`;
+    ${S.attach ? `<div class="ex-sug-file">附件「${FILE}」会一起带过去：用设计器创建时交给设计器；交给现成的智能体时先传进会话的工作区，发第一条消息时一起交给它。${codeHas()}</div>` : ""}
+    ${agents}`;
 }
 
 /* ---------- 克隆 ---------- */
@@ -207,15 +250,30 @@ function cloneAgent(m) {
 
 OWA.on("ex-send", () => send($("#ex-ask").value));
 OWA.on("ex-chip", (t) => { $("#ex-ask").value = t.dataset.t; send(t.dataset.t); });
-OWA.on("ex-attach", () => { S.attach = true; $("#ex-att").innerHTML = `<span class="ex-attach">${ic("file", 14)}11月差旅发票.zip<button data-a="ex-unattach" aria-label="移除附件">${ic("x", 12)}</button></span>`; });
-OWA.on("ex-unattach", () => { S.attach = false; $("#ex-att").innerHTML = ""; });
+/* 选了附件后按钮改成「换一个文件」（ask-panel.tsx） */
+const attachLabel = () => { $("#ex-attach-btn").innerHTML = `${ic("clip", 16)}${S.attach ? "换一个文件" : "添加文件"}`; };
+OWA.on("ex-attach", () => { S.attach = true; $("#ex-att").innerHTML = `<span class="ex-attach">${ic("file", 14)}${FILE}<button data-a="ex-unattach" aria-label="移除附件">${ic("x", 12)}</button></span>`; attachLabel(); });
+OWA.on("ex-unattach", () => { S.attach = false; $("#ex-att").innerHTML = ""; attachLabel(); });
+/* 带附件用设计器创建：先建设计会话、把附件传进去，按钮显示「正在带上附件…」 */
+OWA.on("ex-design-file", async (t) => { t.disabled = true; t.innerHTML = `${ic("sparkle", 16)}正在带上附件…`; await later(900); location.href = "studio.html?desc=" + t.dataset.d + "#new"; });
+OWA.on("ex-sug-use", async (t) => {
+  if ($$("[data-a=ex-sug-use]").some((b) => b.disabled)) return;
+  $$("[data-a=ex-sug-use]").forEach((b) => { b.disabled = true; });
+  t.textContent = "创建中…";
+  await later(700);
+  toast(`已用「${t.dataset.n}」新建会话`);
+  await later(400);
+  location.href = "chat.html?agent=" + t.dataset.id + "&q=" + t.dataset.q;
+});
+OWA.on("ex-wretry", () => { S.wload = "loading"; renderWork(); setTimeout(() => { S.wload = "ok"; renderWork(); }, 900); });
+OWA.on("ex-wproto", (t) => { S.wload = t.dataset.v; renderWork(); });
 OWA.on("ex-work", (t) => { S.work = +t.dataset.i; renderWork(); });
 OWA.on("ex-cat", (t) => { S.cat = t.dataset.c; renderTools(); renderMarket(); });
 OWA.on("ex-sort", (t) => { S.sort = t.dataset.v; renderTools(); renderMarket(); });
 OWA.on("ex-refresh", () => load(700));
 OWA.on("ex-retry", () => load(900));
 OWA.on("ex-clear", () => { S.q = ""; S.cat = "全部"; renderTools(); renderMarket(); });
-OWA.on("ex-proto-t", () => { $("#ex-proto").hidden = !$("#ex-proto").hidden; });
+OWA.on("ex-proto-t", () => { const h = !$("#ex-proto").hidden; ["#ex-proto", "#ex-wproto", "#ex-wproto-l"].forEach((x) => { $(x).hidden = h; }); });
 OWA.on("ex-proto", (t) => { S.load = t.dataset.v; protoSel(S.load); renderTools(); renderMarket(); });
 OWA.on("ex-detail", (t, e) => { if (e.target.closest("button,a")) return; location.href = "market-detail.html?id=" + t.dataset.id; });
 OWA.on("ex-use", async (t) => { const m = MARKET.find((x) => x.k === t.dataset.k); toast(`已用「${m.n}」v${m.v} 新建会话`); await later(600); location.href = "chat.html?agent=" + m.id; });

@@ -78,7 +78,7 @@ function stTag(st) { const [n, c] = STS[st]; return `<span class="tag ${c}">${st
 function render() {
   const all = moreLoaded ? runs.concat(more) : runs;
   const list = all.filter((r) => (!f.agent || r.a === f.agent) && (!f.st || r.st === f.st) && (!f.src || r.src === f.src));
-  $("#f-count").textContent = loading ? "" : `${list.length} 条`;
+  $("#f-count").textContent = loading ? "" : `${list.length} 条${moreLoaded ? "" : "，还有更早的"}`;
   if (loading) {
     $("#dr-tb").innerHTML = OWA.skel.table(7, 7);
     return;
@@ -131,7 +131,8 @@ OWA.on("cancel", (el) => {
     body: `<p style="margin:0">「${esc(AG(r.a).n)}」会立即停止，${r.st === "queued" ? "排队中的运行不会产生费用。" : "已经消耗的 tokens 照常计费，冻结的多余积分会退回。"}</p>`,
     ok: "取消运行", danger: true,
     onOk() {
-      el.disabled = true;
+      /* 按钮先变「取消中…」，接口回来再刷新（runs-view.tsx cancelling） */
+      el.disabled = true; el.innerHTML = `${ic("stop", 14)}取消中…${codeHas()}`;
       setTimeout(() => { r.st = "cancelled"; if (r.dur === "—") r.dur = "0 秒"; render(); drawer(r); toast("运行已取消"); }, 600);
     },
   });

@@ -96,7 +96,7 @@ test.describe("模型提供者管理", () => {
       await page.getByRole("button", { name: "添加提供者" }).click();
       await page.getByLabel("名称").fill(providerName);
       await page.getByLabel("文本接入地址（Anthropic 协议，可稍后填）").fill(gatewayUrl);
-      await page.getByLabel("API Key（可稍后填）").fill("sk-pw-wrong-key-8765");
+      await page.getByLabel(/API Key（可稍后填/).fill("sk-pw-wrong-key-8765");
       await page.getByRole("button", { name: "添加", exact: true }).click();
       await page.waitForURL(/\/admin\/models\/providers\/p-/);
 
@@ -110,8 +110,9 @@ test.describe("模型提供者管理", () => {
 
       // 已配置的 Key 先点「替换」展开输入框,再提交
       await page.getByRole("button", { name: "替换", exact: true }).click();
-      await page.getByPlaceholder("输入新 Key 以替换").fill(GOOD_KEY);
-      await page.getByRole("button", { name: "替换", exact: true }).click();
+      // 页面上名称一行也有「保存」，这里直接在 Key 输入框回车提交
+      await page.getByPlaceholder("粘贴新的 API Key").fill(GOOD_KEY);
+      await page.getByPlaceholder("粘贴新的 API Key").press("Enter");
       await expect(page.getByText(/\*+4321/)).toBeVisible();
       await page.getByRole("button", { name: "测试连接" }).click();
       await expect(page.getByText("连接成功").last()).toBeVisible();

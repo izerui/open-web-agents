@@ -33,3 +33,37 @@ export function callStateOf(
   // 没有结果:这一轮还在跑就是进行中;已经结束还没结果,说明结果没回传(中断、超时)
   return turnRunning ? "running" : "unknown";
 }
+
+/**
+ * 右侧面板的空态 / 出错块(原型 .ch-pempty):44px 浅底圆角图标、15px 标题、1.65 行高的说明,
+ * 下面可带一个按钮。
+ */
+export function PanelEmpty({
+  icon: Icon,
+  iconClassName,
+  title,
+  children,
+  action,
+  className,
+}: {
+  icon: React.ElementType;
+  iconClassName?: string;
+  title?: string;
+  children?: React.ReactNode;
+  action?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("px-[22px] py-10 text-center text-sm text-muted-foreground", className)}>
+      <Icon
+        aria-hidden
+        className={cn("mx-auto block size-11 rounded-lg bg-surface-muted p-[11px]", iconClassName)}
+      />
+      {title && (
+        <p className="mt-3 mb-1 font-display text-[15px] font-semibold text-foreground">{title}</p>
+      )}
+      {children && <div className="mb-3.5 leading-[1.65] [&_p]:m-0">{children}</div>}
+      {action}
+    </div>
+  );
+}

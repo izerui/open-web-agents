@@ -210,11 +210,18 @@ function render() {
 }
 function load(ms = 700) { state = "loading"; render(); setTimeout(() => { state = "ok"; render(); }, ms); }
 
-OWA.on("md-use", async () => { toast(`已用「${M.n}」v${M.v} 新建会话`); await later(600); location.href = "chat.html?agent=" + M.id; });
+/* 「立即使用」先建会话：按钮变「创建中…」，三个操作一起锁住，避免连点建出两个会话（market-actions.tsx useAgentActions） */
+OWA.on("md-use", async (t) => {
+  if (t.disabled) return;
+  $$("[data-a=md-use],[data-a=md-clone],[data-a=md-api]").forEach((b) => { b.disabled = true; });
+  t.innerHTML = `${ic("chat", 16)}创建中…${codeHas()}`;
+  await later(700);
+  toast(`已用「${M.n}」v${M.v} 新建会话`); await later(400); location.href = "chat.html?agent=" + M.id;
+});
 OWA.on("md-api", () => { location.href = "build.html?agent=" + M.id + "#acc"; });
 OWA.on("md-clone", () => confirmBox({
   title: `克隆「${M.n}」`,
-  body: `<p style="margin:0 0 8px">把发布版 v${M.v} 的配置复制成你名下的新草稿，ID 为 <code>${M.id}-copy</code>。</p><p class="muted" style="margin:0">提示词、能力、契约一并复制；原作者之后的更新不会同步过来。克隆后进入编排，可以直接改。</p>`,
+  body: `<p style="margin:0 0 8px">把发布版 v${M.v} 的配置复制成你名下的新草稿，ID 为 <code>${M.id}-copy</code>。</p><p class="muted" style="margin:0">提示词、能力、契约一并复制；密钥类变量不会复制，需要的话在新草稿里重新填写；原作者之后的更新不会同步过来。克隆后进入编排，可以直接改。</p>`,
   ok: "克隆并编辑",
   onOk: async () => { toast(`已克隆「${M.n}」到我的智能体`); await later(900); location.href = "build.html"; },
 }));

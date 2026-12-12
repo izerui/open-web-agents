@@ -3,7 +3,7 @@
 import { AgentAvatar } from "@/components/agent-avatar";
 import { THEME_EVENT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 
 /*
  * 效果库(原型 owa.js OWA.fx,参数逐项照抄;样式在 globals.css「效果库」段)。
@@ -105,12 +105,28 @@ export function VarFontText({ text }: { text: string }) {
   );
 }
 
-/** 展示页主标题逐字模糊渐显(#blurin):每字 45ms、模糊 12px、下移 12px;读屏仍读整句 */
-export function BlurInText({ children }: { children: string }) {
+/**
+ * 展示页主标题逐字模糊渐显(#blurin):每字 45ms、模糊 12px、下移 12px;读屏仍读整句。
+ * 「\n」画成换行(减少动效、首帧未开动效时也一样)。
+ * 一句标题拆成几段分别渲染时(中间夹着 MarkWord 等),后一段传 start = 前面已有的字数,
+ * 延迟接着往下数,整句仍是一个字一个字依次出来(原型 blurIn 对整个标题连续计数)。
+ */
+export function BlurInText({ children, start = 0 }: { children: string; start?: number }) {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(!reduce()), []);
-  if (!on) return <>{children}</>;
-  let i = 0;
+  if (!on)
+    return (
+      <>
+        {children.split("\n").map((line, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 行位置固定
+          <Fragment key={k}>
+            {k > 0 && <br />}
+            {line}
+          </Fragment>
+        ))}
+      </>
+    );
+  let i = start;
   return (
     <span aria-label={children}>
       {[...children].map((ch, k) =>
@@ -381,7 +397,13 @@ export function DotField({ wx, wy }: { wx?: number; wy?: number }) {
   return <canvas ref={ref} className="owa-dots" aria-hidden="true" tabIndex={-1} />;
 }
 
-export type FeedEvent = { agent: string; name: string; text: string };
+export type FeedEvent = {
+  agent: string;
+  name: string;
+  text: string;
+  /** 头像(与 AgentAvatar 的 icon 同一种写法);不传时按 agent id 算颜色和眼睛 */
+  icon?: string | null;
+};
 
 /** 通知动态列表(#alist):新的一条从顶部展开把旧的推下去,2.8 秒一条,最多留 5 条 */
 export function LiveFeed({ events }: { events: readonly FeedEvent[] }) {
@@ -412,7 +434,7 @@ export function LiveFeed({ events }: { events: readonly FeedEvent[] }) {
         <div key={it.id} className={cn("fi", it.enter && "enter")}>
           <div>
             <div className="r">
-              <AgentAvatar id={it.ev.agent} size={22} />
+              <AgentAvatar id={it.ev.agent} icon={it.ev.icon} size={22} />
               <span>
                 <b>{it.ev.name}</b> {it.ev.text}
               </span>

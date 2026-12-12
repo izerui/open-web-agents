@@ -1,6 +1,15 @@
 "use client";
 
+import { Check, Info, TriangleAlert } from "lucide-react";
 import { Toaster as SonnerToaster } from "sonner";
+
+/** 提示里的图标(原型 toast()):成功是一笔对勾(2.2 线宽),失败、警告是三角感叹号;不用 sonner 自带的实心圆标 */
+const ICONS = {
+  success: <Check className="size-4" strokeWidth={2.2} />,
+  error: <TriangleAlert className="size-4" strokeWidth={1.7} />,
+  warning: <TriangleAlert className="size-4" strokeWidth={1.7} />,
+  info: <Info className="size-4" strokeWidth={1.7} />,
+};
 
 /**
  * 全站提示(取舍 6):底部居中的深色提示条,10px 圆角、浮层阴影,宽度随文字(原型 #toast,PawMaaS 同款);深色主题加一圈细边。
@@ -16,6 +25,7 @@ function Toaster() {
   return (
     <SonnerToaster
       theme="dark"
+      icons={ICONS}
       position="bottom-center"
       offset={{ bottom: "var(--toast-offset-bottom, 28px)" }}
       mobileOffset={{

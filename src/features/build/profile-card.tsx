@@ -68,7 +68,7 @@ import { SkillItem } from "./skill-editor";
 import { Banner, Field, RadioRow, Seg, SubHead, Tag, TextButton, inputMono, linkCls } from "./ui";
 import type { Designer } from "./use-designer";
 
-const ICONS: Record<SectionKey, ReactNode> = {
+export const SECTION_ICONS: Record<SectionKey, ReactNode> = {
   identity: <User />,
   prompt: <AlignLeft />,
   model: <Cpu />,
@@ -225,7 +225,7 @@ export function ProfileCard(p: ProfileProps) {
                   empty && "border border-dashed border-line-dashed bg-card",
                 )}
               >
-                {ICONS[s.key]}
+                {SECTION_ICONS[s.key]}
               </span>
               <span className="w-24 shrink-0 font-semibold max-md:w-auto max-md:flex-1">
                 {s.title}
@@ -234,20 +234,20 @@ export function ProfileCard(p: ProfileProps) {
                 {sectionSummary(s.key, d, ctx)}
               </span>
               {isFresh && (
-                <span className="inline-flex h-[22px] shrink-0 items-center rounded-chip bg-fresh-tag px-2 text-xs text-fresh-text">
+                <span className="inline-flex h-[22px] shrink-0 items-center rounded-full bg-fresh-tag px-2 text-xs text-fresh-text">
                   刚更新
                 </span>
               )}
               <ChevronRight
                 className={cn(
-                  "size-4 shrink-0 text-muted-foreground transition-transform",
+                  "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
                   isOpen && "rotate-90",
                 )}
               />
             </button>
             {isOpen && (
               <div
-                className="px-3 pt-1 pb-[18px] pl-[54px] max-md:pl-3"
+                className="px-3 pt-1 pb-[18px] pl-[54px] motion-safe:animate-[owa-fade_.26s_var(--ease-out-soft)] max-md:pl-3"
                 onChangeCapture={() => p.onEdited(s.key)}
               >
                 <SectionBody k={s.key} {...p} ctx={ctx} ask={confirm.ask} />

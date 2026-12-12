@@ -2,6 +2,7 @@
 
 import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PanelEmpty } from "./chat-bits";
 import type { FileNode, FilePreview } from "./types";
 import { isFreshFile, latestPreviewable } from "./workbench.logic";
 
@@ -23,6 +24,7 @@ import {
   Archive,
   Copy,
   Download,
+  Eye,
   FileImage,
   FileText,
   FileWarning,
@@ -94,11 +96,11 @@ function formatSize(n?: number): string {
 }
 
 function fileIconOf(name: string) {
-  if (/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(name))
-    return <FileImage className="size-4 text-muted-foreground" />;
+  // 原型 .ch-ftree:15px 图标,跟文字同色(选中时一起变橙)
+  if (/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(name)) return <FileImage className="size-[15px]" />;
   if (/\.(py|js|ts|tsx|jsx|sh|log|json|sql|go|rs|java|rb|php)$/i.test(name))
-    return <SquareTerminal className="size-4 text-muted-foreground" />;
-  return <FileText className="size-4 text-muted-foreground" />;
+    return <SquareTerminal className="size-[15px]" />;
+  return <FileText className="size-[15px]" />;
 }
 
 /** 工作目录路径条:路径、运行中实时刷新、手动刷新。 */
@@ -114,9 +116,9 @@ function PathBar({
   onRefresh?: () => void;
 }) {
   return (
-    <div className="flex min-h-[45px] shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2 text-[12.5px] whitespace-nowrap text-muted-foreground">
+    <div className="flex min-h-[45px] shrink-0 items-center gap-2 border-b border-line-soft px-4 py-2.5 text-[12.5px] whitespace-nowrap text-muted-foreground">
       工作目录
-      <code className="min-w-0 truncate rounded-sm bg-surface-selected px-1.5 py-0.5 font-mono text-ink-secondary">
+      <code className="min-w-0 truncate rounded-xs border border-line-soft bg-surface-muted px-1.5 py-px font-mono text-ink-secondary">
         {label}
       </code>
       {live && (
@@ -370,15 +372,10 @@ export function FilePanel({
     return (
       <div className="flex h-full flex-col text-sm">
         <PathBar label="尚未创建" />
-        <div className="px-6 py-10 text-center text-muted-foreground">
-          <FolderOpen className="mx-auto size-7" />
-          <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
-            还没有工作目录
-          </p>
-          <p>
-            发出第一条消息后，会为这个会话创建独立的工作目录，上传的附件和智能体生成的文件都在这里。
-          </p>
-        </div>
+        <PanelEmpty icon={FolderOpen} title="还没有工作目录">
+          发出第一条消息后，会为这个会话创建 workspaces/
+          下的独立目录，上传的附件和智能体生成的文件都在这里。
+        </PanelEmpty>
       </div>
     );
   }
@@ -406,9 +403,15 @@ export function FilePanel({
           key={n.path}
           name={n.name}
           path={n.path}
+          // 原型 .ch-ftree 的目录行与文件行同一个样式、没有展开箭头;子项缩进 30px、不画竖线
+          className={cn(
+            "[&>div:first-child]:min-h-8 [&>div:first-child]:gap-2 [&>div:first-child]:rounded-sm [&>div:first-child]:py-1.5 [&>div:first-child]:transition-colors [&>div:first-child]:hover:bg-surface-hover [&>div:first-child]:active:bg-surface-hover-strong",
+            "[&>div:first-child>button]:gap-2 [&>div:first-child>button:first-child]:hidden [&_svg]:size-[15px] [&_svg]:text-current",
+            "[&>div:last-child>div]:ml-[22px] [&>div:last-child>div]:border-l-0 [&>div:last-child>div]:pl-0",
+          )}
           meta={
             dirs.get(n.path) ? (
-              <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
+              <span className="ml-auto shrink-0 pl-2 text-xs font-normal text-muted-foreground">
                 {dirs.get(n.path)?.length} 个
               </span>
             ) : null
@@ -421,22 +424,31 @@ export function FilePanel({
           key={n.path}
           name={n.name}
           path={n.path}
-          className="min-h-8 rounded-md hover:bg-surface-selected"
+          // 原型 .ch-ftree .f:8px 圆角,悬停浅底、按下更深;选中浅橙底深橙字
+          className={cn(
+            "min-h-8 gap-2 rounded-sm py-1.5 hover:bg-surface-hover active:bg-surface-hover-strong",
+            n.path === selected &&
+              "bg-surface-selected font-medium text-primary-hover hover:bg-surface-selected",
+          )}
         >
-          <span className="size-4 shrink-0" />
           <FileTreeIcon>{fileIconOf(n.name)}</FileTreeIcon>
           <FileTreeName className="min-w-0 truncate text-sm">{n.name}</FileTreeName>
           {isFreshFile(n, freshSince) && (
             <span
               title="最近一轮生成或修改的文件"
-              className="shrink-0 rounded-md bg-fresh-tag px-1.5 text-xs leading-[18px] text-fresh-text"
+              className="-ml-0.5 shrink-0 rounded-xs bg-fresh-tag px-[5px] text-xs leading-[18px] font-medium text-fresh-text"
             >
               新
             </span>
           )}
           <span className="flex-1" />
           {n.size !== undefined && (
-            <span className="shrink-0 pl-2 text-xs text-muted-foreground">
+            <span
+              className={cn(
+                "shrink-0 pl-2 text-xs font-normal",
+                n.path === selected ? "text-primary" : "text-muted-foreground",
+              )}
+            >
               {formatSize(n.size)}
             </span>
           )}
@@ -456,6 +468,7 @@ export function FilePanel({
   const fileUrl = (inline: boolean) =>
     `/api/sessions/${sessionId}/files?download=${encodeURIComponent(preview?.path ?? "")}${inline ? "&inline=1" : ""}`;
   const notFound = error !== null && /^not found$/i.test(error);
+  const hasTree = error === null && rootNodes !== undefined && rootNodes.length > 0;
 
   return (
     <div className="flex h-full flex-col text-sm">
@@ -467,10 +480,11 @@ export function FilePanel({
       />
 
       {/* 文件树:有预览时收成上半截,把空间让给预览 */}
+      {/* 原型 .ch-ftree:有文件时树最高 260px,下面是预览(没选文件时提示点文件预览) */}
       <ScrollArea
         className={cn(
           "min-h-0",
-          preview ? "max-h-[38%] shrink-0 border-b border-line-soft" : "flex-1",
+          hasTree ? "max-h-[260px] shrink-0 border-b border-line-soft" : "flex-1",
         )}
       >
         {/*
@@ -478,35 +492,36 @@ export function FilePanel({
           用户看到只会一头雾水。把最常见的一种翻译成人话,其余仍原样附在下面备查。
         */}
         {error ? (
-          <div className="px-6 py-10 text-center text-muted-foreground">
-            {notFound ? (
-              <Archive className="mx-auto size-7" />
-            ) : (
-              <FileWarning className="mx-auto size-7 text-destructive" />
-            )}
-            <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
-              {notFound ? "工作空间不存在" : "工作空间读取失败"}
-            </p>
-            <p>{notFound ? "这个会话的工作目录已被清理，或还没产生任何文件" : error}</p>
-            <Button variant="outline" size="sm" className="mt-3" onClick={refreshAll}>
-              <RefreshCw />
-              重试
-            </Button>
-          </div>
+          <PanelEmpty
+            icon={notFound ? Archive : FileWarning}
+            iconClassName={notFound ? undefined : "text-destructive"}
+            title={notFound ? "工作区不存在" : "工作区读取失败"}
+            action={
+              notFound ? undefined : (
+                <Button variant="outline" size="sm" onClick={refreshAll}>
+                  <RefreshCw />
+                  重试
+                </Button>
+              )
+            }
+          >
+            {notFound ? "目录已被自动清理，或这个会话还没有产生过文件。" : error}
+          </PanelEmpty>
         ) : rootNodes?.length === 0 ? (
-          <div className="px-6 py-10 text-center text-muted-foreground">
-            <FolderOpen className="mx-auto size-7" />
-            <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
-              空目录
-            </p>
-            <p>这个会话还没有生成文件。</p>
-            {onSuggestAction && (
-              <Button variant="outline" size="sm" className="mt-3" onClick={onSuggestAction}>
-                <Sparkles />
-                让智能体生成点东西
-              </Button>
-            )}
-          </div>
+          <PanelEmpty
+            icon={FolderOpen}
+            title="空目录"
+            action={
+              onSuggestAction && (
+                <Button variant="outline" size="sm" onClick={onSuggestAction}>
+                  <Sparkles />
+                  让智能体生成点东西
+                </Button>
+              )
+            }
+          >
+            这个会话还没有生成文件。
+          </PanelEmpty>
         ) : (
           <FileTree
             className="rounded-none border-0 bg-transparent font-sans [&>div]:px-2 [&>div]:py-1.5"
@@ -548,10 +563,16 @@ export function FilePanel({
         </div>
       )}
 
+      {hasTree && !preview && !previewError && (
+        <PanelEmpty icon={Eye} className="pt-7">
+          点左边的文件预览
+        </PanelEmpty>
+      )}
+
       {/* 文件预览 */}
       {preview && (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex items-center gap-1 border-b border-line-soft py-2 pr-2.5 pl-4">
+          <div className="flex items-center gap-1.5 border-b border-line-soft py-2 pr-2.5 pl-4">
             <b className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={preview.path}>
               {name}
             </b>
@@ -666,22 +687,20 @@ export function FilePanel({
                 <MessageResponse controls={{ table: false }}>{preview.text}</MessageResponse>
               </div>
             ) : preview.text === null ? (
-              <div className="px-4 py-8 text-center text-muted-foreground">
-                <FileText className="mx-auto size-7" />
-                <p className="mt-2.5 mb-1 font-display font-semibold text-[17px] text-foreground">
-                  无法预览这个文件
-                </p>
-                <p>
-                  {name} 是二进制文件（{preview.mime}，{formatSize(preview.size)}
-                  ），下载后用本地程序打开。
-                </p>
-                <Button size="sm" className="mt-3" asChild>
-                  <a href={fileUrl(false)}>
-                    <Download />
-                    下载
-                  </a>
-                </Button>
-              </div>
+              <PanelEmpty
+                icon={FileText}
+                title="无法预览这个文件"
+                action={
+                  <Button size="sm" asChild>
+                    <a href={fileUrl(false)}>
+                      <Download />
+                      下载
+                    </a>
+                  </Button>
+                }
+              >
+                {name} 是二进制文件（{formatSize(preview.size)}），下载后用本地程序打开。
+              </PanelEmpty>
             ) : (
               /**
                * 侧栏只有三四百像素宽,不换行的话每一行都被切掉大半,
@@ -701,10 +720,13 @@ export function FilePanel({
               />
             )}
             {preview.truncated && (
-              <p className="m-3 flex flex-wrap items-center gap-1.5 rounded-md bg-warning-soft px-2.5 py-2 text-[13px] text-warning-text">
+              <p className="mt-2 flex flex-wrap items-center gap-1.5 rounded-sm bg-warning-soft px-2.5 py-2 text-[12.5px] text-warning-text">
                 <AlertTriangle className="size-3.5 shrink-0" />
                 内容过长，只显示了开头一部分。
-                <a className="underline underline-offset-[3px]" href={fileUrl(false)}>
+                <a
+                  className="text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current"
+                  href={fileUrl(false)}
+                >
                   下载完整文件
                 </a>
               </p>

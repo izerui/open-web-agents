@@ -22,7 +22,21 @@ import {
   useState,
 } from "react";
 
+/**
+ * default 组件库原样:展开箭头、子项左侧竖线、等宽字。
+ * plain   原型对话页工作区文件树(.ch-ftree):没有展开箭头和竖线,子项缩进 22px,
+ *         行 32px 高、8px 圆角、图标与名字间 8px;悬停浅灰,按下更深,选中浅橙底深橙字 500。
+ *         plain 下点目录行本身就展开 / 收起。
+ */
+export type FileTreeVariant = "default" | "plain";
+
+/** plain 的行样式(原型 .ch-ftree .f) */
+const PLAIN_ROW =
+  "flex min-h-8 w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-surface-hover active:bg-surface-hover-strong";
+const PLAIN_ON = "bg-surface-selected font-medium text-primary-hover hover:bg-surface-selected";
+
 interface FileTreeContextType {
+  variant: FileTreeVariant;
   expandedPaths: Set<string>;
   togglePath: (path: string) => void;
   selectedPath?: string;
@@ -34,12 +48,15 @@ interface FileTreeContextType {
 const noop = () => {};
 
 const FileTreeContext = createContext<FileTreeContextType>({
+  variant: "default",
   // oxlint-disable-next-line eslint-plugin-unicorn(no-new-builtin)
   expandedPaths: new Set(),
   togglePath: noop,
 });
 
 export type FileTreeProps = Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> & {
+  /** 外观,见 FileTreeVariant;默认 default */
+  variant?: FileTreeVariant;
   expanded?: Set<string>;
   defaultExpanded?: Set<string>;
   selectedPath?: string;
@@ -48,6 +65,7 @@ export type FileTreeProps = Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> & {
 };
 
 export const FileTree = ({
+  variant = "default",
   expanded: controlledExpanded,
   defaultExpanded = new Set(),
   selectedPath,
@@ -75,21 +93,21 @@ export const FileTree = ({
   );
 
   const contextValue = useMemo(
-    () => ({ expandedPaths, onSelect, selectedPath, togglePath }),
-    [expandedPaths, onSelect, selectedPath, togglePath]
+    () => ({ variant, expandedPaths, onSelect, selectedPath, togglePath }),
+    [variant, expandedPaths, onSelect, selectedPath, togglePath]
   );
 
   return (
     <FileTreeContext.Provider value={contextValue}>
       <div
         className={cn(
-          "rounded-md border bg-background font-mono text-sm",
+          variant === "plain" ? "text-sm" : "rounded-md border bg-background font-mono text-sm",
           className
         )}
         role="tree"
         {...props}
       >
-        <div className="p-2">{children}</div>
+        <div className={variant === "plain" ? undefined : "p-2"}>{children}</div>
       </div>
     </FileTreeContext.Provider>
   );
@@ -146,10 +164,11 @@ export const FileTreeFolder = ({
   children,
   ...props
 }: FileTreeFolderProps) => {
-  const { expandedPaths, togglePath, selectedPath, onSelect } =
+  const { variant, expandedPaths, togglePath, selectedPath, onSelect } =
     useContext(FileTreeContext);
   const isExpanded = expandedPaths.has(path);
   const isSelected = selectedPath === path;
+  const plain = variant === "plain";
 
   const handleOpenChange = useCallback(() => {
     togglePath(path);
@@ -173,43 +192,63 @@ export const FileTreeFolder = ({
           tabIndex={0}
           {...props}
         >
-          <div
-            className={cn(
-              "flex w-full items-center gap-1 rounded-sm px-2 py-1 text-left transition-colors hover:bg-muted/50",
-              isSelected && "bg-muted"
-            )}
-          >
+          {plain ? (
             <CollapsibleTrigger asChild>
               <button
-                className="flex shrink-0 cursor-pointer items-center border-none bg-transparent p-0"
+                className={cn(PLAIN_ROW, isSelected && PLAIN_ON)}
+                onClick={handleSelect}
                 type="button"
               >
-                <ChevronRightIcon
-                  className={cn(
-                    "size-4 shrink-0 text-muted-foreground transition-transform",
-                    isExpanded && "rotate-90"
+                <FileTreeIcon>
+                  {isExpanded ? (
+                    <FolderOpenIcon className="size-[15px]" />
+                  ) : (
+                    <FolderIcon className="size-[15px]" />
                   )}
-                />
+                </FileTreeIcon>
+                <FileTreeName>{name}</FileTreeName>
+                {meta}
               </button>
             </CollapsibleTrigger>
-            <button
-              className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-left"
-              onClick={handleSelect}
-              type="button"
+          ) : (
+            <div
+              className={cn(
+                "flex w-full items-center gap-1 rounded-sm px-2 py-1 text-left transition-colors hover:bg-muted/50",
+                isSelected && "bg-muted"
+              )}
             >
-              <FileTreeIcon>
-                {isExpanded ? (
-                  <FolderOpenIcon className="size-4 text-muted-foreground" />
-                ) : (
-                  <FolderIcon className="size-4 text-muted-foreground" />
-                )}
-              </FileTreeIcon>
-              <FileTreeName>{name}</FileTreeName>
-              {meta}
-            </button>
-          </div>
+              <CollapsibleTrigger asChild>
+                <button
+                  className="flex shrink-0 cursor-pointer items-center border-none bg-transparent p-0"
+                  type="button"
+                >
+                  <ChevronRightIcon
+                    className={cn(
+                      "size-4 shrink-0 text-muted-foreground transition-transform",
+                      isExpanded && "rotate-90"
+                    )}
+                  />
+                </button>
+              </CollapsibleTrigger>
+              <button
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-left"
+                onClick={handleSelect}
+                type="button"
+              >
+                <FileTreeIcon>
+                  {isExpanded ? (
+                    <FolderOpenIcon className="size-4 text-muted-foreground" />
+                  ) : (
+                    <FolderIcon className="size-4 text-muted-foreground" />
+                  )}
+                </FileTreeIcon>
+                <FileTreeName>{name}</FileTreeName>
+                {meta}
+              </button>
+            </div>
+          )}
           <CollapsibleContent>
-            <div className="ml-4 border-l pl-2">{children}</div>
+            <div className={plain ? "pl-[22px]" : "ml-4 border-l pl-2"}>{children}</div>
           </CollapsibleContent>
         </div>
       </Collapsible>
@@ -241,8 +280,9 @@ export const FileTreeFile = ({
   children,
   ...props
 }: FileTreeFileProps) => {
-  const { selectedPath, onSelect } = useContext(FileTreeContext);
+  const { variant, selectedPath, onSelect } = useContext(FileTreeContext);
   const isSelected = selectedPath === path;
+  const plain = variant === "plain";
 
   const handleClick = useCallback(() => {
     onSelect?.(path);
@@ -263,8 +303,12 @@ export const FileTreeFile = ({
     <FileTreeFileContext.Provider value={fileContextValue}>
       <div
         className={cn(
-          "flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1 transition-colors hover:bg-muted/50",
-          isSelected && "bg-muted",
+          plain
+            ? cn("cursor-pointer", PLAIN_ROW, isSelected && PLAIN_ON)
+            : cn(
+                "flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1 transition-colors hover:bg-muted/50",
+                isSelected && "bg-muted"
+              ),
           className
         )}
         onClick={handleClick}
@@ -273,16 +317,22 @@ export const FileTreeFile = ({
         tabIndex={0}
         {...props}
       >
-        {children ?? (
-          <>
-            {/* Spacer for alignment */}
-            <span className="size-4 shrink-0" />
-            <FileTreeIcon>
-              {icon ?? <FileIcon className="size-4 text-muted-foreground" />}
-            </FileTreeIcon>
-            <FileTreeName>{name}</FileTreeName>
-          </>
-        )}
+        {children ??
+          (plain ? (
+            <>
+              <FileTreeIcon>{icon ?? <FileIcon className="size-[15px]" />}</FileTreeIcon>
+              <FileTreeName>{name}</FileTreeName>
+            </>
+          ) : (
+            <>
+              {/* Spacer for alignment */}
+              <span className="size-4 shrink-0" />
+              <FileTreeIcon>
+                {icon ?? <FileIcon className="size-4 text-muted-foreground" />}
+              </FileTreeIcon>
+              <FileTreeName>{name}</FileTreeName>
+            </>
+          ))}
       </div>
     </FileTreeFileContext.Provider>
   );

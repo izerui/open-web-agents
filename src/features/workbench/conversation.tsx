@@ -185,7 +185,9 @@ const ThinkBlock = memo(function ThinkBlock({
       >
         {live ? <Spin className="size-3.5" /> : <Sparkles className="size-3.5" />}
         {live ? "正在思考…" : label}
-        <ChevronRight className={cn("size-[13px] transition-transform duration-200", open && "rotate-90")} />
+        <ChevronRight
+          className={cn("size-[13px] transition-transform duration-200", open && "rotate-90")}
+        />
       </button>
       {open && (
         <div className="whitespace-pre-wrap break-words pt-0.5 pb-1 text-sm leading-[1.7] text-ink-tag">
@@ -527,15 +529,14 @@ function QuestionBlock({
           <StateIcon className="size-3.5" />
         )}
         <span>
-          <span data-testid="question-state">
-            {STATE_TEXT[state.kind]}
-          </span>
+          <span data-testid="question-state">{STATE_TEXT[state.kind]}</span>
           {state.kind === "answered" && answeredAt !== undefined && (
             <span className="tabular-nums">，{clockOf(answeredAt)}</span>
           )}
           {pending ? (
             <span>
-              ，剩余 <b className="font-semibold tabular-nums">{formatLeft(pending.expiresAt - now)}</b>
+              ，剩余{" "}
+              <b className="font-semibold tabular-nums">{formatLeft(pending.expiresAt - now)}</b>
               ，超时后由智能体自行判断
             </span>
           ) : stateNote(state.kind) ? (
@@ -648,7 +649,9 @@ function QuestionBlock({
               不回答
             </Button>
           ) : (
-            <span className="text-xs text-muted-foreground">把问题和你的选择当成一条新消息发出去</span>
+            <span className="text-xs text-muted-foreground">
+              把问题和你的选择当成一条新消息发出去
+            </span>
           )}
         </div>
       )}
@@ -782,7 +785,10 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
       )}
       {exit?.kind === "recharge" && (
         <p className="mt-2 text-sm">
-          <Link href="/account/billing?tab=packages" className="font-medium underline">
+          <Link
+            href="/account/billing?tab=packages"
+            className="font-medium text-primary underline decoration-accent-line underline-offset-[3px] transition-colors hover:text-primary-hover hover:decoration-current"
+          >
             去充值
           </Link>
           <span className="ml-2 text-muted-foreground">到账后回来重新发送即可</span>
@@ -925,9 +931,7 @@ const TurnView = memo(function TurnView({
   const at = clock(turn.startedAt);
   // 最后一块正是还在流的思考:思考块里已经显示「正在思考…」
   const thinkingLive =
-    turn.running &&
-    lastBlock?.kind === "activity" &&
-    lastBlock.items.at(-1)?.kind === "thinking";
+    turn.running && lastBlock?.kind === "activity" && lastBlock.items.at(-1)?.kind === "thinking";
   const waitingTool = turn.running
     ? blocks
         .flatMap((b) => (b.kind === "activity" ? b.items : []))
@@ -1436,7 +1440,9 @@ export function ChatThread({
                 className={cn(
                   // 原型:首轮上留 22;之后每轮虚线分隔、线下 18;末轮下留 28
                   "absolute left-0 top-0 w-full",
-                  virtualRow.index > 0 ? "border-t border-dashed border-border pt-[18px]" : "pt-[22px]",
+                  virtualRow.index > 0
+                    ? "border-t border-dashed border-border pt-[18px]"
+                    : "pt-[22px]",
                 )}
                 style={{ transform: `translateY(${virtualRow.start}px)` }}
               >

@@ -281,12 +281,12 @@ export function KnowledgePanel({
             </b>{" "}
             篇
             <span
-              className="inline-block h-1.5 w-20 overflow-hidden rounded-xxs bg-secondary"
+              className="inline-block h-1.5 w-[120px] overflow-hidden rounded-xxs bg-surface-hover align-middle"
               aria-hidden
             >
               <i
                 className={cn(
-                  "block h-full bg-foreground",
+                  "block h-full bg-brand/62",
                   usage.usage.docs > maxDocs && "bg-warning",
                 )}
                 style={{

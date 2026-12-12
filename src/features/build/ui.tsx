@@ -193,8 +193,8 @@ export function StageTitle({
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h2 className="m-0 text-[26px] leading-tight font-semibold">{title}</h2>
-        {desc && <div className="mt-1 max-w-[680px] text-sm text-muted-foreground">{desc}</div>}
+        <h2 className="m-0 font-display text-[26px] leading-[1.2] font-semibold">{title}</h2>
+        {desc && <div className="max-w-[640px] text-muted-foreground">{desc}</div>}
       </div>
       {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
     </div>
@@ -237,7 +237,7 @@ export function CodeBlock({ children, className }: { children: ReactNode; classN
   return (
     <pre
       className={cn(
-        "m-0 overflow-auto rounded-sm bg-surface-dark px-4 py-3.5 font-mono text-[13px] leading-[1.65] whitespace-pre text-on-dark",
+        "m-0 overflow-auto rounded-sm bg-surface-dark px-4 py-3.5 font-mono text-sm leading-[1.65] whitespace-pre text-on-dark",
         className,
       )}
     >

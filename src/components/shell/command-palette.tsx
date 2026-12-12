@@ -18,8 +18,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NavigationCommands } from "./nav-commands";
 import {
-  agentStatusText,
   PALETTE_AGENT_LIMIT,
+  agentStatusText,
   paletteAgents,
   sessionMeta,
   sessionTitle,

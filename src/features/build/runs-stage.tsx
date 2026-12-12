@@ -5,9 +5,10 @@
 
 import { creditsText } from "@/features/models/model-shared";
 import { type AgentList, RunsPanel } from "@/features/runs/runs-view";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import type { runStats } from "./build-model";
-import { Banner, StageTitle } from "./ui";
+import { Banner, StageTitle, linkCls } from "./ui";
 
 export function RunsStage({
   agentId,
@@ -42,7 +43,7 @@ export function RunsStage({
         title="运行"
         desc="本智能体的运行，包括对话、试聊、API 会话、接口调用、评测与智能体设计器；计费在你名下的才显示。"
         right={
-          <Link href="/developer/runs" className="text-[13px] underline">
+          <Link href="/developer/runs" className={cn("text-xs", linkCls)}>
             全部智能体的运行记录
           </Link>
         }

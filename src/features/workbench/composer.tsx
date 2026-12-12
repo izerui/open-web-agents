@@ -169,7 +169,9 @@ function AttachButton({ disabled }: { disabled: boolean }) {
           <Image className="size-[15px]" />
           添加图片或文件
         </button>
-        <p className="px-2.5 pt-1.5 pb-0.5 text-xs text-muted-foreground">也可以把文件直接拖进窗口</p>
+        <p className="px-2.5 pt-1.5 pb-0.5 text-xs text-muted-foreground">
+          也可以把文件直接拖进窗口
+        </p>
       </PopoverContent>
     </Popover>
   );

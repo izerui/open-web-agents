@@ -256,6 +256,28 @@
 .ch-drop .bx .serif{font-size:26px;margin:12px 0 4px}
 .ch-note{position:fixed;top:72px;right:24px;z-index:60;width:360px;background:var(--c-surface);border:1px solid var(--c-warning-line);border-radius:12px;box-shadow:var(--sh-pop);padding:14px 16px;animation:rise .25s}
 .ch-note .row{align-items:flex-start}
+/* 以下按代码补齐（代码有、原型原来没画） */
+/* 过程里的状态行（conversation.tsx status 块）：6px 半透明圆点 + 13px 灰字 */
+.ch-st{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.ch-st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5;flex:none}
+/* 失败的调用：工具名、输出转红（conversation.tsx ToolsCard / run-tree.tsx） */
+:is(.ch-ti,.ch-tri).fail .nm{color:var(--bad)}
+.ch-tri .det .snap.err{color:var(--bad)}
+/* 已回答的选项：选中的前面带对勾（conversation.tsx AnsweredOptions） */
+.askc .opt.on[disabled] svg{vertical-align:-2px;margin-right:4px}
+/* 上下文用量浮层（context-window-meter.tsx PopoverContent：w-64、p-3、gap-2） */
+.ch-ctxpop{bottom:46px;width:256px;min-width:0;padding:12px;display:flex;flex-direction:column;gap:8px;cursor:default}
+.ch-ctxpop .r{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--sub)}
+.ch-ctxpop .r b{font-weight:500}
+.ch-ctxpop .n{font-variant-numeric:tabular-nums}
+.ch-ctxpop .bar{height:6px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--c-band) 60%,transparent)}
+.ch-ctxpop .bar i{display:block;height:100%;border-radius:999px;background:color-mix(in oklab,var(--c-muted) 72%,transparent);transition:width .5s ease-out,background-color .5s ease-out}
+.ch-ctxpop .bar i.over{background:var(--c-error)}
+/* 文件树：目录点一下展开 / 收起，第一次展开现读（file-panel.tsx 懒加载 + 「载入中…」） */
+.ch-ftree .ld{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 30px;font-size:13px;color:var(--sub)}
+.ch-ftree .ld .spin{width:14px;height:14px}
+.ch-path .spin{width:14px;height:14px}
+.ch-prevb audio{width:100%}
 #ch-proto{position:fixed;left:122px;bottom:14px;z-index:100;height:30px;padding:0 4px 0 12px;border-radius:999px;background:var(--c-surface-dark);color:var(--c-on-dark);font-size:12px;display:flex;align-items:center;gap:6px;opacity:.82}
 #ch-proto:hover{opacity:1}
 #ch-proto select{background:var(--c-surface-dark-hover);color:var(--c-on-dark-strong);border:0;border-radius:999px;height:22px;font-size:12px;padding:0 6px;outline:none}
@@ -313,6 +335,7 @@ const TL = (id, name, ds, st, du, input, output, by) => ({ id, name, ds, st, du,
 function turnsFor(sid) {
   if (sid === "s1") return [
     { at: "14:02", user: { text: "这批 11 月差旅报销能过吗？12 张发票都在 invoices 里，超额的单独列出来。", att: [["file", "报销单-2026-11.xlsx"], ["folder", "invoices（12 个文件）"]] },
+      stPre: ["已引用知识库资料"],
       think: { sec: 6, text: "用户给了 12 张发票和一张报销单。先读报销单拿到每笔金额与类别，再用 invoice-ocr 识别抬头、税号、金额、日期。规则：单笔超过 5000 元需要部门负责人审批（制度第 7 条）；抬头必须是「星河数据科技有限公司」（第 12 条）；外币按开票日汇率换算，交给子代理 currency-converter。餐饮标准取决于城市，需要问用户。" },
       tools: [
         TL("a1", "Read", "读取 报销单-2026-11.xlsx", "ok", "0.3s", '{ "file_path": "报销单-2026-11.xlsx" }', "12 行：机票 2、酒店 3、高铁 4、餐饮 2、打车 1；合计 21,486.00 元"),
@@ -372,8 +395,9 @@ function turnsFor(sid) {
     s2: [{ at: "11:05", user: { text: "整理周三项目例会，录音和速记都在附件里", att: [["file", "周三例会.m4a"], ["file", "速记.txt"]] }, think: { sec: 2, text: "先转写录音，再和速记对齐。" }, tools: [TL("f1", "Read", "读取 速记.txt", "ok", "0.1s", '{ "file_path": "速记.txt" }', "2.1 KB"), TL("f2", "audio-transcribe", "转写 周三例会.m4a（42 分钟）", "ok", "38.2s", '{ "file": "周三例会.m4a" }', "转写完成，约 1.1 万字")], text: "纪要已整理：<b>3 项决议、5 条待办</b>。决议：报销系统 11-20 切换新版；外币发票统一按开票日汇率；差旅标准表由财务部 王蕾 本周五前更新。待办负责人与截止日期已写进 <a class=\"link\" data-a=\"c-open-file\" data-f=\"纪要-周三例会.md\">纪要-周三例会.md</a>。", tok: ["12,604", "1,120"] }],
     s3: [{ at: "昨天 16:02", user: { text: "上月各部门报销总额" }, text: "下面的 SQL 按部门汇总 10 月已审核通过的报销金额：<pre class=\"code\" style=\"margin-top:8px\"><span class=\"k\">SELECT</span> d.name <span class=\"k\">AS</span> 部门, <span class=\"k\">SUM</span>(e.amount) <span class=\"k\">AS</span> 报销总额\n<span class=\"k\">FROM</span> expense e\n<span class=\"k\">JOIN</span> dept d <span class=\"k\">ON</span> d.id = e.dept_id  <span class=\"c\">-- 按报销人所属部门</span>\n<span class=\"k\">WHERE</span> e.status = <span class=\"s\">'approved'</span>\n  <span class=\"k\">AND</span> e.paid_at &gt;= <span class=\"s\">'2026-10-01'</span> <span class=\"k\">AND</span> e.paid_at &lt; <span class=\"s\">'2026-11-01'</span>\n<span class=\"k\">GROUP BY</span> d.name <span class=\"k\">ORDER BY</span> 报销总额 <span class=\"k\">DESC</span>;</pre>", tok: ["1,940", "312"] }],
     s5: [{ at: "11-07 10:12", user: { text: "比对两版采购合同", att: [["file", "采购合同-v1.docx"], ["file", "采购合同-v2.docx"]] }, tools: [TL("g1", "Read", "读取两版合同", "ok", "0.6s", "{}", "v1 23 条，v2 25 条")], text: "v2 相比 v1 有 <b>4 处对我方不利的修改</b>：付款周期从 30 天延长到 60 天（第 6 条）；违约金上限从合同额 20% 降到 5%（第 14 条）；新增单方解约条款（第 21 条）；验收期从 15 天缩短到 7 天（第 9 条）。", tok: ["9,810", "702"] }],
-    s6: [{ at: "11-07 18:01", user: { text: "生成我第 45 周的周报" }, tools: [TL("h1", "WebFetch", "读取日程", "ok", "0.8s", "{}", "本周 14 个日程")], result: { kind: "cancel", title: "已取消", body: "你在 11-07 18:02 停止了这一轮。已生成的内容没有写入工作区。" }, tok: ["2,210", "96"] }],
-    s7: [{ at: "11-03 09:40", user: { text: "退货运费谁出" }, text: "按《售后手册》第 3.2 条：质量问题退货，运费由我方承担；无理由退货，运费由客户承担。", tok: ["1,102", "140"] }],
+    s6: [{ at: "11-07 18:01", user: { text: "生成我第 45 周的周报" }, tools: [TL("h1", "WebFetch", "读取日程", "ok", "0.8s", "{}", "本周 14 个日程"), TL("h2", "Write", "写入 第45周周报.md", "unknown", "", '{ "file_path": "第45周周报.md" }', "")], result: { kind: "cancel", title: "已取消", body: "你在 11-07 18:02 停止了这一轮。已生成的内容没有写入工作区。" }, tok: ["2,210", "96"] }],
+    s7: [{ at: "11-03 09:40", user: { text: "退货运费谁出" }, text: "按《售后手册》第 3.2 条：质量问题退货，运费由我方承担；无理由退货，运费由客户承担。", tok: ["1,102", "140"] },
+      { at: "11-03 09:42", user: { text: "那换货呢？" }, ask: { st: "malformed", qs: [{ q: "换货是什么原因？", opts: ["质量问题", "尺码或颜色不合适"] }] }, text: "按《售后手册》第 3.3 条：质量问题换货，来回运费都由我方承担；非质量问题换货，寄回运费由客户承担，换出的商品由我方包邮。", tok: ["1,486", "168"] }],
     s8: [{ at: "10-31 17:10", user: { text: "10 月差旅报销初审，共 9 张" }, text: "9 张全部通过，合计 12,640 元。", tok: ["8,420", "402"] }],
   };
   return G[sid] || [];
@@ -445,8 +469,8 @@ const FILES = {
     { p: "scripts/fx_convert.py", t: "code", sz: "0.5 KB" },
     { p: "logs/run-1102.log", t: "log", sz: "420 KB" },
   ],
-  s2: [{ p: "周三例会.m4a", t: "bin", sz: "38 MB" }, { p: "速记.txt", t: "code", sz: "2.1 KB" }, { p: "纪要-周三例会.md", t: "md", sz: "3.4 KB" }],
-  s4: [{ p: "invoices/", t: "dir", sz: "3 个" }, { p: "invoices/eur-0903.pdf", t: "pdf", sz: "96 KB", in: 1 }, { p: "外币换算.md", t: "md", sz: "0.6 KB" }],
+  s2: [{ p: "周三例会.m4a", t: "audio", sz: "38 MB" }, { p: "速记.txt", t: "code", sz: "2.1 KB" }, { p: "纪要-周三例会.md", t: "md", sz: "3.4 KB" }],
+  s4: [{ p: "invoices/", t: "dir", sz: "3 个", lazy: true }, { p: "invoices/eur-0903.pdf", t: "pdf", sz: "96 KB", in: 1 }, { p: "外币换算.md", t: "md", sz: "0.6 KB" }],
   s3: [], s6: [], s7: [], s8: [],
 };
 
@@ -459,7 +483,15 @@ const S = {
   queue: [], draft: "", atts: [], slash: { open: false, i: 0 }, attMenu: false,
   loading: false, loadErr: false, noAgent: false, badAgent: false, ctx: {},
   timer: null, askLeft: {},
+  ctxOpen: false, dirOpen: {}, dirLoaded: {}, dirLoading: {}, fsLoading: false,
 };
+/* 右侧面板开哪个、拖出来的宽度，下次进来照旧（workbench.tsx owa.chat.right / useDefaultLayout） */
+const PANEL_KEY = "owa.proto.chat.panel", PANELW_KEY = "owa.proto.chat.panelW";
+function savedPanel() { const v = localStorage.getItem(PANEL_KEY); return v === "none" ? null : v === "trace" ? "trace" : "files"; }
+function savePanel() { localStorage.setItem(PANEL_KEY, S.panel || "none"); }
+S.panelW = +localStorage.getItem(PANELW_KEY) || null;
+/* 地址栏跟着当前会话走（workbench.tsx syncSessionUrl），刷新、分享链接都回到这个会话 */
+function syncUrl(sid) { const u = new URL(location.href); if (sid) u.searchParams.set("session", sid); else u.searchParams.delete("session"); history.replaceState(history.state, "", u); }
 const NOW_SID = () => S.sessions.find((s) => s.id === S.sid);
 const curTurns = () => (S.turns[S.sid] = S.turns[S.sid] || turnsFor(S.sid));
 const isRunning = (sid = S.sid) => !!S.sessions.find((s) => s.id === sid)?.run;
@@ -472,7 +504,8 @@ function applyDemo(d) {
   S.sessions.find((s) => s.id === "s4").run = true;
   S.sessions.find((s) => s.id === "s4").wait = "ask";
   S.turns = {}; S.sid = "s1"; S.archivedView = false; S.q = ""; S.loadErr = false; S.noAgent = false; S.approval = null; S.approvalErr = false;
-  S.queue = []; S.atts = []; S.draft = ""; S.file = "初审结果.md"; S.panel = "files"; S.traceSel = null;
+  S.queue = []; S.atts = []; S.draft = ""; S.file = "初审结果.md"; S.panel = savedPanel(); S.traceSel = null;
+  S.ctxOpen = false; S.dirOpen = {}; S.dirLoaded = {}; S.dirLoading = {}; S.fsLoading = false;
   S.vars = { filled: true, ERP_TOKEN: "", DEPT: "财务部" };
   S.grants = [{ tool: "erp-finance.query_budget", scope: "读取预算" }];
   S.ctx = { s1: [23, "46.2k"], s4: [9, "18.4k"], s2: [6, "13.7k"], s3: [1, "2.3k"], s5: [5, "10.5k"], s6: [1, "2.3k"], s7: [1, "1.2k"], s8: [4, "8.8k"] };
@@ -483,6 +516,7 @@ function applyDemo(d) {
       think: { sec: 2, text: "两张需要审批的发票提交到 ERP，erp-finance.submit 在「需审批工具」里，需要先等用户确认。" },
       tools: [TL("r1", "policy-lookup", "确认审批人规则", "ok", "0.3s", '{ "query": "超额审批 审批人" }', "第 7 条：部门负责人审批；财务部负责人为 王蕾"),
         TL("r2", "erp-finance.submit", "提交 2 张审批单", "wait", "", '{\n  "invoices": ["1015", "1021"],\n  "approver": "王蕾（部门负责人）",\n  "note": "单笔超过 5000 元，按制度第 7 条送审"\n}', "")],
+      stPost: ["待审批：erp-finance.submit — 提交 2 张审批单（把 2 张超额发票提交到 ERP 审批）"],
       live: true });
     S.approval = { left: 272, tool: "erp-finance.submit", why: "把 2 张超额发票提交到 ERP 审批", params: '{ "invoices": ["1015", "1021"], "approver": "王蕾（部门负责人）" }', tid: "r2", reason: false };
     S.queue = [{ text: "提交完把审批单号写进 初审结果.md", n: 0 }];
@@ -562,7 +596,7 @@ function rMain() {
   let bars = "";
   if (A.vars && !S.loadErr) bars += S.vars.filled
     ? `<div class="ch-bar">${ic("key", 15)}变量已填写：ERP_TOKEN（已隐藏）、DEPT = ${esc(S.vars.DEPT || "未填")}<button class="link" data-a="c-vars">管理变量</button></div>`
-    : `<div class="ch-bar warn">${ic("key", 15)}需要填写 1 个必填变量才能运行此智能体<button class="link" data-a="c-vars">填写变量</button></div>`;
+    : `<div class="ch-bar warn">${ic("key", 15)}需要填写 1 个必填变量才能运行此智能体：ERP_TOKEN<button class="link" data-a="c-vars">填写变量</button>${codeHas()}</div>`;
   if (s.id === "s5") bars += `<div class="ch-bar info">${ic("info", 15)}这个会话的工作目录已在 11-10 03:00 自动清理（超过 3 天未活动）。对话记录还在，文件无法再预览。</div>`;
   if (s.archived) bars += `<div class="ch-bar">${ic("archive", 15)}这个会话已归档，恢复后才能继续对话<button class="link" data-a="c-restore" data-id="${s.id}">恢复会话</button></div>`;
 
@@ -585,6 +619,7 @@ function rMain() {
     st.addEventListener("scroll", onStreamScroll); onStreamScroll();
   }
   bindComposer(hadFocus);
+  placeCtxPop();
 }
 function onStreamScroll() {
   const st = $("#ch-stream"); if (!st) return;
@@ -600,9 +635,9 @@ function rTools(t, sid) {
   const fail = t.tools.filter((x) => x.st === "fail").length, run = t.tools.filter((x) => x.st === "wait" || x.st === "run").length;
   const open = t.toolsOpen ?? (run > 0);
   const sum = `调用了 ${t.tools.length} 个工具${fail ? `，<span class="bad">${fail} 个失败</span>` : run ? "" : "，全部成功"}${run ? `，<span style="color:var(--warnt)">${run} 个进行中</span>` : ""}`;
-  const icon = (x) => x.st === "ok" ? `<span class="st-ok">${ic("check", 15, 2.2)}</span>` : x.st === "fail" ? `<span class="st-fail" title="失败">${ic("x", 15, 2.2)}</span>` : '<span class="spin" style="width:14px;height:14px"></span>';
+  const icon = (x) => x.st === "ok" ? `<span class="st-ok">${ic("check", 15, 2.2)}</span>` : x.st === "fail" ? `<span class="st-fail" title="失败">${ic("x", 15, 2.2)}</span>` : x.st === "unknown" ? `<span class="muted" title="没有收到结果">${ic("minus", 15)}</span>` : '<span class="spin" style="width:14px;height:14px"></span>';
   return `<div class="ch-tools ${open ? "open" : ""}" data-turn-tools><button class="hd" data-a="c-tools">${ic("tool", 15)}<span>${sum}</span><span style="margin-left:auto" class="row small muted">点一项在执行详情里定位${ic("chev", 14)}</span></button>
-    <div class="ls">${t.tools.map((x) => `<button class="ch-ti ${S.traceSel === x.id && S.panel === "trace" ? "sel" : ""}" data-a="c-locate" data-id="${x.id}">${icon(x)}<span class="nm">${x.name}</span><span class="ds">${x.ds}</span>${x.by ? `<span class="tag line">由子代理 ${x.by} 发起</span>` : ""}${x.st === "wait" ? '<span class="tag warn">等你确认</span>' : ""}<span class="du">${x.du}</span></button>`).join("")}</div></div>`;
+    <div class="ls">${t.tools.map((x) => `<button class="ch-ti ${S.traceSel === x.id && S.panel === "trace" ? "sel" : ""} ${x.st === "fail" ? "fail" : ""}" data-a="c-locate" data-id="${x.id}">${icon(x)}<span class="nm">${x.name}</span><span class="ds">${x.ds}</span>${x.by ? `<span class="tag line">由子代理 ${x.by} 发起</span>` : ""}${x.st === "wait" ? '<span class="tag warn">等你确认</span>' : ""}<span class="du">${x.du}</span></button>`).join("")}</div></div>`;
 }
 function rAsk(a, ti) {
   const st = a.st;
@@ -614,10 +649,11 @@ function rAsk(a, ti) {
     timeout: `<div class="hd2 mut">${ic("clock", 14)}未回答，超时，智能体自行判断</div>`,
     invalid: `<div class="hd2 mut">${ic("x", 14)}提问无效，这一轮已经结束，回答不会再被读取</div>`,
     history: `<div class="hd2 mut">${ic("clock", 14)}历史提问，来自更早的运行，只读</div>`,
+    malformed: `<div class="hd2 mut">${ic("x", 14)}提问无效，这次提问的格式不合规，没有送到你面前，智能体已继续${codeHas()}</div>`,
   }[st];
   const live = st === "pending";
   const qs = a.qs.map((q, qi) => `<div class="q">${esc(q.q)}${q.multi ? '<span class="tag line">可多选</span>' : ""}</div>
-    <div class="opts">${q.opts.map((o, oi) => `<button class="opt ${(q.pick || []).includes(oi) ? "on" : ""}" ${live ? `data-a="c-pick" data-t="${ti}" data-q="${qi}" data-o="${oi}"` : "disabled"} aria-pressed="${(q.pick || []).includes(oi)}">${esc(o)}</button>`).join("")}
+    <div class="opts">${q.opts.map((o, oi) => `<button class="opt ${(q.pick || []).includes(oi) ? "on" : ""}" ${live ? `data-a="c-pick" data-t="${ti}" data-q="${qi}" data-o="${oi}"` : "disabled"} aria-pressed="${(q.pick || []).includes(oi)}">${st === "answered" && (q.pick || []).includes(oi) ? ic("check", 14, 2) : ""}${esc(o)}</button>`).join("")}
       ${q.other && live ? `<button class="opt ${q.otherOn ? "on" : ""}" data-a="c-other" data-t="${ti}" data-q="${qi}">其他（自己填写）</button>` : ""}
       ${q.otherText && !live ? `<button class="opt on" disabled>其他：${esc(q.otherText)}</button>` : ""}</div>
     ${q.otherOn && live ? `<input class="inp oth" data-other="${ti}-${qi}" placeholder="写下你的答案" value="${esc(q.otherText || "")}">` : ""}`).join("");
@@ -631,12 +667,13 @@ function rTurn(t, i, s) {
   const att = t.user?.att?.length ? `<div class="ch-att">${t.user.att.map(([k, f]) => `<span class="tag line">${ic(k, 12)}${esc(f)}</span>`).join("")}</div>` : "";
   let h = `<div class="ch-turn" id="turn-${n}" data-n="${n}">`;
   if (t.user) h += `${t.user.fork ? `<div class="ch-fork">${ic("branch", 14)}${t.user.fork}</div>` : ""}<div class="m-me ch-me">${esc(t.user.text)}${att}</div>`;
-  let a = "";
+  let a = (t.stPre || []).map((x, i) => `<div class="ch-st">${esc(x)}${i ? "" : codeHas()}</div>`).join("");
   if (t.think) {
     if (t.live && !t.tools?.length && !t.ask) a += `<div class="ch-live"><span class="spin"></span>正在思考…</div>`;
     else a += `<div class="ch-think ${t.thinkOpen ? "open" : ""}"><button data-a="c-think" data-n="${n}">${ic("sparkle", 14)}${t.think.text ? `思考了 ${t.think.sec || 1} 秒` : "没有可显示的思考内容"}${t.think.text ? `<span class="chev">${ic("chev", 13)}</span>` : ""}</button>${t.think.text ? `<div class="tb2">${esc(t.think.text)}</div>` : ""}</div>`;
   }
   a += rTools(t, s.id);
+  a += (t.stPost || []).map((x) => `<div class="ch-st">${esc(x)}</div>`).join("");
   let b = "";
   if (t.ask) b += rAsk(t.ask, `${s.id}:${i}`);
   if (t.text) b += `<div class="ch-tx">${t.text}</div>`;
@@ -671,15 +708,26 @@ function rDock(s) {
   const dash = Math.max(1.5, (pct / 100) * 50.3);
   const dis = s.archived || S.loadErr;
   h += `<div class="composer">
-    ${S.slash.open ? rSlash() : ""}${S.attMenu ? `<div class="ch-attmenu"><div class="h">单个文件不超过 10MB</div><button data-a="c-att" data-v="pick">${ic("image", 15)}添加图片或文件</button><button data-a="c-att" data-v="big">${ic("file", 15)}试一下超过 10MB 的文件</button><div class="h">也可以把文件直接拖进窗口</div></div>` : ""}
+    ${S.slash.open ? rSlash() : ""}${S.ctxOpen ? rCtxPop(pct, tot) : ""}${S.attMenu ? `<div class="ch-attmenu"><div class="h">单个文件不超过 10MB</div><button data-a="c-att" data-v="pick">${ic("image", 15)}添加图片或文件</button><button data-a="c-att" data-v="big">${ic("file", 15)}试一下超过 10MB 的文件</button><div class="h">也可以把文件直接拖进窗口</div></div>` : ""}
     ${S.atts.length ? `<div class="ch-chips">${S.atts.map((f, i) => `<span class="tag line">${ic(f.img ? "image" : "file", 12)}${esc(f.n)}，${f.sz}<button data-a="c-unatt" data-i="${i}" aria-label="移除附件">${ic("x", 11)}</button></span>`).join("")}</div>` : ""}
     <textarea id="ch-in" placeholder="${s.archived ? "这个会话已归档，恢复后才能继续对话" : dis ? "会话历史没读到，暂时不能发消息" : run ? "运行中也可以继续补充" : "说点什么，或输入 /"}" ${dis ? "disabled" : ""} aria-label="消息">${esc(S.draft)}</textarea>
     <div class="bar"><button class="ibtn" data-a="c-attmenu" ${dis ? "disabled" : ""}>${ic("clip", 15)}添加图片或文件</button>
-      <button class="ch-ctx" data-a="c-ctx" title="上下文用量：上限按 200k 计">${`<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" style="stroke:var(--c-disabled)" stroke-width="3"/><circle cx="10" cy="10" r="8" fill="none" stroke="${pct > 80 ? "var(--c-error)" : pct > 60 ? "var(--c-warning)" : "var(--c-success)"}" stroke-width="3" stroke-dasharray="${dash} 60" transform="rotate(-90 10 10)"/></svg>`}上下文 ${pct}%，累计 ${tot} token</button>
+      <button class="ch-ctx" data-a="c-ctx" title="上下文用量：上限按 200k 计" aria-expanded="${S.ctxOpen}">${`<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" style="stroke:var(--c-disabled)" stroke-width="3"/><circle cx="10" cy="10" r="8" fill="none" stroke="${pct > 80 ? "var(--c-error)" : pct > 60 ? "var(--c-warning)" : "var(--c-success)"}" stroke-width="3" stroke-dasharray="${dash} 60" transform="rotate(-90 10 10)"/></svg>`}上下文 ${pct}%，累计 ${tot} token</button>
       <span class="small muted" style="margin-left:auto;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right">${run ? "回车追加，Shift+回车换行" : "回车发送，Shift+回车换行"}</span>
       ${run ? `<button class="ch-stop" data-a="c-stop" aria-label="停止" title="停止这一轮">${ic("stop", 14)}</button>` : ""}
       <button class="sendbtn" data-a="c-send" aria-label="${run ? "追加" : "发送"}" ${dis ? "disabled" : ""}>${ic("up", 16, 2)}</button></div></div>`;
   return h;
+}
+/* 上下文用量浮层（context-window-meter.tsx）：百分比 · 已用/上限、进度条、累计处理 */
+function rCtxPop(pct, tot) {
+  const k = (n) => n < 1000 ? String(n) : n < 10000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : Math.round(n / 1000) + "k";
+  return `<div class="menu ch-ctxpop" role="dialog" aria-label="上下文用量"><div class="r"><b>上下文窗口${codeHas()}</b><span class="n">${pct}% · ${k(pct * 2000)}/200k</span></div>
+    <div class="bar"><i class="${pct > 90 ? "over" : ""}" style="width:${pct}%"></i></div>
+    ${tot && tot !== "0" ? `<div class="r"><span>累计处理</span><b class="n">${tot}</b></div>` : ""}</div>`;
+}
+function placeCtxPop() {
+  const pop = $(".ch-ctxpop"), b = $('[data-a="c-ctx"]'); if (!pop || !b) return;
+  pop.style.left = Math.max(0, b.offsetLeft + b.offsetWidth - pop.offsetWidth) + "px";
 }
 const SLASH = [["/new", "新建会话", "plus"], ["/search", "搜索会话与页面（⌘K）", "search"], ["/agents", "管理智能体", "grid"], ["/stop", "停止当前运行", "stop"]];
 function slashList() { const q = S.draft.trim().toLowerCase(); return SLASH.filter((c) => c[0].startsWith(q.split(" ")[0])); }
@@ -731,13 +779,21 @@ function rFiles() {
   if (s.fresh || !curTurns().length) return `<div class="ch-path">工作目录<code>尚未创建</code></div><div class="ch-pempty">${ic("folder", 28)}<div class="serif">还没有工作目录</div><p>发出第一条消息后，会为这个会话创建 workspaces/ 下的独立目录，上传的附件和智能体生成的文件都在这里。</p></div>`;
   if (s.id === "s5") return `<div class="ch-path">工作目录<code>workspaces/3e70b9d1</code></div><div class="ch-pempty">${ic("archive", 28)}<div class="serif">工作区不存在</div><p>目录已在 11-10 03:00 自动清理，或这个会话还没有产生过文件。</p></div>`;
   const list = FILES[s.id] || [];
-  const path = `<div class="ch-path">工作目录<code>workspaces/${s.id === "s1" ? "8c1f3a20" : s.id === "s4" ? "5b2e90c4" : "a71d06f3"}</code>${isRunning() ? '<span class="tag warn" style="height:20px">运行中，实时刷新</span>' : ""}<button class="ibtn" style="margin-left:auto" data-a="c-refresh" aria-label="刷新" title="刷新">${ic("refresh", 15)}</button></div>`;
+  const path = `<div class="ch-path">工作目录<code>workspaces/${s.id === "s1" ? "8c1f3a20" : s.id === "s4" ? "5b2e90c4" : "a71d06f3"}</code>${isRunning() ? '<span class="tag warn" style="height:20px">运行中，实时刷新</span>' : ""}${S.fsLoading ? '<span class="spin" aria-label="正在刷新"></span>' : ""}<button class="ibtn" style="margin-left:auto" data-a="c-refresh" aria-label="刷新" title="刷新">${ic("refresh", 15)}</button></div>`;
   if (!list.length) return path + `<div class="ch-pempty">${ic("folder", 28)}<div class="serif">空目录</div><p>这个会话还没有生成文件。</p>${s.archived ? "" : `<button class="btn ghost sm" data-a="c-gen">${ic("sparkle", 14)}让智能体生成点东西</button>`}</div>`;
+  /* 目录：点一下展开 / 收起；没读过的目录第一次展开时现读（file-panel.tsx 懒加载） */
+  const dk = (f) => `${s.id}:${f.p}`;
+  const isOpen = (f) => S.dirOpen[dk(f)] ?? !f.lazy;
+  const loaded = (f) => !f.lazy || S.dirLoaded[dk(f)];
+  const parentOf = (f) => list.find((d) => d.t === "dir" && f.p !== d.p && f.p.startsWith(d.p));
   const tree = `<div class="ch-ftree" role="tree">${list.map((f) => {
+    const par = f.in ? parentOf(f) : null;
+    if (par && (!isOpen(par) || !loaded(par))) return "";
     const name = f.p.replace(/^[^/]+\/(?=.)/, "");
     const icn = f.t === "dir" ? "folder" : f.t === "img" ? "image" : f.t === "code" || f.t === "log" ? "terminal" : "file";
     if (f.t === "more") return `<div class="f muted" style="padding-left:30px;cursor:default">${name}</div>`;
-    return `<button class="f ${S.file === f.p ? "on" : ""} ${f.fresh ? "new" : ""}" data-a="c-file" data-f="${esc(f.p)}" style="padding-left:${f.in ? 30 : 8}px">${ic(icn, 15)}<span class="nm">${esc(f.t === "dir" ? f.p : name)}</span><span class="sz">${f.sz || ""}</span></button>`;
+    if (f.t === "dir") return `<button class="f" data-a="c-dir" data-f="${esc(f.p)}" aria-expanded="${isOpen(f)}">${ic(icn, 15)}<span class="nm">${esc(f.p)}</span><span class="sz">${loaded(f) ? f.sz || "" : ""}</span></button>${S.dirLoading[dk(f)] ? `<div class="ld"><span class="spin"></span>载入中…${codeHas()}</div>` : ""}`;
+    return `<button class="f ${S.file === f.p ? "on" : ""} ${f.fresh ? "new" : ""}" data-a="c-file" data-f="${esc(f.p)}" style="padding-left:${f.in ? 30 : 8}px">${ic(icn, 15)}<span class="nm">${esc(name)}</span><span class="sz">${f.sz || ""}</span></button>`;
   }).join("")}</div>`;
   return path + tree + rPreview(list.find((f) => f.p === S.file));
 }
@@ -746,13 +802,14 @@ function rPreview(f) {
   const name = f.p.split("/").pop();
   const isMd = f.t === "md";
   const tools = `${isMd ? `<div class="seg" style="margin-right:4px"><button class="${S.md === "preview" ? "on" : ""}" data-a="c-md" data-v="preview">预览</button><button class="${S.md === "src" ? "on" : ""}" data-a="c-md" data-v="src">源码</button></div>` : ""}
-    ${f.t !== "bin" && f.t !== "img" && f.t !== "pdf" ? `<button class="ibtn" data-a="c-copy" data-t="${esc(name)} 的内容" title="复制内容">${ic("copy", 14)}</button>` : ""}<button class="ibtn" data-a="c-dl" data-f="${esc(name)}" title="下载">${ic("download", 14)}</button><button class="ibtn" data-a="c-file-close" title="关闭预览">${ic("x", 14)}</button>`;
+    ${!["bin", "img", "pdf", "audio"].includes(f.t) ? `<button class="ibtn" data-a="c-copy" data-t="${esc(name)} 的内容" title="复制内容">${ic("copy", 14)}</button>` : ""}<button class="ibtn" data-a="c-dl" data-f="${esc(name)}" title="下载">${ic("download", 14)}</button><button class="ibtn" data-a="c-file-close" title="关闭预览">${ic("x", 14)}</button>`;
   let body = "";
   const md = name === "初审结果.md" ? MD_RESULT : name === "退回通知-1018.md" ? "# 退回通知\n\n发票 1018（餐饮，680 元）抬头为「星河数据」，缺少公司全称。\n\n请按 **星河数据科技有限公司** 重开后重新提交。" : name === "外币换算.md" ? "# 外币换算\n\n| 发票 | 原币 | 汇率 | 人民币 |\n| --- | --- | --- | --- |\n| 1015 | USD 420 | 7.1032 | 2,983.34 |\n| eur-0903 | EUR 180 | 7.6420 | 1,375.56 |" : "# 周三项目例会纪要\n\n## 决议\n- 报销系统 11-20 切换新版\n- 外币发票统一按开票日汇率\n\n## 待办\n- 王蕾：周五前更新差旅标准表\n- 林舟：整理 11 月差旅初审结果";
   if (isMd) body = S.md === "preview" ? `<iframe sandbox="allow-scripts" title="Markdown 预览" srcdoc="${esc(mdToHtml(md))}"></iframe>` : `<pre class="code">${esc(md)}</pre>`;
   else if (f.t === "code") body = `<pre class="code">${name.endsWith(".py") ? PY : esc("10:02 王蕾：报销系统 20 号切新版\n10:15 许牧：外币按开票日\n10:31 待办：差旅标准表本周五前")}</pre>`;
   else if (f.t === "log") body = `<pre class="code">${esc(LOG)}</pre><div class="ch-trunc">${ic("warn", 14)}内容过长，只显示前 200 行（共 3,412 行）。<button class="link" data-a="c-dl" data-f="${esc(name)}">下载完整文件</button></div>`;
   else if (f.t === "pdf") body = `<div class="ch-pdf"><div class="pg"><h5>增值税电子普通发票</h5><div>购买方：星河数据科技有限公司</div><div>纳税人识别号：91310115MA1K4XXXX8</div><div>项目：${name.includes("机票") ? "国内航空旅客运输服务 上海—成都" : name.includes("酒店") ? "住宿服务 2 晚" : "Hotel accommodation, 1 night"}</div><div>金额：<b>${name.includes("机票") ? "¥6,800.00" : name.includes("酒店") ? "¥5,400.00" : "€180.00"}</b></div><div>开票日期：${name.includes("机票") ? "2026-10-15" : name.includes("酒店") ? "2026-10-21" : "2026-09-03"}</div></div><div class="small muted" style="text-align:center;margin-top:8px">PDF 内嵌预览，第 1 / 1 页</div></div>`;
+  else if (f.t === "audio") body = `<audio controls preload="none" aria-label="${esc(name)}"></audio>${codeHas()}`;
   else if (f.t === "img") body = `<div class="ch-img"><div class="ch-rcpt"><div style="text-align:center;font-weight:600">蜀香小馆</div><div>2026-10-18 19:42</div><div>4 人桌，菜品 9 项</div><div style="border-top:1px dashed var(--c-faint);margin:6px 0"></div><div>合计　　¥680.00</div><div>抬头：星河数据</div></div></div><div class="small muted" style="margin-top:8px">1018-餐饮.jpg，1080×1440，1.2 MB</div>`;
   else body = `<div class="ch-pempty">${ic("file", 28)}<div class="serif">无法预览这个文件</div><p>${name} 是二进制文件（${f.sz}），下载后用本地程序打开。</p><button class="btn sm" data-a="c-dl" data-f="${esc(name)}">${ic("download", 14)}下载</button></div>`;
   return `<div class="ch-prev"><div class="ch-prevh"><b title="${esc(f.p)}">${esc(name)}</b>${tools}</div><div class="ch-prevb" ${isMd && S.md === "preview" ? 'style="padding:0"' : ""}>${body}</div></div>`;
@@ -764,11 +821,11 @@ function rTrace() {
   if (!all.length) return `<div class="ch-pempty">${ic("pulse", 28)}<div class="serif">这个会话还没有调用过工具</div><p>智能体调用工具、技能包、MCP 或子代理时，会按轮次列在这里。</p></div>`;
   const fails = all.filter((x) => x.st === "fail").length;
   const groups = T.map((t, i) => [i + 1, t.tools || []]).filter(([, a]) => a.length);
-  const icon = (x) => x.st === "ok" ? `<span class="st-ok">${ic("check", 15, 2.2)}</span>` : x.st === "fail" ? `<span class="st-fail">${ic("x", 15, 2.2)}</span>` : '<span class="spin" style="width:14px;height:14px"></span>';
+  const icon = (x) => x.st === "ok" ? `<span class="st-ok">${ic("check", 15, 2.2)}</span>` : x.st === "fail" ? `<span class="st-fail">${ic("x", 15, 2.2)}</span>` : x.st === "unknown" ? `<span class="muted" title="没有收到结果">${ic("minus", 15)}</span>` : '<span class="spin" style="width:14px;height:14px"></span>';
   return `<div class="ch-path"><span>总计 <b style="color:var(--ink)">${all.length} 次调用，${fails} 失败</b></span>${isRunning() ? '<span class="tag warn" style="height:20px">运行中</span>' : ""}</div>
     <div class="ch-tr">${groups.map(([n, a]) => `<div class="ch-trh">第 ${n} 轮<span class="muted">· ${a.length} 次，${a.filter((x) => x.st === "fail").length} 失败</span></div>${a.map((x) => `<div class="ch-tri ${x.st === "fail" ? "fail" : ""} ${S.traceSel === x.id ? "sel open" : ""}" id="tr-${x.id}"><button data-a="c-tr" data-id="${x.id}">${icon(x)}<span class="nm">${x.name}</span><span class="muted small" style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x.ds}</span>${x.by ? `<span class="tag line" style="height:20px">子代理</span>` : ""}<span class="du" style="margin-left:0">${x.st === "wait" ? "等你确认" : x.du}</span></button>
       <div class="det"><div class="muted" style="margin-top:8px">${x.ds}</div>${x.by ? `<div class="lb">由哪个子代理发起</div><div>${av("currency", 18)} <b>${x.by}</b>（报销审核助手的子代理）</div>` : `<div class="lb">发起者</div><div>${s.k === "expense-reviewer" ? "报销审核助手（主智能体）" : AGI[s.k].n}</div>`}
-        <div class="lb">输入</div><pre class="snap">${esc(x.input)}</pre><div class="lb">输出</div><pre class="snap">${x.st === "wait" ? "等你确认后执行" : x.st === "run" ? "运行中…" : x.output ? esc(x.output) : "（空）"}</pre></div></div>`).join("")}`).join("")}</div>`;
+        <div class="lb">输入</div><pre class="snap">${esc(x.input)}</pre><div class="lb">输出</div><pre class="snap ${x.st === "fail" ? "err" : ""}">${x.st === "wait" ? "等你确认后执行" : x.st === "run" ? "运行中…" : x.st === "unknown" ? "没有收到结果" : x.output ? esc(x.output) : "（空）"}</pre></div></div>`).join("")}`).join("")}</div>`;
 }
 
 /* ---------- 拖动面板宽度（16%–45%） ---------- */
@@ -777,7 +834,7 @@ function bindResize() {
   rs.onmousedown = (e) => {
     e.preventDefault(); rs.classList.add("drag");
     const mv = (ev) => { S.panelW = Math.round(Math.min(innerWidth * 0.45, Math.max(innerWidth * 0.16, innerWidth - ev.clientX - 8))); $("#ch-side").style.width = S.panelW + "px"; };
-    const up = () => { rs.classList.remove("drag"); removeEventListener("mousemove", mv); removeEventListener("mouseup", up); };
+    const up = () => { rs.classList.remove("drag"); if (S.panelW) localStorage.setItem(PANELW_KEY, S.panelW); removeEventListener("mousemove", mv); removeEventListener("mouseup", up); };
     addEventListener("mousemove", mv); addEventListener("mouseup", up);
   };
 }
@@ -805,6 +862,7 @@ function decide(v) {
   const reason = v === "why" ? ($("#ch-ap-r")?.value.trim() || "未填写原因") : "";
   S.approval = null; $("#ch-note")?.remove();
   NOW_SID().wait = null;
+  t.stPost = [...(t.stPost || []), `${v === "ok" || v === "always" ? "审批通过" : v === "timeout" ? "审批超时自动拒绝" : "审批被拒"}：${ap.tool}`];
   if (v === "ok" || v === "always") {
     if (v === "always") S.grants.push({ tool: ap.tool, scope: "提交审批单" });
     tool.st = "run"; tool.du = "";
@@ -923,7 +981,8 @@ function openSession(id) {
   if (id === S.sid) return;
   const cur = NOW_SID();
   if (cur && cur.run) toast(`「${cur.t}」还在运行，切回来可以继续看进度`);
-  S.sid = id; S.loading = true; S.traceSel = null; S.draft = ""; S.atts = []; S.slash.open = false;
+  S.sid = id; S.loading = true; S.traceSel = null; S.draft = ""; S.atts = []; S.slash.open = false; S.ctxOpen = false;
+  syncUrl(id);
   const list = FILES[id] || []; S.file = list.find((f) => f.t === "md")?.p || list[0]?.p || null;
   rList(); rMain(); rSide();
   setTimeout(() => { S.loading = false; S._toBottom = true; rMain(); rSide(); }, 380);
@@ -971,25 +1030,33 @@ OWA.on("c-new-pick", (el) => {
   const cur = NOW_SID(); if (cur?.run) toast(`「${cur.t}」还在后台运行`);
   S.sessions.unshift({ id, k, t: "新会话", at: "刚刚", turns: 0, g: "今天", fresh: true });
   S.turns[id] = []; S.sid = id; S.ctx[id] = [0, "0"]; S.archivedView = false; S.draft = "";
+  syncUrl(null);
   rList(); rMain(); rSide();
 });
 OWA.on("c-starter", (el) => { S.draft = el.dataset.t; send(); });
-OWA.on("c-panel", (el) => { const v = el.dataset.v; S.panel = S.panel === v ? null : v; rMain(); rSide(); });
-OWA.on("c-panel-tab", (el) => { S.panel = el.dataset.v; rMain(); rSide(); });
-OWA.on("c-panel-close", () => { S.panel = null; rMain(); rSide(); });
+OWA.on("c-panel", (el) => { const v = el.dataset.v; S.panel = S.panel === v ? null : v; savePanel(); rMain(); rSide(); });
+OWA.on("c-panel-tab", (el) => { S.panel = el.dataset.v; savePanel(); rMain(); rSide(); });
+OWA.on("c-panel-close", () => { S.panel = null; savePanel(); rMain(); rSide(); });
 OWA.on("c-file", (el) => { S.file = el.dataset.f; S.md = "preview"; rSide(); });
 OWA.on("c-file-close", () => { S.file = null; rSide(); });
 OWA.on("c-open-file", (el) => { const f = el.dataset.f; const list = FILES[S.sid] || []; S.file = list.find((x) => x.p.endsWith(f))?.p || f; S.panel = "files"; S.md = "preview"; rMain(); rSide(); });
 OWA.on("c-md", (el) => { S.md = el.dataset.v; rSide(); });
 OWA.on("c-dl", (el) => toast(`开始下载 ${el.dataset.f}`));
 OWA.on("c-copy", (el) => toast(`已复制${el.dataset.t || ""}`));
-OWA.on("c-refresh", () => { toast("已刷新工作区"); rSide(); });
+OWA.on("c-refresh", () => { toast("已刷新工作区"); S.fsLoading = true; rSide(); setTimeout(() => { S.fsLoading = false; rSide(); }, 500); });
+OWA.on("c-dir", (el) => {
+  const f = (FILES[S.sid] || []).find((x) => x.p === el.dataset.f); if (!f) return;
+  const k = `${S.sid}:${f.p}`, open = !(S.dirOpen[k] ?? !f.lazy);
+  S.dirOpen[k] = open;
+  if (open && f.lazy && !S.dirLoaded[k]) { S.dirLoading[k] = true; setTimeout(() => { S.dirLoading[k] = false; S.dirLoaded[k] = true; rSide(); }, 500); }
+  rSide();
+});
 OWA.on("c-gen", () => { S.draft = "把这次查询结果导出成 CSV 放到工作区"; rMain(); $("#ch-in")?.focus(); });
 OWA.on("c-think", (el) => { const t = curTurns()[+el.dataset.n - 1]; t.thinkOpen = !t.thinkOpen; rMain(); });
 OWA.on("c-tools", (el) => { const box = el.closest(".ch-tools"); box.classList.toggle("open"); const n = +el.closest(".ch-turn").dataset.n; curTurns()[n - 1].toolsOpen = box.classList.contains("open"); });
 function locate(id) { S.traceSel = id; S.panel = "trace"; rMain(); rSide(); const el = $(`#tr-${id}`); if (el) { el.classList.add("ch-flash"); } }
 OWA.on("c-locate", (el) => locate(el.dataset.id));
-OWA.on("c-tr", (el) => { const id = el.dataset.id; S.traceSel = S.traceSel === id ? null : id; rSide(); });
+OWA.on("c-tr", (el) => { const id = el.dataset.id; S.traceSel = S.traceSel === id ? null : id; rSide(); if (S.traceSel) $(`#tr-${id}`)?.classList.add("ch-flash"); });
 OWA.on("c-jump", (el) => { const t = $(`#turn-${el.dataset.n}`); const st = $("#ch-stream"); st.scrollTop = t.offsetTop - 16; });
 OWA.on("c-latest", () => { const st = $("#ch-stream"); st.scrollTop = st.scrollHeight; });
 OWA.on("c-rerun", (el) => {
@@ -1055,7 +1122,14 @@ OWA.on("c-att", (el) => {
   S.atts.push({ n: "酒店水单-1021.jpg", sz: "820 KB", img: true }); toast("已添加，发送时会上传到工作目录"); rMain();
 });
 OWA.on("c-unatt", (el) => { S.atts.splice(+el.dataset.i, 1); rMain(); });
-OWA.on("c-ctx", () => { const [p, t] = S.ctx[S.sid] || [0, "0"]; toast(`上下文已用 ${p}%（上限按 200k 计），这个会话累计处理 ${t} token`); });
+OWA.on("c-ctx", (el) => {
+  S.ctxOpen = !S._ctxWas; $(".ch-ctxpop")?.remove();
+  if (S.ctxOpen) { const [p, t] = S.ctx[S.sid] || [0, "0"]; $(".composer").insertAdjacentHTML("afterbegin", rCtxPop(p, t)); placeCtxPop(); }
+  el.setAttribute("aria-expanded", S.ctxOpen);
+});
+/* 浮层沿用全站 .menu：点外面、按 Esc 由 owa.js 收起，这里只同步开关状态 */
+document.addEventListener("click", (e) => { S._ctxWas = !!$(".ch-ctxpop"); if (!e.target.closest(".ch-ctxpop,[data-a=c-ctx]")) S.ctxOpen = false; }, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") S.ctxOpen = false; }, true);
 OWA.on("c-retry", () => { closeModal(); const b = $('[data-a="c-retry"]'); if (b) b.innerHTML = '<span class="spin" style="width:14px;height:14px"></span>读取中'; setTimeout(() => applyDemo("normal"), 700); });
 OWA.on("c-demo", (el) => applyDemo(el.dataset.v));
 
@@ -1076,8 +1150,17 @@ document.addEventListener("click", (e) => { if (S.attMenu && !e.target.closest("
 setInterval(tick, 1000);
 (function boot() {
   const p = new URLSearchParams(location.search);
-  applyDemo(p.get("demo") || (p.get("agent") && !AGI[p.get("agent")] ? "badagent" : "normal"));
+  const ag = p.get("agent"), agk = ag && (AGI[ag] ? ag : MARKET.find((m) => m.id === ag)?.k);
+  applyDemo(p.get("demo") || (ag && !agk ? "badagent" : "normal"));
   if (p.get("session") && S.sessions.find((s) => s.id === p.get("session"))) openSession(p.get("session"));
+  else if (agk && !p.get("demo")) {
+    /* 探索、市场带着智能体过来：直接是这个智能体的新会话（workbench.tsx 按 ?agent= 起一个草稿会话） */
+    const id = "n" + Date.now();
+    S.sessions.unshift({ id, k: agk, t: "新会话", at: "刚刚", turns: 0, g: "今天", fresh: true });
+    S.turns[id] = []; S.sid = id; S.ctx[id] = [0, "0"]; render();
+  }
+  /* ?q= 只预填输入框、不发送，读完从地址里去掉（workbench.tsx promptFromSearch） */
+  if (p.get("q")?.trim()) { S.draft = p.get("q").trim(); rMain(); const u = new URL(location.href); u.searchParams.delete("q"); history.replaceState(history.state, "", u); }
   if (location.hash === "#new") newSession();
   /* Markdown 预览在 iframe 里，颜色变量要随主题重新注入 */
   document.addEventListener("owa-theme", () => { if (S.md === "preview") render(); });

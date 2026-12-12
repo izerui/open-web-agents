@@ -22,10 +22,13 @@ export function AdminPage({
   actions,
   tabs,
   back,
+  icon,
   children,
 }: {
   /** 标题上方的返回链接(详情页) */
   back?: ReactNode;
+  /** 标题左侧的大图标(详情页,原型 .ph 里排在标题和说明前面、底边对齐) */
+  icon?: ReactNode;
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -38,6 +41,7 @@ export function AdminPage({
       <div className="w-full px-[34px] pt-7 pb-12 max-md:px-4 max-md:pt-5">
         {back && <div className="mb-4">{back}</div>}
         <header className="mb-[18px] flex flex-wrap items-end gap-x-4 gap-y-3">
+          {icon}
           <div className="min-w-0 flex-1 basis-80">
             <h1 className="text-2xl leading-tight font-semibold">{title}</h1>
             {subtitle && <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>}
@@ -188,11 +192,14 @@ export function Stat({
   value,
   hint,
   className,
+  small = false,
 }: {
   label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
   className?: string;
+  /** 一排四五张时数字小一号(原型 .pk-sum / .op-stats .stat .n 24px) */
+  small?: boolean;
 }) {
   return (
     <div
@@ -202,7 +209,12 @@ export function Stat({
       )}
     >
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-0.5 truncate text-[26px] leading-[1.35] font-semibold tabular-nums">
+      <div
+        className={cn(
+          "mt-0.5 truncate leading-[1.35] font-semibold tabular-nums",
+          small ? "text-2xl" : "text-[26px]",
+        )}
+      >
         {value}
       </div>
       {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}

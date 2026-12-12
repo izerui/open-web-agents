@@ -35,7 +35,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Stage } from "./build-model";
-import { Banner, Block, CodeBlock, CopyButton, Field, StageTitle, Tag, TextButton } from "./ui";
+import {
+  Banner,
+  Block,
+  CodeBlock,
+  CopyButton,
+  Field,
+  StageTitle,
+  Tag,
+  TextButton,
+  linkCls,
+} from "./ui";
 import type { KeyRecord, VersionMeta } from "./use-build-data";
 
 const fmt = (ms?: number) => (ms ? formatTime(ms) : "从未使用");
@@ -180,7 +190,7 @@ export function AccessStage({
                 {publishedVersion !== null ? `已发布 v${publishedVersion}` : "未发布，调用使用草稿"}
               </Tag>
               <Tag>{structIn ? "结构化入参" : "文本入参"}</Tag>
-              <Tag>{structOut ? "结构化结果 structured" : "文本结果 text"}</Tag>
+              <Tag>{structOut ? "结构化结果" : "文本结果"}</Tag>
             </div>
           </>
         }
@@ -224,28 +234,28 @@ export function AccessStage({
                 endpoints.map((e) => (
                   <div
                     key={`${e.method} ${e.path}`}
-                    className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-0.5 border-b border-line-soft px-3 py-2 text-[13px] last:border-0 md:grid-cols-[64px_minmax(0,320px)_minmax(0,1fr)]"
+                    className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-0.5 border-b border-line-soft px-3 py-[9px] text-[13px] last:border-0 md:grid-cols-[64px_minmax(0,300px)_minmax(0,1fr)]"
                   >
                     <span
                       className={cn(
-                        "rounded-sm py-0.5 text-center font-mono text-xs font-semibold",
+                        "rounded-xs py-0.5 text-center font-mono text-xs font-semibold",
                         e.method === "POST"
-                          ? "bg-accent text-ink-tag"
+                          ? "bg-surface-hover text-ink-tag"
                           : "bg-success-soft text-success-text",
                       )}
                     >
                       {e.method}
                     </span>
-                    <span className="font-mono text-[13px] [overflow-wrap:anywhere]">{e.path}</span>
+                    <span className="font-mono text-sm [overflow-wrap:anywhere]">{e.path}</span>
                     <span className="text-muted-foreground max-md:col-start-2">{e.summary}</span>
                   </div>
                 ))
               )}
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               原文：
               <a
-                className="font-mono underline"
+                className="font-mono text-foreground underline decoration-line-dashed underline-offset-[3px]"
                 href={`/api/agents/${encodeURIComponent(agentId)}/openapi.json`}
                 target="_blank"
                 rel="noreferrer"
@@ -266,12 +276,12 @@ export function AccessStage({
         icon={<KeyRound />}
         title="限定本智能体的 API Key"
         right={
-          <Link href="/developer/keys" className="text-[13px] underline">
+          <Link href="/developer/keys" className={cn("text-xs", linkCls)}>
             管理全部 Key 与签名密钥
           </Link>
         }
       >
-        <p className="mt-1 mb-0 text-[13px] text-muted-foreground">
+        <p className="mt-1 mb-0 text-xs text-muted-foreground">
           Key 只在后端用，明文只显示一次。
           {rateLimits.perKeyPerMinute > 0
             ? `平台默认每 Key 每分钟 ${rateLimits.perKeyPerMinute} 次`
@@ -504,7 +514,7 @@ export function AccessStage({
             ))}
           </ul>
         )}
-        <div className="mt-2 mb-2 flex items-end gap-1 border-b border-line-soft">
+        <div className="mt-2 mb-3 flex items-end gap-1 border-b border-line-soft">
           <div className="owa-tabs -mb-px border-b-0">
             {(
               [
@@ -542,7 +552,7 @@ export function AccessStage({
                 ? `签名密钥已配置 ${webhookMask}（账号级，所有智能体共用）`
                 : "账号还没有配置签名密钥"}
             </Tag>
-            <Link href="/developer/keys" className="text-[13px] underline">
+            <Link href="/developer/keys" className={cn("text-xs", linkCls)}>
               管理签名密钥
             </Link>
           </>
@@ -557,7 +567,7 @@ export function AccessStage({
               ) : (
                 <b>尚未配置回调地址</b>
               )}
-              <button type="button" className="mx-2 underline" onClick={openWebhookSection}>
+              <button type="button" className={cn("mx-2", linkCls)} onClick={openWebhookSection}>
                 {webhookUrl ? "修改" : "配置回调地址"}
               </button>
               签名头 X-OWA-Signature、X-OWA-Timestamp
@@ -678,18 +688,18 @@ function TryPanel({
       icon={<Play />}
       title="在线试调"
       right={
-        <span className="text-[13px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           真实调用并计费，记在你名下；会话来源记为接口调用
         </span>
       }
     >
       <div className="mt-2.5 grid gap-3 lg:grid-cols-2">
         <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-[13px] text-muted-foreground">
+          <div className="mb-1.5 flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground">
             请求体
             <NativeSelect
               aria-label="调用版本"
-              className="ml-auto h-8 w-[170px] text-[13px]"
+              className="ml-auto h-8 w-40 text-[13px]"
               value={version}
               onChange={(e) => setVersion(e.target.value)}
             >
@@ -705,11 +715,11 @@ function TryPanel({
           </div>
           <Textarea
             aria-label="请求体"
-            className="min-h-56 resize-y font-mono text-[13px]"
+            className="min-h-[224px] resize-y font-mono text-sm leading-[1.6]"
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex items-center gap-2.5">
             <Button size="sm" disabled={running} onClick={() => void run()}>
               {running ? <Loader2 className="animate-spin" /> : <Play />}
               {running ? "调用中…" : "运行"}
@@ -718,7 +728,7 @@ function TryPanel({
           </div>
         </div>
         <div className="min-w-0">
-          <div className="mb-1.5 flex h-8 items-center gap-2 text-[13px] text-muted-foreground">
+          <div className="mb-1.5 flex h-8 items-center gap-2 text-xs text-muted-foreground">
             返回
             {state.kind === "running" && (
               <Tag tone="warn">
@@ -735,7 +745,7 @@ function TryPanel({
             {taskId && (
               <button
                 type="button"
-                className="ml-auto truncate underline"
+                className={cn("ml-auto truncate", linkCls)}
                 onClick={() => goStage("runs")}
               >
                 {taskId} 在运行记录里看

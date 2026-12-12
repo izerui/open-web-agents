@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
 import { EMPTY_FORM, type EvalAssertionsBody, formFromCase } from "@/features/builder/eval-form";
 import { creditsText } from "@/features/models/model-shared";
 import { errorText, fetchJson } from "@/lib/fetch-json";
@@ -420,7 +421,7 @@ export function EvalStage({
         <NativeSelect
           id="eval-target"
           aria-label="评测哪个版本"
-          className="w-[210px]"
+          className="w-[190px]"
           value={target}
           onChange={(e) => setTarget(e.target.value)}
         >
@@ -433,12 +434,12 @@ export function EvalStage({
           ))}
         </NativeSelect>
         <div
-          className="h-1.5 w-24 overflow-hidden rounded-xxs bg-secondary"
+          className="h-1.5 w-24 overflow-hidden rounded-xs bg-surface-muted"
           aria-hidden
           title={`评测进度 ${done}/${detail?.run.total ?? n}`}
         >
           <i
-            className="block h-full bg-success transition-[width]"
+            className="block h-full bg-brand transition-[width] duration-300"
             style={{ width: `${detail?.run.total ? (done / detail.run.total) * 100 : 0}%` }}
           />
         </div>
@@ -455,7 +456,7 @@ export function EvalStage({
 
       {editing === "new" && (
         <CaseForm
-          className="mb-3 bg-card"
+          className="mb-3 rounded-lg border-line-soft bg-card p-4 shadow-card"
           agentId={agentId}
           hasInputSchema={hasInputSchema}
           initial={newForm}
@@ -476,7 +477,7 @@ export function EvalStage({
           return (
             <CaseForm
               key={c.id}
-              className="mb-2 bg-card"
+              className="mb-2 rounded-lg border-line-soft bg-card p-4 shadow-card"
               agentId={agentId}
               caseId={c.id}
               hasInputSchema={hasInputSchema}
@@ -501,7 +502,7 @@ export function EvalStage({
           <div
             key={c.id}
             className={cn(
-              "mb-2 overflow-hidden rounded-md border border-border transition-colors",
+              "mb-2 overflow-hidden rounded-md border border-border transition-colors duration-300",
               st === "passed" && "border-success-line",
               bad && "border-error-line",
             )}
@@ -509,15 +510,15 @@ export function EvalStage({
             <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
               <span className="grid size-[18px] shrink-0 place-items-center">
                 {st === "passed" ? (
-                  <span className="grid size-[18px] place-items-center rounded-full bg-success text-primary-foreground">
+                  <span className="grid size-[18px] place-items-center rounded-full bg-success text-primary-foreground motion-safe:animate-[owa-pop_.35s_ease-out]">
                     <Check className="size-3" strokeWidth={3} />
                   </span>
                 ) : bad ? (
-                  <span className="grid size-[18px] place-items-center rounded-full bg-destructive-soft text-destructive">
+                  <span className="grid size-[18px] place-items-center rounded-full bg-destructive-soft text-destructive motion-safe:animate-[owa-pop_.35s_ease-out]">
                     <X className="size-3" strokeWidth={3} />
                   </span>
                 ) : st === "pending" ? (
-                  <Loader2 className="size-[18px] animate-spin text-muted-foreground" />
+                  <Spinner className="size-[18px]" />
                 ) : (
                   <span className="size-[18px] rounded-full border-[1.5px] border-line-dashed" />
                 )}
@@ -531,11 +532,7 @@ export function EvalStage({
               >
                 <div className="flex flex-wrap items-center gap-2 font-semibold">
                   {c.name}
-                  {c.source === "trial" && (
-                    <Tag line className="font-normal">
-                      来自试聊
-                    </Tag>
-                  )}
+                  {c.source === "trial" && <Tag line>来自试聊</Tag>}
                 </div>
                 <div className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                   {assertionText(c.assertions)}
@@ -581,7 +578,7 @@ export function EvalStage({
                     <div className="mt-1.5 text-xs text-muted-foreground">
                       判分时的输出快照（运行状态 {r.output.status}）
                     </div>
-                    <pre className="my-2 max-h-56 overflow-auto rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    <pre className="my-2 max-h-56 overflow-auto rounded-md bg-surface-muted px-3 py-2.5 font-mono text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
                       {r.output.structured !== undefined
                         ? JSON.stringify(r.output.structured, null, 2)
                         : (r.output.structuredPreview ??
@@ -604,15 +601,13 @@ export function EvalStage({
         );
       })}
 
-      <SubHead>
-        <span>
-          历史评测
-          <span className="ml-2 font-normal text-muted-foreground">
-            点一行看详情，不改上面的列表
-          </span>
-        </span>
+      <SubHead
+        className="mt-[22px]"
+        right={<span className="text-xs text-muted-foreground">点一行看详情</span>}
+      >
+        历史评测
       </SubHead>
-      <div className="overflow-x-auto rounded-md border border-border">
+      <div className="overflow-x-auto">
         <table className="owa-tb w-full min-w-[560px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-line-soft text-left text-xs text-muted-foreground">
@@ -637,10 +632,8 @@ export function EvalStage({
                 tabIndex={0}
                 onClick={() => void openHistory(r.id)}
                 onKeyDown={(e) => e.key === "Enter" && void openHistory(r.id)}
-                className={cn(
-                  "cursor-pointer border-b border-line-soft last:border-0",
-                  detail?.run.id === r.id && "bg-surface-muted",
-                )}
+                data-selected={detail?.run.id === r.id ? "true" : undefined}
+                className="cursor-pointer border-b border-line-soft last:border-0"
               >
                 <td className="px-3 py-2.5 whitespace-nowrap">
                   {r.agentVersion !== undefined ? `v${r.agentVersion}` : "草稿"}

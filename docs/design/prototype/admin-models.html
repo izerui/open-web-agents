@@ -42,6 +42,23 @@
 .am-ptabs button.on{background:var(--c-accent);color:var(--c-primary-hover);border-color:var(--c-accent-line)}
 .am-ptabs button .n{font-size:12px;opacity:.75}
 a.btn{text-decoration:none}
+/* ---- 代码已有、原型补上（models-page / provider-detail / model-dialog） ---- */
+.am-spin svg{animation:sp 1s linear infinite}
+/* 刷新失败但已有数据：列表照常显示，上方一条小号错误条（代码 LoadError compact） */
+.am-stale{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--c-error-line);background:var(--badbg);border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:12px}
+.am-stale b{display:inline-flex;align-items:center;gap:6px;color:var(--bad);font-weight:500}
+.am-stale .btn{margin-left:auto}
+/* 测试连接成功但上游回报的模型名对不上 */
+.am-res.warn{background:var(--c-warning-soft);color:var(--warnt);align-items:flex-start;line-height:1.6}
+/* 从模型总览点进来：滚到这一行并标浅黄 */
+tr.am-hl td{background:var(--c-warning-soft)}
+/* 校验没过的那一栏：红框，红字写在它下面 */
+.inp[aria-invalid=true],.inp[aria-invalid=true]:hover{border-color:var(--c-error)}
+.inp[aria-invalid=true]:focus{border-color:var(--c-error);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-error) 20%,transparent)}
+:root[data-theme=dark] .inp[aria-invalid=true]:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--c-error) 40%,transparent)}
+.am-ferr{color:var(--bad);font-size:12px;margin-top:4px}
+.am-ferr:empty{display:none}
+.am-meter .sale .c{display:block;font-size:12px;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -73,14 +90,18 @@ const MODELS = [
   { p: "anthropic", t: "text", n: "Claude 3 Haiku", id: "claude-3-haiku", mk: 30, cost: [0.25, 1.25, 0, 0], on: false, img: false, v: 5, freeze: "", legacy: true },
   { p: "proxy", t: "text", n: "DeepSeek V3", id: "deepseek-v3", mk: 30, cost: [2, 8, 0, 0.5], on: true, img: false, v: 2, freeze: "" },
   { p: "proxy", t: "text", n: "通义千问 Plus", id: "qwen-plus", mk: 30, cost: [0.8, 2, 0, 0], on: true, img: false, v: 1, freeze: "" },
+  { p: "proxy", t: "text", n: "内部评测模型", id: "eval-sandbox", mk: 0, cost: [0, 0, 0, 0], on: true, img: false, v: 1, freeze: "" }, // 成本全为 0：未定价
   { p: "proxy", t: "image", n: "通义万相 2", id: "wanx2.1-t2i", mk: 30, cost: [0.2], on: true, img: false, v: 1, freeze: "" },
 ];
 const USES = { "claude-sonnet-4-5": ["报销审核助手", "会议纪要整理", "SQL 助手", "代码审查员"], "claude-opus-4-5": ["合同条款比对", "竞品周报"], "claude-haiku-4-5": ["客服知识问答", "周报生成器"], "claude-fable-5": ["小红书文案"], "deepseek-v3": ["汇率换算"], "claude-sonnet-4": ["竞品周报（新版）"] };
 const ALIASES = ["fable", "opus", "sonnet", "haiku"];
 const ROUTE = { prov: "anthropic", map: { fable: "claude-fable-5", opus: "claude-opus-4-5", sonnet: "claude-sonnet-4-5", haiku: "claude-haiku-4-5" } };
 const ALIAS_AGENTS = { fable: 3, opus: 5, sonnet: 14, haiku: 6 };
+/* 上游回报的模型名与填写的标识不一致（测试连接时会提示） */
+const REPORTED = { "deepseek-v3": "deepseek-chat" };
+const isFree = (m) => m.cost.length > 0 && m.cost.every((c) => !c);
 
-const S = { tab: "prov", prov: null, ptype: "text", list: "ok", editKey: false, test: null, testing: false, routeProv: ROUTE.prov, routeMap: { ...ROUTE.map } };
+const S = { tab: "prov", prov: null, ptype: "text", list: "ok", stale: false, hl: null, editKey: false, test: null, testing: false, routeProv: ROUTE.prov, routeMap: { ...ROUTE.map } };
 
 const fmt = (x) => (Math.round(x * 100) / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 });
 const sale = (c, mk) => c * 100 * (1 + mk / 100);
@@ -113,9 +134,10 @@ function provList() {
       <td>${modelsOf(p.id).length}</td><td>${p.on ? '<span class="tag ok">启用</span>' : '<span class="tag">停用</span>'}</td>
       <td style="text-align:right;color:var(--sub)">${ic("chev", 16)}</td></tr>`).join("")}</tbody></table>`;
   return `<div class="row" style="margin-bottom:12px"><span class="muted">点一行进入提供者详情：凭证、按类型的接入地址、模型与价目。</span>
-      <div class="row" style="margin-left:auto"><button class="btn ghost sm" data-a="am-refresh">${ic("refresh", 14)}刷新</button><button class="btn sm" data-a="am-add-prov">${ic("plus", 14, 2)}添加提供者</button></div></div>
+      <div class="row" style="margin-left:auto"><button class="btn ghost sm ${S.list === "loading" ? "am-spin" : ""}" data-a="am-refresh" ${S.list === "loading" ? "disabled" : ""}>${ic("refresh", 14)}刷新</button><button class="btn sm" data-a="am-add-prov">${ic("plus", 14, 2)}添加提供者</button></div></div>
+    ${S.stale && S.list === "ok" ? `<div class="am-stale" role="status"><b>${ic("warn", 14)}最新数据没读到</b><span class="muted">服务端返回 HTTP 502，下面是上次读到的数据。</span><button class="btn ghost sm" data-a="am-stale-retry">${ic("refresh", 13)}重试</button>${gap("B")}</div>` : ""}
     <div class="card" style="overflow:hidden">${body}</div>
-    <div class="am-proto">${ic("info", 14)}原型演示其他状态：<button data-a="am-list" data-v="empty">空状态</button><button data-a="am-list" data-v="error">加载失败</button><button data-a="am-list" data-v="ok">恢复正常</button></div>`;
+    <div class="am-proto">${ic("info", 14)}原型演示其他状态：<button data-a="am-list" data-v="empty">空状态</button><button data-a="am-list" data-v="error">加载失败</button><button data-a="am-list" data-v="stale">刷新失败（保留旧数据）</button><button data-a="am-list" data-v="ok">恢复正常</button></div>`;
 }
 
 /* ---------- 提供者详情（页内二级视图） ---------- */
@@ -140,20 +162,21 @@ function provDetail() {
         <button class="btn" data-a="am-ep-save">保存</button></div>
       <div class="am-err" id="am-url-err"></div>
       ${testable ? `<div class="row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line2);align-items:flex-end;gap:12px">
-          <div class="fld" style="width:280px;margin:0"><label for="am-tmodel">测试用模型标识</label><input class="inp am-mono" id="am-tmodel" value="${ms[0]?.id || ""}" placeholder="例如 claude-haiku-4-5"></div>
+          <div class="fld" style="width:280px;margin:0"><label for="am-tmodel">测试用模型标识</label><input class="inp am-mono" id="am-tmodel" value="${ms[0]?.id || ""}" placeholder="例如 claude-haiku-4-5" list="am-tmodels"><datalist id="am-tmodels">${ms.map((m) => `<option value="${m.id}">`).join("")}</datalist></div>
           <button class="btn ghost" data-a="am-test" ${S.testing ? "disabled" : ""}>${S.testing ? '<span class="spin"></span>正在测试' : ic("play", 14) + "测试连接"}</button>
           <span class="muted small" style="margin-bottom:10px">发一条很短的请求，会产生极少量费用</span></div>
-        ${S.test ? `<div class="am-res ${S.test.ok ? "ok" : "bad"}">${ic(S.test.ok ? "check" : "warn", 16)}<span>${S.test.msg}</span></div>` : ""}`
+        ${S.test ? `<div class="am-res ${S.test.ok ? "ok" : "bad"}">${ic(S.test.ok ? "check" : "warn", 16)}<span>${S.test.msg}</span></div>` : ""}
+        ${S.test?.warn ? `<div class="am-res warn">${ic("warn", 16)}<span>${S.test.warn}${gap("B")}</span></div>` : ""}`
       : `<div class="am-res info">${ic("info", 16)}<span>${T.n}类型暂未接入运行时，可以先填地址和模型价目，不提供测试连接。</span></div>`}
     </div>
     <div class="am-card" style="padding:0;overflow:hidden">
       <div class="row" style="padding:16px 20px 12px"><h3 style="margin:0">${T.n}模型</h3><span class="muted">售价 = 成本单价（元）× 100 积分 ×（1 + 加价）；每次保存生成新版本</span><button class="btn sm" style="margin-left:auto" data-a="am-model" data-i="-1">${ic("plus", 14, 2)}添加模型</button></div>
       ${ms.length ? `<table class="tb"><thead><tr><th>名称 / 标识</th><th>成本单价（元）</th><th>加价</th><th>售价（积分）</th><th>状态</th><th>版本</th><th></th></tr></thead><tbody>
-        ${ms.map((m) => { const i = MODELS.indexOf(m); return `<tr><td><div style="font-weight:600">${m.n}</div><div class="am-mono">${m.id}</div>${m.legacy ? `<div class="small" style="color:var(--warnt);margin-top:2px">旧价目单位非标准</div>` : ""}</td>
+        ${ms.map((m) => { const i = MODELS.indexOf(m); return `<tr id="model-${m.id}" class="${S.hl === m.id ? "am-hl" : ""}"><td><div style="font-weight:600">${m.n}</div><div class="am-mono">${m.id}</div>${m.legacy ? `<div class="small" style="color:var(--warnt);margin-top:2px">旧价目单位非标准</div>` : ""}</td>
           <td class="am-cost">${T.meters.map((x, j) => `<div><span>${x[0]}</span> ${m.cost[j] ?? 0}<span> / ${x[1]}</span></div>`).join("")}</td>
           <td>${m.mk}%</td>
           <td class="am-cost">${T.meters.map((x, j) => `<div><span>${x[0]}</span> <b>${fmt(sale(m.cost[j] ?? 0, m.mk))}</b><span> / ${x[1]}</span></div>`).join("")}</td>
-          <td>${m.on ? '<span class="tag ok">启用</span>' : '<span class="tag">停用</span>'}${aliasesTo(m.id).length ? `<div class="muted small" style="margin-top:4px">别名 ${aliasesTo(m.id).join("、")}</div>` : ""}</td>
+          <td>${m.on ? '<span class="tag ok">启用</span>' : '<span class="tag">停用</span>'}${isFree(m) ? ` <span class="tag line">未定价</span>${gap("B")}` : ""}${aliasesTo(m.id).length ? `<div class="muted small" style="margin-top:4px">别名 ${aliasesTo(m.id).join("、")}</div>` : ""}</td>
           <td>v${m.v}</td><td style="text-align:right"><button class="btn ghost sm" data-a="am-model" data-i="${i}">${ic("edit", 14)}编辑</button></td></tr>`; }).join("")}</tbody></table>`
       : `<div class="empty-state" style="padding:36px 24px"><div class="serif">还没有${T.n}模型</div><p class="muted" style="margin:0">点「添加模型」，填模型标识和成本单价。</p></div>`}
     </div>`;
@@ -164,7 +187,7 @@ function overview() {
   return `<p class="muted" style="margin:0 0 6px">所有提供者的模型和售价（只读）。改价请点模型名称到对应提供者里编辑。</p>
     ${Object.entries(TYPES).map(([k, t]) => { const ms = MODELS.filter((m) => m.t === k); return `<div class="am-tgrp">${t.n}<span class="tag">${ms.length} 个</span>${k === "text" ? "" : '<span class="tag line">暂未接入运行时</span>'}</div>
       ${ms.length ? `<div class="card" style="overflow:hidden"><table class="tb"><thead><tr><th style="width:30%">模型</th><th>提供者</th><th>售价（积分）</th><th>加价</th><th>状态</th></tr></thead><tbody>
-      ${ms.map((m) => `<tr><td><a class="link" style="font-weight:600" href="#provider=${m.p}" data-a="am-goto" data-id="${m.p}" data-t="${m.t}">${m.n}</a><div class="am-mono">${m.id}</div></td><td>${PV(m.p).n}</td>
+      ${ms.map((m) => `<tr><td><a class="link" style="font-weight:600" href="#provider=${m.p}" data-a="am-goto" data-id="${m.p}" data-t="${m.t}" data-m="${m.id}">${m.n}</a><div class="am-mono">${m.id}</div></td><td>${PV(m.p).n}</td>
         <td class="am-cost">${t.meters.slice(0, 2).map((x, j) => `<div><span>${x[0]}</span> <b>${fmt(sale(m.cost[j] ?? 0, m.mk))}</b><span> / ${x[1]}</span></div>`).join("")}</td>
         <td>${m.mk}%</td><td>${m.on ? '<span class="tag ok">启用</span>' : '<span class="tag">停用</span>'}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="card muted" style="padding:14px 18px">还没有${t.n}模型</div>`}`; }).join("")}`;
@@ -215,16 +238,16 @@ function modelDialog(i) {
   const T = TYPES[m.t];
   openModal(`<h3>${isNew ? "添加模型" : "编辑模型"}</h3><p class="muted" style="margin:0 0 16px">${PV(m.p).n}，${T.n}${isNew ? "" : `，当前 v${m.v}，保存后生成 v${m.v + 1}，进行中的运行按旧版本结算`}</p>
     ${m.legacy ? `<div class="banner warn" style="padding:10px 12px;font-size:13px">${ic("warn", 16)}旧价目单位非标准（按美元每千 tokens 录入），请按「元 / 百万 tokens」重新填写后保存。</div>` : ""}
-    <div class="grid2"><div class="fld"><label for="md-n">显示名称 <b>*</b></label><input class="inp" id="md-n" value="${esc(m.n)}" placeholder="例如 Claude Sonnet 4.5"></div>
-      <div class="fld"><label for="md-id">模型标识 <b>*</b></label><input class="inp am-mono" id="md-id" value="${esc(m.id)}" placeholder="例如 claude-sonnet-4-5"></div></div>
-    <div class="grid2"><div class="fld"><label for="md-mk">加价比例（%，不超过 1000%）</label><input class="inp" id="md-mk" inputmode="decimal" value="${m.mk}" data-in="md"></div>
-      <div class="fld"><label for="md-fz">单次运行冻结积分</label><input class="inp" id="md-fz" inputmode="numeric" value="${esc(m.freeze)}" placeholder="留空用平台默认（100）"></div></div>
+    <div class="grid2"><div class="fld"><label for="md-n">显示名称 <b>*</b></label><input class="inp" id="md-n" value="${esc(m.n)}" placeholder="例如 Claude Sonnet 4.5"><div class="am-ferr" data-for="md-n"></div></div>
+      <div class="fld"><label for="md-id">模型标识 <b>*</b></label><input class="inp am-mono" id="md-id" value="${esc(m.id)}" placeholder="例如 claude-sonnet-4-5"><div class="am-ferr" data-for="md-id"></div></div></div>
+    <div class="grid2"><div class="fld"><label for="md-mk">加价比例（%，不超过 1000%）</label><input class="inp" id="md-mk" inputmode="decimal" value="${m.mk}" data-in="md"><div class="am-ferr" data-for="md-mk"></div></div>
+      <div class="fld"><label for="md-fz">单次运行冻结积分</label><input class="inp" id="md-fz" inputmode="numeric" value="${esc(m.freeze)}" placeholder="留空用平台默认（100）"><div class="am-ferr" data-for="md-fz"></div></div></div>
     <p class="muted small" style="margin:-8px 0 12px">运行开始前先冻结这么多积分，用到八成时自动追加冻结；结束后按实际用量结算，多余的退回。</p>
     <div class="row" style="gap:24px;margin-bottom:14px"><span class="am-swrow" data-a="md-on" id="md-on" role="switch" aria-checked="${m.on}"><span class="am-sw ${m.on ? "on" : ""}"></span>启用</span>
       ${m.t === "text" ? `<span class="am-swrow" data-a="md-img" id="md-img" role="switch" aria-checked="${m.img}"><span class="am-sw ${m.img ? "on" : ""}"></span>支持图片输入</span>` : ""}</div>
     <div id="md-impact"></div>
     <div class="sub-h">各计量项成本单价（元，最多 8 位小数）<span class="muted small" style="font-weight:400">1 元 = 100 积分，再乘（1 + 加价）</span></div>
-    <div class="card" style="padding:4px 14px">${T.meters.map((x, j) => `<div class="am-meter"><label for="md-c${j}">${x[0]}</label><div class="row" style="gap:6px"><input class="inp" id="md-c${j}" inputmode="decimal" value="${m.cost[j] ?? ""}" data-in="md" placeholder="0"><span class="muted small" style="white-space:nowrap">元 / ${x[1]}</span></div><div class="sale" id="md-s${j}"></div></div>`).join("")}</div>
+    <div class="card" style="padding:4px 14px">${T.meters.map((x, j) => `<div class="am-meter"><label for="md-c${j}">${x[0]}</label><div class="row" style="gap:6px"><input class="inp" id="md-c${j}" inputmode="decimal" value="${m.cost[j] ?? ""}" data-in="md" placeholder="0"><span class="muted small" style="white-space:nowrap">元 / ${x[1]}</span></div><div class="sale" id="md-s${j}"></div><div class="am-ferr" data-for="md-c${j}" style="grid-column:1/-1;margin-top:-4px"></div></div>`).join("")}</div>
     <div id="md-warn"></div><div class="am-err" id="md-err"></div>
     <div class="mfoot"><button class="btn ghost" data-a="owa-close">取消</button><button class="btn" data-a="md-save">${isNew ? "添加模型" : `保存为 v${m.v + 1}`}</button></div>`, 640);
   $$("[data-in=md]").forEach((el) => el.addEventListener("input", mdCalc));
@@ -234,7 +257,7 @@ function mdCalc() {
   if (!MD) return;
   const t = MD.i < 0 ? S.ptype : MODELS[MD.i].t, T = TYPES[t];
   const mk = parseFloat($("#md-mk").value) || 0;
-  T.meters.forEach((x, j) => { const c = parseFloat($("#md-c" + j).value) || 0; $("#md-s" + j).innerHTML = `售价 <b>${fmt(sale(c, mk))}</b> 积分`; });
+  T.meters.forEach((x, j) => { const c = parseFloat($("#md-c" + j).value) || 0; $("#md-s" + j).innerHTML = `<span class="c">成本 ${fmt(c * 100)} 积分</span>售价 <b>${fmt(sale(c, mk))}</b> 积分`; });
   const w = [];
   if (mk > 1000) w.push(["bad", "加价比例不能超过 1000%"]);
   else if (mk < GIFT) w.push(["warn", `加价 ${mk}% 低于充值赠送比例（${GIFT}%）：用户用赠送积分调用这个模型时，平台会亏本。`]);
@@ -252,15 +275,18 @@ OWA.on("md-img", (t) => { MD.img = !MD.img; t.querySelector(".am-sw").classList.
 OWA.on("md-save", () => {
   const n = $("#md-n").value.trim(), id = $("#md-id").value.trim(), mk = parseFloat($("#md-mk").value);
   const t = MD.i < 0 ? S.ptype : MODELS[MD.i].t, T = TYPES[t];
-  const err = (s) => ($("#md-err").textContent = s);
-  if (!n || !id) return err("请填写显示名称和模型标识");
-  if (isNaN(mk) || mk < 0 || mk > 1000) return err("加价比例需要在 0 到 1000 之间");
+  /* 代码：没过校验的那一栏红框，红字写在它下面；其余提示仍在底部 */
+  $$("#modal [aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid")); $$("#modal .am-ferr").forEach((x) => (x.textContent = "")); $("#md-err").textContent = "";
+  const err = (s, f) => { if (!f) return ($("#md-err").textContent = s); $("#" + f).setAttribute("aria-invalid", "true"); $(`#modal .am-ferr[data-for="${f}"]`).textContent = s; $("#" + f).focus(); };
+  if (!n) return err("请填写显示名称", "md-n");
+  if (!id) return err("请填写模型标识", "md-id");
+  if (isNaN(mk) || mk < 0 || mk > 1000) return err("加价比例需要在 0 到 1000 之间", "md-mk");
   const fz = $("#md-fz").value.trim();
-  if (fz && !/^\d+$/.test(fz)) return err("冻结积分请填正整数，或留空用平台默认");
+  if (fz && !/^\d+$/.test(fz)) return err("冻结积分请填正整数，或留空用平台默认", "md-fz");
   const cost = [];
   for (let j = 0; j < T.meters.length; j++) {
     const v = $("#md-c" + j).value.trim() || "0";
-    if (!/^\d+(\.\d{1,8})?$/.test(v)) return err(`「${T.meters[j][0]}」成本单价需要是非负数，最多 8 位小数`);
+    if (!/^\d+(\.\d{1,8})?$/.test(v)) return err(`「${T.meters[j][0]}」成本单价需要是非负数，最多 8 位小数`, "md-c" + j);
     cost.push(+v);
   }
   if (MD.i < 0) {
@@ -277,11 +303,16 @@ OWA.on("md-save", () => {
 
 /* ---------- 交互 ---------- */
 OWA.on("am-tab", (t) => { S.tab = t.dataset.v; render(); });
-OWA.on("am-list", (t) => { S.list = t.dataset.v; render(); });
-OWA.on("am-refresh", () => { S.list = "loading"; render(); setTimeout(() => { S.list = "ok"; render(); toast("已刷新"); }, 700); });
-OWA.on("am-open", (t) => { S.prov = t.dataset.id; S.ptype = "text"; S.test = null; S.editKey = false; render(); $("#am-main").scrollTop = 0; });
-OWA.on("am-goto", (t, e) => { e.preventDefault(); S.prov = t.dataset.id; S.ptype = t.dataset.t; S.test = null; render(); $("#am-main").scrollTop = 0; });
-OWA.on("am-back", () => { S.prov = null; S.tab = "prov"; render(); });
+OWA.on("am-list", (t) => { S.stale = t.dataset.v === "stale"; S.list = S.stale ? "ok" : t.dataset.v; render(); });
+OWA.on("am-refresh", () => { if (S.list === "loading") return; S.list = "loading"; render(); setTimeout(() => { S.list = "ok"; S.stale = false; render(); toast("已刷新"); }, 700); });
+OWA.on("am-stale-retry", () => { S.stale = false; S.list = "loading"; render(); setTimeout(() => { S.list = "ok"; render(); toast("已刷新"); }, 700); });
+OWA.on("am-open", (t) => { S.hl = null; S.prov = t.dataset.id; S.ptype = "text"; S.test = null; S.editKey = false; render(); $("#am-main").scrollTop = 0; });
+OWA.on("am-goto", (t, e) => {
+  e.preventDefault(); S.prov = t.dataset.id; S.ptype = t.dataset.t; S.test = null; S.hl = t.dataset.m; render(); $("#am-main").scrollTop = 0;
+  /* 代码：地址带 #model-<id>，数据到了滚到那一行居中，行底标浅黄（:target） */
+  $("#model-" + CSS.escape(S.hl))?.scrollIntoView({ block: "center" });
+});
+OWA.on("am-back", () => { S.hl = null; S.prov = null; S.tab = "prov"; render(); });
 OWA.on("am-ptype", (t) => { S.ptype = t.dataset.v; S.test = null; render(); });
 OWA.on("am-pname", () => { const v = $("#am-pname").value.trim(); if (!v) return toast("名称不能为空", false); PV(S.prov).n = v; render(); toast("名称已保存"); });
 OWA.on("am-pon", () => {
@@ -312,7 +343,8 @@ OWA.on("am-test", () => {
     else if (!p.ep.text.url) S.test = { ok: false, msg: "还没有填写文本接入地址" };
     else if (!mid) S.test = { ok: false, msg: "请填写测试用模型标识" };
     else if (!modelsOf(p.id, "text").some((m) => m.id === mid)) S.test = { ok: false, msg: `HTTP 404：model_not_found，提供者不认识「${esc(mid)}」` };
-    else S.test = { ok: true, msg: `连接成功：${esc(mid)} 在 642 ms 内返回了回复` };
+    else S.test = { ok: true, msg: `连接成功：${esc(mid)} 在 642 ms 内返回了回复`,
+      warn: REPORTED[mid] ? `连接成功，但上游回报的模型名是「${REPORTED[mid]}」，与填写的模型标识「${esc(mid)}」不一致。运行用量会按上游回报的名字记，对不上的部分只能按主模型价计费，建议把模型标识改成「${REPORTED[mid]}」` : "" };
     render(); $("#am-tmodel").value = mid;
   }, 1100);
 });
@@ -322,7 +354,7 @@ document.addEventListener("change", (e) => {
 });
 OWA.on("am-route-save", () => {
   if (ALIASES.some((a) => !S.routeMap[a])) return toast("四个别名都要选一个模型", false);
-  confirmBox({ title: "保存别名映射？", body: `<p>保存后，用别名的智能体在新运行里改用 ${PV(S.routeProv).n} 的模型：</p><div class="lst">${ALIASES.map((a) => `<div class="li"><span style="font-family:var(--mono);width:60px">${a}</span>${ic("chev", 14)}<span class="am-mono">${S.routeMap[a]}</span><span class="muted small" style="margin-left:auto">${ALIAS_AGENTS[a]} 个智能体</span></div>`).join("")}</div>`, ok: "保存",
+  confirmBox({ title: "保存别名映射？", body: `<p>保存后，用别名的智能体在新运行里改用 ${PV(S.routeProv).n} 的模型：</p><div class="lst">${ALIASES.map((a) => `<div class="li"><span style="font-family:var(--mono);width:60px">${a}</span>${ic("chev", 14)}<span class="am-mono">${S.routeMap[a]}</span>${ROUTE.map[a] !== S.routeMap[a] || ROUTE.prov !== S.routeProv ? `<span class="tag warn">改动</span>${gap("B")}` : ""}<span class="muted small" style="margin-left:auto">${ALIAS_AGENTS[a]} 个智能体</span></div>`).join("")}</div>`, ok: "保存",
     onOk: () => { ROUTE.prov = S.routeProv; ROUTE.map = { ...S.routeMap }; render(); toast("别名映射已保存"); } });
 });
 

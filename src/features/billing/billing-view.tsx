@@ -280,7 +280,7 @@ export function BillingView({
   return (
     <SpaceShell area={admin ? "admin" : "personal"} title={admin ? "计费" : "用量与费用"}>
       {admin && (
-        <nav aria-label="计费管理分区" className="owa-tabs mb-5">
+        <nav aria-label="计费管理分区" className="owa-tabs mb-3">
           {(
             [
               ["overview", "概览"],

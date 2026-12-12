@@ -92,7 +92,7 @@
 .b-chips{display:flex;gap:6px;flex-wrap:wrap}
 .b-varchip{font-family:var(--mono);font-size:12px;height:24px;padding:0 8px;border-radius:12px;background:var(--c-surface-well);color:var(--c-ink-tag);display:inline-flex;align-items:center}
 .b-varchip:hover{background:var(--c-line)}
-.b-vrow{display:grid;grid-template-columns:170px minmax(0,1fr) 64px 64px 32px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line2)}
+.b-vrow{display:grid;grid-template-columns:160px minmax(0,1fr) 118px 56px 56px 32px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line2)}
 .b-vrow:last-child{border-bottom:0}
 .b-vrow.hd{font-size:12px;color:var(--sub);padding-top:6px;padding-bottom:6px}
 .b-ck{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
@@ -136,6 +136,74 @@
 /* 只读 */
 .b-roinfo{width:380px;flex:none;display:flex;flex-direction:column;gap:12px}
 .b-roinfo .card{padding:18px 20px}
+/* ---- 以下是代码里已有、原型补画的效果（用 codeHas() 标注「代码已有」，打开「新增功能标注」可见位置） ---- */
+/* 左栏搜索（代码 build-page.tsx：h-8、左侧放大镜、13px） */
+.b-srch{position:relative;margin:0 2px 6px}
+.b-srch svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--sub);pointer-events:none}
+.b-srch .inp{height:32px;font-size:13px;padding-left:32px}
+.b-blfoot .link{color:var(--ink)}
+/* 保存失败 / 别处改过（代码：text-destructive、截断，后跟下划线按钮） */
+.b-sverr{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;line-height:1.3;white-space:nowrap;color:var(--bad)}
+.b-sverr>span{overflow:hidden;text-overflow:ellipsis}
+.b-sverr .link{color:inherit;flex:none}
+/* 头像：眼睛样式（代码 profile-card.tsx：32px 头像，选中 ring-2 primary、offset 2） */
+.b-eyes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
+.b-eye{border-radius:50%;padding:2px;line-height:0}
+.b-eye.on{box-shadow:0 0 0 2px var(--c-surface),0 0 0 4px var(--c-primary)}
+/* 模型别名快捷选项（代码：带边框的 TextButton，选中 bg-accent、500 字重） */
+.b-alias{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 12px}
+.b-alias .ibtn{border:1px solid var(--line)}
+.b-alias .ibtn.on{background:var(--c-accent);font-weight:500}
+/* MCP 明文密钥提示（代码：bg-warning-soft、13px、右侧「转成变量」） */
+.b-secret{display:flex;align-items:flex-start;gap:8px;margin:0 12px 10px;padding:10px 12px;border-radius:10px;background:var(--warnbg);color:var(--warnt);font-size:13px}
+.b-secret p{margin:0;flex:1;min-width:0}
+.b-secret .ibtn{color:inherit;font-weight:500;flex:none}
+.b-tools{margin:6px 0 0;padding:0;list-style:none;max-height:192px;overflow:auto;font-size:12px}
+.b-tools li{padding:2px 0;overflow-wrap:anywhere}
+.b-tools code{font-family:var(--mono)}
+/* 变量：谁来填 */
+.b-vrow select.inp{height:38px;font-size:13px}
+.b-vrow .b-fixed{grid-column:1/-1}
+/* 设计器：附件胶囊、拖入遮罩、竖条待确认数 */
+.b-atts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.b-atts li{display:inline-flex;align-items:center;gap:4px;height:28px;max-width:100%;padding:0 2px 0 8px;border:1px solid var(--line);border-radius:14px;font-size:12px;color:var(--sub)}
+.b-atts li span{max-width:192px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-atts button{width:24px;height:24px;border-radius:50%;display:grid;place-items:center}
+.b-atts button:hover{background:var(--c-line-strong)}
+.b-dropov{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c-surface-panel) 88%,transparent);pointer-events:none}
+.b-dropov>div{margin:0 16px;padding:32px;border:2px dashed var(--c-ring);border-radius:12px;background:var(--c-surface);text-align:center}
+.b-designer{position:relative}
+.b-dbtn:disabled{opacity:.5;cursor:not-allowed}
+.b-dbtn:disabled:hover{background:none}
+.b-dbtn.hot:disabled:hover{background:var(--c-on-dark-strong)}
+.b-colbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--c-warning);color:var(--c-on-primary);font-size:12px;font-weight:600}
+/* 试聊：新开一段 */
+.b-trbar{display:flex;justify-content:flex-end;padding:6px 16px;border-bottom:1px solid var(--line2)}
+/* 上架申请（代码 publish-stage.tsx SharePanel） */
+.b-lst-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;max-width:576px}
+.b-lst-form select.inp{width:160px;height:34px;font-size:13px}
+.b-lst-form .inp{height:34px;font-size:13px;flex:1;min-width:192px}
+.b-lst-t.ok{color:var(--ok)}
+.b-lst-t.warn{color:var(--warnt)}
+.b-lst-t.bad{color:var(--bad)}
+/* Key 行内编辑（与 dev-keys.html 同款） */
+.b-ked{display:flex;flex-direction:column;gap:6px;min-width:200px}
+.b-ked .row{gap:6px}
+.b-ked .inp{height:32px;width:110px}
+.b-kbar{height:5px;border-radius:3px;background:var(--c-surface-muted);overflow:hidden;width:120px;margin-top:4px}
+.b-kbar i{display:block;height:100%;background:var(--c-brand)}
+.b-kbar i.hi{background:var(--c-warning)}
+.b-kpen{width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center;color:var(--sub)}
+.b-kpen:hover{background:var(--c-surface-hover);color:var(--ink)}
+/* 运行：刷新转圈 */
+.b-spin svg{animation:sp .8s linear infinite}
+/* 只读接入 */
+.b-url{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--c-surface-muted)}
+.b-url .m{font-family:var(--mono);font-size:12px;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--c-surface-hover);color:var(--c-ink-tag)}
+.b-url .p{flex:1;min-width:0;font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.b-sbox{min-width:0}
+.b-sbox .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:13px;font-weight:600}
+.b-sbox .none{border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -351,11 +419,14 @@ const S = {
   chat: [], chat0: null, draft: "", trial: [], trialDraft: "", feedOpen: false, design: { rec: 0, state: "", issue: "", issues: [], loading: false }, stopTok: 0, wide: false, approval: null, busyText: "",
   cases: [], caseSt: {}, evalState: "none", evalTarget: "草稿", shownTarget: "草稿", fixed: false, caseForm: null, caseOpen: {},
   hist: [], versions: [], current: 0, changes: 0, pubDone: false, reveal: 5, publishing: false, justPub: 0, pubNote: AID === "expense-reviewer" && !NEW ? "外币按开票日汇率；新增餐饮标准规则；reasons 带条款编号" : "",
-  pub: false, grants: [], applied: false,
+  pub: false, grants: [],
   plain: "", keys: [], keyIssued: false, codeTab: "curl", oaOpen: false, tryRunning: false, tryOut: "", tryCode: "", tryVer: "最新发布版",
   hooks: [], hookMore: false,
   runs: [], runSrc: "全部", runSt: "全部", runMore: false,
   stdioOn: false, kLimit: 50, upl: [], hitQ: "打车费能报吗", hits: null, injOpen: false,
+  /* 补画的代码效果 */
+  railQ: "", saveErr: "", files: [], trialTok: 0, histSel: -1, runSel: -1, runLoading: false, kEdit: null,
+  listing: { listed: !!meta.market, mver: meta.market ? (/v(\d+)/.exec(meta.st) || [])[1] * 1 || null : null, req: null, unlisted: false }, lstCat: "", lstNote: "", lstErr: "",
 };
 (function init() {
   if (NEW) {
@@ -441,6 +512,7 @@ const S = {
     S.fixed = true; S.evalState = "passed";
     S.cases.forEach((c, i) => (S.caseSt[c.n] = { s: "pass", cost: 2 + ((i * 7) % 5), time: (3.1 + ((i * 13) % 30) / 10).toFixed(1) + "s", rid: "r_" + (0x9e00 + i * 37).toString(16) }));
     S.hist.unshift({ t: "草稿", h: "a71c3e", p: 6, n: 6, at: "11-11 14:46", mk: S.changes ? "= 当前草稿" : "= v" + S.current, res: null });
+    S.histSel = 0;
     if (ST.version > 3) { S.data.prompt = S.data.prompt.replace("3. 外币按开票日汇率换算", "3. 外币按开票日汇率换算：调用 currency-converter 时必须传入开票日期，不得使用当日汇率\n4. 餐饮费一线城市每人每餐不超过 150 元，超出的判 reject 并写明「超出餐饮标准」"); }
   }
   if (!S.changes) SECS.forEach(([k]) => (S.sec[k] = "filled"));
@@ -476,7 +548,7 @@ function blockReason() {
 }
 let saveT = 0;
 function autosave() {
-  if (blockReason()) { R("h"); return; }
+  if (blockReason() || S.saveErr === "stale") { R("h"); return; }
   S.saving = true; R("h");
   clearTimeout(saveT);
   saveT = setTimeout(() => {
@@ -523,6 +595,9 @@ function stageInfo() {
 }
 function saveLabel() {
   if (RO) return `<span class="b-sv">${ic("lock", 13)}只读，${esc(S.ownerName)}所有</span>`;
+  /* 代码 build-page.tsx saveLabel：草稿在别处被改（自动保存停下）、保存失败（可重试） */
+  if (S.saveErr === "stale") return `<span class="b-sverr">${ic("warn", 13)}<span>草稿已在别处修改，自动保存已停</span><button class="link" data-a="save-reload">载入最新版本</button>${codeHas()}</span>`;
+  if (S.saveErr === "error") return `<span class="b-sverr">${ic("warn", 13)}<span>保存失败：网络连接中断</span><button class="link" data-a="save-retry">重试</button>${codeHas()}</span>`;
   const b = blockReason();
   if (b) return `<span class="b-sv warn">${ic("info", 13)}<span class="link" data-a="go-sec" data-k="${b[1]}">${b[0]}</span></span>`;
   if (S.saving) return `<span class="b-sv"><span class="spin" style="width:12px;height:12px"></span>保存中…</span>`;
@@ -541,24 +616,35 @@ function head() {
     <button class="b-dots" data-a="more" aria-label="更多操作">${ic("dots", 18)}</button></div>
   </header>`;
 }
-function avatar(s) {
-  const k = { "expense-reviewer": "expense-reviewer", "fx-helper": "currency", "contract-diff": "contract", "contract-diff-copy": "contract" }[S.agent] || meta.k || "default";
-  let h = av(k, s);
-  return h.replace(/fill="#[0-9A-Fa-f]{6}"\/><circle cx="14"/, `fill="${S.data.color}"/><circle cx="14"`);
+const avKey = () => ({ "expense-reviewer": "expense-reviewer", "fx-helper": "currency", "contract-diff": "contract", "contract-diff-copy": "contract" }[S.agent] || meta.k || "default");
+const EYES = ["pill", "round", "side", "dot"];
+const eyeOf = () => S.data.eyes || (AV[avKey()] || AV.default).e;
+/* 头像 = 颜色 + 眼睛样式（代码 formatAvatarIcon）；用临时键画，不改共享的 AV 表里已有的项 */
+function avatar(s, eyes) {
+  AV.__build = { c: S.data.color, e: eyes || eyeOf() };
+  return av("__build", s);
 }
-function list() {
-  const items = MY_AGENTS.map((a) => {
+/* 左栏搜索（代码 build-page.tsx：按名称或 ID 过滤；代码在超过 8 个时才出现，原型为演示一直显示） */
+function railItems() {
+  const q = (S.railQ || "").trim().toLowerCase();
+  const shown = q ? MY_AGENTS.filter((a) => a.n.toLowerCase().includes(q) || a.id.toLowerCase().includes(q)) : MY_AGENTS;
+  const items = shown.map((a) => {
     const on = a.id === S.agent || (a.id === "contract-diff" && S.agent === "contract-diff" && RO);
     let st = a.st, cls = a.tone === "warn" ? "warn" : a.tone === "ok" ? "ok" : "";
     if (a.id === "expense-reviewer" && S.agent !== "expense-reviewer") { const v = ST.version, c = ST.changes; st = c ? `v${v}，草稿有 ${c} 处修改` : `已发布 v${v}`; cls = c ? "warn" : "ok"; }
     else if (a.id === "expense-reviewer") { st = S.current ? (S.changes ? `v${S.current}，草稿有 ${S.changes} 处修改` : `已发布 v${S.current}`) : "草稿"; cls = S.changes ? "warn" : "ok"; }
-    return `<button class="bl-it ${on ? "on" : ""}" data-a="open-agent" data-id="${a.id}" data-own="${a.own}">${av(a.k, 34)}<div style="min-width:0"><div class="t">${esc(a.n)}</div><div class="s ${cls}">${esc(st)}</div></div></button>`;
+    return `<button class="bl-it ${on ? "on" : ""}" data-a="open-agent" data-id="${a.id}" data-own="${a.own}">${on && !RO ? avatar(34) : av(a.k, 34)}<div style="min-width:0"><div class="t">${esc(on && !RO ? S.data.name || a.n : a.n)}</div><div class="s ${cls}">${esc(st)}</div></div></button>`;
   });
+  if (q && !shown.length) items.push('<p class="muted" style="margin:0;padding:0 8px;font-size:13px">没有匹配的智能体</p>');
   if (S.agent === "new") items.unshift(`<button class="bl-it on">${avatar(34)}<div><div class="t">${esc(S.data.name || "新智能体")}</div><div class="s">${S.created ? "草稿，已自动保存" : "草稿，未保存"}</div></div></button>`);
   if (S.agent === "contract-diff-copy") items.unshift(`<button class="bl-it on">${avatar(34)}<div><div class="t">${esc(S.data.name)}</div><div class="s">草稿</div></div></button>`);
+  return items.join("");
+}
+function list() {
   return `<aside class="blist${KEEP_LIST !== null ? " owa-keep" : ""}"><div class="hd"><span>我的智能体（${MY_AGENTS.length}）</span><button class="ibtn" data-a="new">${ic("plus", 15)}新建</button></div>
-    ${items.join("")}
-    <div class="b-blfoot muted">本月已用 ${OWA.me().month} 积分</div></aside>`;
+    <div class="b-srch">${ic("search", 14)}<input class="inp" id="b-rq" aria-label="搜索我的智能体" placeholder="搜索名称或 ID" value="${esc(S.railQ || "")}" autocomplete="off"></div>${codeHas()}
+    <div id="b-rail" style="display:contents">${railItems()}</div>
+    <div class="b-blfoot muted">本月已用 <a class="link" href="account-billing.html">${OWA.me().month}</a> 积分</div></aside>`;
 }
 
 /* ================= 左：智能体设计器 ================= */
@@ -582,19 +668,21 @@ function msg(m, i) {
 }
 const DESIGN_RECS = [["当前设计", "11-11"], ["外币规则调整", "11-09"], ["抬头规则改为全称", "10-28"], ["首个版本", "09-30"]];
 function trialRuns() {
-  const mine = S.trial.filter((m) => m.who === "bot" && !m.pending).map((m, i) => ({ st: "成功", input: m.q, out: m.text, err: "", at: "刚刚" }));
+  const mine = S.trial.filter((m) => m.who === "bot" && !m.pending && !m.stopped).map((m, i) => ({ st: "成功", input: m.q, out: m.text, err: "", at: "刚刚" }));
   return mine.reverse().concat(TRIAL_RUNS0);
 }
 const pendingDiffs = () => S.chat.map((m, i) => [m, i]).filter(([m]) => m.kind === "diff" && m.applied === undefined);
+/* 还没有设计记录（空态「开始新设计」）：代码 designer-panel.tsx 里「差异与保存」「试运行反馈」此时禁用 */
+const noSess = () => !S.chat.length;
 function designerHead() {
   const n = pendingDiffs().length;
   return `<div class="b-dhead">${av("builder", 34)}<div style="min-width:0;flex:1"><div class="b-dtitle">智能体设计器</div><div class="b-dsub">由 agent-architect 驱动</div></div>
-    <button class="b-dbtn ${n ? "hot" : ""}" data-a="save-diff" title="查看全部待确认改动、冲突与校验问题">${ic("layers", 15)}差异与保存${n ? ` <b>${n}</b>` : ""}</button>
+    <button class="b-dbtn ${n ? "hot" : ""}" data-a="save-diff" title="查看全部待确认改动、冲突与校验问题" ${noSess() || S.busy || S.design.state === "legacy" ? "disabled" : ""}>${ic("layers", 15)}差异与保存${n ? ` <b>${n}</b>` : ""}</button>
     <button class="b-dicon" data-a="wide" aria-label="${S.wide ? "收起设计器" : "展开设计器"}" title="${S.wide ? "收起设计器，回到档案编辑" : "展开设计器，放大对话"}">${ic(S.wide ? "minus" : "external", 16)}</button>
     ${S.wide ? "" : `<button class="b-dicon" data-a="chatcol" aria-label="收起到侧边" title="收起到侧边">${ic("back", 16)}</button>`}</div>`;
 }
 function chatCol() {
-  if (!S.chatCol) return `<div class="bchat b-col"><button class="b-collapse" data-a="chatcol" aria-label="打开智能体设计器" title="打开智能体设计器">${ic("chev", 18)}</button>${av("builder", 30)}<span class="b-vert">智能体设计器</span></div>`;
+  if (!S.chatCol) return `<div class="bchat b-col"><button class="b-collapse" data-a="chatcol" aria-label="打开智能体设计器" title="打开智能体设计器">${ic("chev", 18)}</button>${av("builder", 30)}<span class="b-vert">智能体设计器</span>${pendingDiffs().length ? `<b class="b-colbadge" title="待确认的改动">${pendingDiffs().reduce((a, [m]) => a + m.blocks.length, 0)}</b>${codeHas()}` : ""}</div>`;
   const st = S.design.state, pend = pendingDiffs().length, lock = S.busy || pend > 0;
   const recs = S.agent === "expense-reviewer" ? DESIGN_RECS : DESIGN_RECS.slice(0, 1);
   const body = S.design.loading ? OWA.skel.lines(5)
@@ -602,9 +690,9 @@ function chatCol() {
       <div class="chips" style="margin-top:14px">${["餐饮费每人每餐不超过 150 元", "输出加一个 risk_level 字段", "超过 2 万元的要财务总监审批"].map((x) => `<button class="chip" data-a="chip-draft" data-v="${x}">${x}</button>`).join("")}</div></div>`;
   return `<div class="bchat b-designer ${S.wide ? "wide" : ""}">
     ${designerHead()}
-    <div class="b-chtools"><label class="muted small" for="b-rec" style="white-space:nowrap">设计记录</label><select class="inp" id="b-rec" ${lock ? "disabled" : ""} title="${S.busy ? "设计器正在工作，稍后再切换" : pend ? "有待确认的改动，先在「差异与保存」里处理" : "切换历史设计会话"}">${recs.map(([n, d], i) => `<option value="${i}" ${S.design.rec === i ? "selected" : ""}>${d} ${n}</option>`).join("")}</select>
+    <div class="b-chtools"><label class="muted small" for="b-rec" style="white-space:nowrap">设计记录</label><select class="inp" id="b-rec" ${lock ? "disabled" : ""} title="${S.busy ? "设计器正在工作，稍后再切换" : pend ? "有待确认的改动，先在「差异与保存」里处理" : "切换历史设计会话"}">${noSess() ? '<option value="" selected>还没有设计记录</option>' : ""}${recs.map(([n, d], i) => `<option value="${i}" ${S.design.rec === i && !noSess() ? "selected" : ""}>${d} ${n}</option>`).join("")}</select>
       <button class="ibtn" data-a="new-design" ${lock ? "disabled" : ""}>${ic("plus", 14)}新建设计</button>
-      <button class="ibtn ${S.feedOpen ? "pri" : ""}" data-a="feed" title="把试运行结果反馈给设计器">${ic("refresh", 14)}试运行反馈</button></div>
+      <button class="ibtn ${S.feedOpen ? "pri" : ""}" data-a="feed" title="把试运行结果反馈给设计器" ${noSess() || st === "legacy" ? "disabled" : ""}>${ic("refresh", 14)}试运行反馈</button></div>
     ${lock && !S.busy ? `<div class="b-lockn">${ic("info", 13)}有 ${pend} 处待确认的改动，处理后才能切换或新建设计</div>` : ""}
     ${st === "conflict" ? `<div class="b-state warn">${ic("warn", 16)}<div style="flex:1"><b>目标智能体已被修改，当前设计不能直接覆盖。</b><div>这段设计基于 10-28 的草稿，之后草稿又改过。载入当前草稿后可以继续，对话保留。</div><button class="btn sm" style="margin-top:8px" data-a="load-cur">载入当前草稿</button></div></div>` : ""}
     ${st === "legacy" ? `<div class="b-state bad">${ic("warn", 16)}<div style="flex:1"><b>旧设计没有保存基线，不能继续发送消息。</b><div>载入当前草稿后会建立基线，对话保留。</div><button class="btn sm" style="margin-top:8px" data-a="load-cur">载入当前草稿</button></div></div>` : ""}
@@ -613,8 +701,8 @@ function chatCol() {
     ${S.feedOpen ? `<div class="b-feed rise"><div class="row" style="margin-bottom:4px"><b style="font-size:13px">从试运行结果反馈</b><span class="muted small">选一条交给设计器</span><button class="xbtn" style="width:28px;height:28px" data-a="feed" aria-label="关闭">${ic("x", 14)}</button></div>
       ${trialRuns().map((r, i) => `<div class="fi"><span class="tag ${tagSt(r.st)}">${r.st}</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.input)}</span><span class="muted small">${r.at}</span><button class="btn ghost sm" data-a="feed-use" data-i="${i}">反馈给设计器</button></div>`).join("")}</div>` : ""}
     ${S.approval ? `<div class="approval rise" style="margin:0 12px 8px"><div class="row" style="align-items:flex-start">${ic("shield", 16)}<div style="flex:1"><b>设计器想调用 <span class="b-mono">${S.approval.tool}</span></b><div class="small" style="color:var(--c-warning-text)">${S.approval.t}</div></div></div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="appr" data-v="1">允许一次</button><button class="btn ghost sm" data-a="appr" data-v="0">拒绝</button></div></div>` : ""}
-    <div class="composer ${st === "legacy" ? "dis" : ""}"><textarea id="b-draft" aria-label="对智能体设计器说" placeholder="继续交代，比如：餐饮费每人每餐不超过 150 元" ${st === "legacy" ? "disabled" : ""}>${esc(S.draft)}</textarea>
-      <div class="bar"><button class="ibtn" data-a="attach">${ic("clip", 15)}附件</button><span class="muted small">${pend ? `发送前会先保存当前设计草稿（${pend} 处待确认）` : "改动先给你看差异，确认后写进草稿"}</span>${S.busy ? `<button class="sendbtn" data-a="stop" aria-label="停止" title="停止">${ic("stop", 14)}</button>` : `<button class="sendbtn" data-a="send" aria-label="发送" ${st === "legacy" ? "disabled" : ""}>${ic("up", 16, 2)}</button>`}</div></div>
+    <div class="composer ${st === "legacy" ? "dis" : ""}">${S.files.length ? `<ul class="b-atts" aria-label="待发送的附件">${S.files.map((f, i) => `<li>${ic(/\.(png|jpe?g|gif|webp)$/i.test(f) ? "image" : "file", 12)}<span>${esc(f)}</span><button data-a="d-unattach" data-i="${i}" aria-label="移除附件 ${esc(f)}" ${S.busy ? "disabled" : ""}>${ic("x", 12)}</button></li>`).join("")}</ul>` : ""}<textarea id="b-draft" aria-label="对智能体设计器说" placeholder="继续交代，比如：餐饮费每人每餐不超过 150 元" ${st === "legacy" ? "disabled" : ""}>${esc(S.draft)}</textarea>
+      <div class="bar"><button class="ibtn" data-a="d-attach" title="添加业务文档，单个不超过 10MB，也可以直接拖进来" ${st === "legacy" || S.busy ? "disabled" : ""}>${ic("clip", 15)}附件</button>${codeHas()}<input type="file" id="b-dfile" multiple hidden aria-label="选择要交给设计器的文件"><span class="muted small">${pend ? `发送前会先保存当前设计草稿（${pend} 处待确认）` : "改动先给你看差异，确认后写进草稿"}</span>${S.busy ? `<button class="sendbtn" data-a="stop" aria-label="停止" title="停止">${ic("stop", 14)}</button>` : `<button class="sendbtn" data-a="send" aria-label="发送" ${st === "legacy" ? "disabled" : ""}>${ic("up", 16, 2)}</button>`}</div></div>
   </div>`;
 }
 function outlineView() {
@@ -633,7 +721,7 @@ function summary(k) {
     model: `${d.model === "@default" ? "跟随平台默认" : d.model}${DEPRECATED[d.model] ? "（已停用）" : ""}，最大 ${d.turns} 轮，推理强度${(EFFORTS.find((e) => e[0] === d.effort) || EFFORTS[0])[1]}`,
     ability: `工具 ${d.tools.split(",").filter((x) => x.trim()).length || "不限制"}${d.tools.trim() ? " 个" : ""}，技能包 ${d.skills.length} 个，MCP ${d.mcp.length} 个，子代理 ${d.subs.length} 个${refN() ? `，引用 ${refN()} 项` : ""}`,
     knowledge: `${d.docs.length} 篇：${d.docs.map((x) => "《" + x.t.replace(/\.(pdf|docx|pptx|xlsx|txt|md)$/, "") + "》").join("")}`,
-    vars: d.vars.map((v) => v.n + (v.sec ? "（密钥）" : "")).join("，") || "未定义变量",
+    vars: d.vars.map((v) => v.n + (v.sec ? "（密钥）" : v.who === "fixed" ? "（固定值）" : "")).join("，") || "未定义变量",
     contract: (() => { const a = parseObj(d.inSchema), b = parseObj(d.outSchema); if (!a.ok || !b.ok) return "schema 有误"; const ks = (r) => (r.j && r.j.properties ? Object.keys(r.j.properties).join(", ") : "文本"); return `输入 ${a.empty ? "文本" : ks(a)}；输出 ${b.empty ? "文本" : ks(b)}`; })(),
     approval: `${(PERMS.find((p) => p[0] === d.perm) || PERMS[0])[1]}；需审批工具 ${d.apTools || "无"}`,
     webhook: S.owner ? d.webhook || "未配置" : "（已隐藏）",
@@ -675,13 +763,28 @@ function mcpItem(s, i) {
   const tr = s.test;
   return `<div class="b-item"><div class="ih">${ic("layers", 16)}<b class="b-mono">${esc(s.n || "未命名")}</b><span class="tag">${s.type}</span><span class="muted" style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.type === "http" ? s.url : s.cmd)}</span>
     <button class="btn ghost sm" data-a="mcp-test" data-i="${i}" ${tr === "…" ? "disabled" : ""}>测试连接</button><button class="ibtn" data-a="edit-item" data-k="mc${i}" data-def="1">${on ? "收起" : "编辑"}</button><button class="ibtn" data-a="del-item" data-l="mcp" data-i="${i}" aria-label="删除 MCP ${esc(s.n)}">${ic("trash", 15)}</button></div>
-    ${tr ? `<div style="padding:0 12px 10px">${tr === "…" ? '<span class="row muted small"><span class="spin"></span>正在连接，会带上你保存过的变量值（ERP_TOKEN）</span>' : tr.ok ? `<span class="tag ok b-wrap">${ic("check", 13, 2)}${esc(tr.t)}</span>` : `<span class="tag bad b-wrap">${ic("x", 13, 2)}${esc(tr.t)}</span>`}</div>` : ""}
+    ${mcpSecretBox(s, i)}
+    ${tr ? `<div style="padding:0 12px 10px">${tr === "…" ? '<span class="row muted small"><span class="spin"></span>正在连接，会带上你保存过的变量值（ERP_TOKEN）</span>' : tr.ok ? `<span class="tag ok b-wrap">${ic("check", 13, 2)}${esc(tr.t)}</span>${tr.tools ? `<ul class="b-tools">${tr.tools.map(([n, dsc]) => `<li><code>${n}</code><span class="muted"> — ${dsc}</span></li>`).join("")}</ul>${codeHas()}` : ""}` : `<span class="tag bad b-wrap">${ic("x", 13, 2)}${esc(tr.t)}</span>`}</div>` : ""}
     ${on ? `<div class="ib"><div class="grid2" style="margin-top:10px">${fld("名称（字母、数字、_、-）", `<input class="inp b-mono" data-p="mcp.${i}.n" data-v="mcp-name" value="${esc(s.n)}"><span class="b-err" id="err-mcp-${i}-n"></span>`)}
       ${fld("类型", `<div class="seg"><button class="${s.type === "http" ? "on" : ""}" data-a="mcp-type" data-i="${i}" data-v="http">http</button><button class="${s.type === "stdio" ? "on" : ""} ${S.stdioOn ? "" : "b-seg-dis"}" data-a="mcp-type" data-i="${i}" data-v="stdio" ${S.stdioOn ? "" : 'aria-disabled="true" title="平台未启用 stdio"'}>stdio${S.stdioOn ? "" : "（平台未启用）"}</button></div>`)}</div>
       ${s.type === "http" ? fld("URL", `<input class="inp b-mono" data-p="mcp.${i}.url" value="${esc(s.url)}" placeholder="https://">`) : `${fld("command", `<input class="inp b-mono" data-p="mcp.${i}.cmd" value="${esc(s.cmd)}" placeholder="npx">`)}
         <div class="grid2">${fld("args（每行一个）", `<textarea class="ta b-taM" rows="3" data-p="mcp.${i}.args">${esc(s.args)}</textarea>`)}${fld("env（字符串键值 JSON）", `<textarea class="ta b-taM" rows="3" data-p="mcp.${i}.env" data-v="env" data-i="${i}">${esc(s.env)}</textarea><span class="b-err" id="err-env-${i}">${envErr(s.env)}</span>`)}</div>`}
       <div class="b-hint">测试连接只列出工具，不会调用；值里可以用 {{变量名}}，测试时带上你保存过的变量值。</div>
     </div>` : ""}</div>`;
+}
+/* MCP 配置里写死的密钥（代码 mcp-secrets.ts：参数名或环境变量名像 key / token / secret，且值不是 {{变量}}） */
+const SECRET_NAME = /(api[-_]?key|access[-_]?key|secret|token|passw(or)?d|pwd|auth|credential|cookie|session|private[-_]?key|bearer|signature)/i;
+const litPart = (v) => String(v).replace(/\{\{[A-Za-z_][A-Za-z0-9_]*\}\}/g, "").replace(/^Bearer\s+/i, "").trim();
+function mcpSecrets(s) {
+  const out = [];
+  if (s.type === "http") { try { new URL(s.url).searchParams.forEach((v, k) => { if (litPart(v) && SECRET_NAME.test(k)) out.push({ where: "地址参数", key: k }); }); } catch (_) {} }
+  else { try { Object.entries(JSON.parse(s.env || "{}")).forEach(([k, v]) => { if (typeof v === "string" && litPart(v) && SECRET_NAME.test(k)) out.push({ where: "环境变量", key: k }); }); } catch (_) {} }
+  return out;
+}
+function mcpSecretBox(s, i) {
+  const sp = mcpSecrets(s);
+  if (!sp.length) return "";
+  return `<div class="b-secret">${ic("warn", 16)}<p>这些看起来是密钥，直接写在了配置里：${sp.map((x) => `MCP「${esc(s.n)}」的${x.where} ${esc(x.key)}`).join("、")}。别人克隆或从市场使用时会看到、会共用它们，也不能上架。应改成变量，让每个使用者填自己的。</p><button class="ibtn" data-a="mcp-secret" data-i="${i}">转成变量</button>${codeHas()}</div>`;
 }
 function envErr(t) { if (!t.trim()) return ""; try { const j = JSON.parse(t); if (!j || typeof j !== "object" || Array.isArray(j)) return "env 必须是 JSON 对象"; if (Object.values(j).some((v) => typeof v !== "string")) return "env 的值必须都是字符串"; return ""; } catch (_) { return "env 不是合法 JSON，保存会报错"; } }
 function subItem(s, i) {
@@ -701,6 +804,8 @@ const SOURCES = {
   "weekly-report": { n: "周报生成器", k: "weekly", skills: [["policy-lookup", "查公司制度条款"], ["week-summary", "按周汇总进展"]], mcp: [["erp-finance", "https://erp.example.com/mcp"], ["feishu-calendar", "https://open.feishu.example/mcp"]] },
   "meeting-notes": { n: "会议纪要整理", k: "meeting", skills: [["transcribe", "录音转写成文字"]], mcp: [["feishu-docs", "https://open.feishu.example/docs/mcp"]] },
 };
+/* 测试连接成功后列出工具（代码 mcp-check.tsx：名称 — 说明，最多 192px 高可滚动） */
+const ERP_TOOLS = [["query_budget", "查询部门本月预算余额"], ["submit", "提交报销单进入审批"], ["get_invoice", "按发票号读取发票详情"], ["check_duplicate", "检查发票是否已报销过"], ["list_approvers", "列出某部门的审批人"], ["get_policy", "读取报销制度条款"], ["get_employee", "按工号读取员工信息"], ["list_cost_centers", "列出成本中心"], ["get_exchange_rate", "查询某日外汇中间价"], ["attach_file", "给报销单追加附件"], ["get_status", "查询报销单审批状态"], ["withdraw", "撤回尚未审批的报销单"]];
 const PARAM_BAN = ["name", "description", "systemPrompt", "skills", "skillPackages", "mcpServers", "escapeHatch"];
 function paramsErr(t) {
   if (!t || !t.trim()) return "";
@@ -732,7 +837,8 @@ function secBody(k) {
   if (k === "identity") {
     const ids = S.agent === "new" && !S.created;
     const sl = starterList();
-    return `<div class="fld"><label>头像颜色${gap("A12")}</label><div class="row">${COLORS.map((c) => `<button class="b-swatch" data-a="color" data-v="${c}" aria-label="头像颜色 ${c}" style="background:${c};box-shadow:${d.color === c ? "0 0 0 2px var(--c-surface),0 0 0 4px var(--c-primary)" : "inset 0 0 0 1px rgba(0,0,0,.08)"}"></button>`).join("")}<span class="b-hint" style="margin-left:6px">市场、对话、工作室里用同一个头像</span></div></div>
+    return `<div class="fld"><label>头像颜色${gap("A12")}</label><div class="row">${COLORS.map((c) => `<button class="b-swatch" data-a="color" data-v="${c}" aria-label="头像颜色 ${c}" style="background:${c};box-shadow:${d.color === c ? "0 0 0 2px var(--c-surface),0 0 0 4px var(--c-primary)" : "inset 0 0 0 1px rgba(0,0,0,.08)"}"></button>`).join("")}<span class="b-hint" style="margin-left:6px">市场、对话、工作室里用同一个头像</span></div>
+      <div class="b-eyes">${EYES.map((e) => `<button class="b-eye ${eyeOf() === e ? "on" : ""}" data-a="eye" data-v="${e}" aria-label="眼睛样式 ${e}" aria-pressed="${eyeOf() === e}">${avatar(32, e)}</button>`).join("")}${codeHas()}</div></div>
     <div class="grid2">${fld("名称 <b>*</b>", `<input class="inp" data-p="name" value="${esc(d.name)}" placeholder="例如 报销审核助手">`)}
       ${fld(ids ? "ID（留空自动生成，保存后不能再改）" : "ID（建好后不能改）", ids ? `<input class="inp b-mono" data-p="id" data-v="id" value="${esc(d.id)}" placeholder="例如 expense-audit"><span class="b-err" id="err-id">${idErr(d.id)}</span>` : `<input class="inp b-mono" value="${esc(d.id)}" disabled style="background:var(--c-surface-muted)">`)}</div>
     ${fld("描述", `<input class="inp" data-p="desc" value="${esc(d.desc)}" placeholder="一句话说明它做什么，会显示在市场与对话里">`)}
@@ -747,6 +853,7 @@ function secBody(k) {
   if (k === "model") {
     const dep = DEPRECATED[d.model];
     return `${fld("模型", `<select class="inp" data-p="model" data-v="rerender">${dep ? `<option value="${d.model}" selected>已停用的模型（请重新选择）：${d.model}</option>` : ""}${MODELS.map((m) => `<option value="${m.v}" ${m.v === d.model ? "selected" : ""}>${m.l || m.v}${m.p ? "　" + m.p : ""}</option>`).join("")}</select>${dep ? `<span class="b-err">${ic("warn", 12)} ${d.model} 已被管理员停用，运行会失败，请重新选择</span>` : '<span class="b-hint">价格来自平台价目表；选「跟随平台默认」时随管理员的默认路由变化。</span>'}`)}
+      <div class="b-alias"><button class="ibtn ${d.model === "@default" ? "on" : ""}" data-a="alias" data-v="@default" aria-pressed="${d.model === "@default"}">跟随平台默认（default）</button>${codeHas()}</div>
       <div class="grid2">${fld("最大轮次", `<input class="inp" type="number" min="1" max="200" data-p="turns" value="${d.turns}"><span class="b-hint">默认 20，达到后运行以「max_turns」结束</span>`)}
       ${fld("推理强度 effort", `<div class="seg">${EFFORTS.map(([v, n]) => `<button data-a="effort" data-v="${v}" class="${d.effort === v ? "on" : ""}">${n}</button>`).join("")}</div><span class="b-hint">越高思考越充分，耗时与花费也越高</span>`)}</div>
       <div class="sub-h"><button class="ibtn" data-a="edit-item" data-k="params" style="padding-left:0">${ic(S.edit.params ? "down" : "chev", 14)}高级参数（parameters JSON）</button><span class="tag ${paramsErr(d.params) ? "bad" : "ok"}" id="vb-params">${paramsErr(d.params) ? "有误" : "合法"}</span></div>
@@ -775,8 +882,11 @@ function secBody(k) {
     <div class="row"><input class="inp" id="b-kq" value="${esc(S.hitQ)}" aria-label="检索测试问题"><button class="btn sm" data-a="ksearch" style="height:38px">检索</button></div>
     <div id="b-khits">${hitsHTML()}</div>` : ""}`;
   }
-  if (k === "vars") return `<p class="muted" style="margin:0 0 10px">在提示词、MCP 配置里用 {{变量名}} 引用。每个使用者在对话里填自己的值；密钥类变量加密存储，不进提示词。</p>
-    ${d.vars.length ? `<div class="lst"><div class="b-vrow hd"><span>变量名</span><span>说明</span><span>必填</span><span>密钥</span><span></span></div>${d.vars.map((v, i) => `<div class="b-vrow"><input class="inp b-mono" data-p="vars.${i}.n" data-v="var-name" value="${esc(v.n)}" aria-label="变量名"><input class="inp" data-p="vars.${i}.d" value="${esc(v.d)}" aria-label="说明"><label class="b-ck"><input type="checkbox" data-p="vars.${i}.req" ${v.req ? "checked" : ""}>必填</label><label class="b-ck"><input type="checkbox" data-p="vars.${i}.sec" ${v.sec ? "checked" : ""}>密钥</label><button class="ibtn" data-a="del-item" data-l="vars" data-i="${i}" aria-label="删除变量">${ic("trash", 15)}</button></div>`).join("")}</div>` : '<div class="lst"><div class="li muted">未定义变量。需要每个使用者提供的值（如令牌、部门）时添加。</div></div>'}
+  if (k === "vars") return `<p class="muted" style="margin:0 0 10px">在提示词、MCP 配置里用 {{变量名}} 引用。每个使用者在对话里填自己的值；密钥类变量加密存储，不进提示词。「固定值」由你填好、随智能体共享，别人直接用、也看得到，只适合服务地址、区域这类普通配置。${codeHas()}</p>
+    ${d.vars.length ? `<div class="lst"><div class="b-vrow hd"><span>变量名</span><span>说明</span><span>谁来填</span><span>必填</span><span>密钥</span><span></span></div>${d.vars.map((v, i) => { const fixed = v.who === "fixed" && !v.sec; return `<div class="b-vrow"><input class="inp b-mono" data-p="vars.${i}.n" data-v="var-name" value="${esc(v.n)}" aria-label="变量名"><input class="inp" data-p="vars.${i}.d" value="${esc(v.d)}" aria-label="说明">
+      <select class="inp" data-p="vars.${i}.who" aria-label="变量 ${esc(v.n)} 由谁来填" ${v.sec ? 'disabled title="密钥属于使用的人，只能每人自己填"' : ""}><option value="each" ${fixed ? "" : "selected"}>每人自己填</option><option value="fixed" ${fixed ? "selected" : ""}>固定值</option></select>
+      <label class="b-ck"><input type="checkbox" data-p="vars.${i}.req" ${fixed || v.req ? "checked" : ""} ${fixed ? "disabled" : ""}>必填</label><label class="b-ck"><input type="checkbox" data-p="vars.${i}.sec" ${v.sec ? "checked" : ""}>密钥</label><button class="ibtn" data-a="del-item" data-l="vars" data-i="${i}" aria-label="删除变量">${ic("trash", 15)}</button>
+      ${fixed ? `<input class="inp b-fixed" data-p="vars.${i}.fv" value="${esc(v.fv || "")}" maxlength="4000" aria-label="变量 ${esc(v.n)} 的固定值" placeholder="固定值：随智能体共享，克隆和使用的人直接用、看得到。不要填密钥">` : ""}</div>`; }).join("")}</div>` : '<div class="lst"><div class="li muted">未定义变量。需要每个使用者提供的值（如令牌、部门）时添加。</div></div>'}
     <button class="btn ghost sm" data-a="add-var">${ic("plus", 15)}添加变量</button><span class="b-hint" style="margin-left:8px">变量名自动转大写，只保留 A-Z、0-9、_</span>`;
   if (k === "contract") {
     const a = parseObj(d.inSchema), b = parseObj(d.outSchema);
@@ -849,6 +959,7 @@ function caseAssert(c) {
 function trialView() {
   const msgs = S.trial.map((m, i) => {
     if (m.who === "me") return `<div class="m-me">${esc(m.text)}</div>`;
+    if (m.stopped) return `<div class="m-bot">${avatar(30)}<div class="bd"><div class="who">${esc(S.data.name || "新智能体")}（草稿）</div><div class="tx muted">已停止，这一轮没有回答。</div></div></div>`;
     if (m.pending) return `<div class="m-bot">${avatar(30)}<div class="bd"><div class="who">${esc(S.data.name || "新智能体")}（草稿）</div><div class="toolsum">${m.tools.map((t, j) => `<div class="r">${j < m.k ? `<span class="chk ok" style="width:16px;height:16px">${ic("check", 10, 3)}</span>` : '<span class="spin"></span>'}${t[0]}<span style="margin-left:auto">${j < m.k ? t[1] : ""}</span></div>`).join("")}</div></div></div>`;
     return `<div class="m-bot ${i === S.trial.length - 1 && !m.saving && !m.saved ? "rise" : ""}">${avatar(30)}<div class="bd"><div class="who">${esc(S.data.name || "新智能体")}（草稿）</div>
       <div class="toolsum"><button class="r" data-a="t-tools" data-i="${i}" style="text-align:left">${ic("tool", 15)}调用了 ${m.tools.length} 个工具：${m.tools.map((t) => t[0].replace(/^调用 /, "")).join("，")}${ic(m.toolsOpen ? "down" : "chev", 14)}</button>${m.toolsOpen ? m.tools.map((t) => `<div class="r" style="padding-left:22px">${ic("check", 13, 2)}${t[0]}<span style="margin-left:auto">${t[1]}</span></div>`).join("") : ""}</div>
@@ -862,10 +973,11 @@ function trialView() {
   }).join("");
   const starters = starterList().slice(0, 4);
   const can = S.data.prompt.trim();
-  return `<div class="trial"><div class="tmsgs" id="b-tmsgs">
+  const running = S.trial.some((m) => m.pending);
+  return `<div class="trial">${S.trial.length ? `<div class="b-trbar"><button class="ibtn" data-a="t-new" ${running ? "disabled" : ""}>${ic("rewind", 14)}新开一段试聊</button>${codeHas()}</div>` : ""}<div class="tmsgs" id="b-tmsgs">
     ${S.trial.length ? msgs : `<div style="text-align:center;padding:30px 0 10px">${avatar(64)}<div class="serif" style="font-size:22px;margin-top:10px">和「${esc(S.data.name || "新智能体")}」试聊</div><p class="muted">用的是当前草稿，不影响发布版；不开新标签。觉得回答对，就把它存成评测用例。</p>${can ? `<div class="chips">${starters.map((s) => `<button class="chip" data-a="t-starter" data-v="${esc(s)}">${esc(s)}</button>`).join("")}</div>` : '<p class="muted">先在档案里写好提示词，才能试聊。</p>'}</div>`}
     </div>
-    <div class="composer" style="margin:0 20px 16px"><textarea id="b-tdraft" aria-label="试聊输入" placeholder="用草稿问一句" ${can ? "" : "disabled"}>${esc(S.trialDraft)}</textarea><div class="bar"><button class="ibtn" data-a="attach">${ic("clip", 15)}附件</button><span class="muted small">草稿，${S.data.model === "@default" ? "平台默认模型" : S.data.model}，费用记在你名下</span><button class="sendbtn" data-a="t-send" aria-label="发送" ${can ? "" : "disabled"}>${ic("up", 16, 2)}</button></div></div></div>`;
+    <div class="composer" style="margin:0 20px 16px"><textarea id="b-tdraft" aria-label="试聊输入" placeholder="用草稿问一句" ${can ? "" : "disabled"}>${esc(S.trialDraft)}</textarea><div class="bar"><button class="ibtn" data-a="attach">${ic("clip", 15)}附件</button><span class="muted small">草稿，${S.data.model === "@default" ? "平台默认模型" : S.data.model}，费用记在你名下</span>${running ? `<button class="sendbtn" data-a="t-stop" aria-label="停止" title="停止">${ic("stop", 14)}</button>` : `<button class="sendbtn" data-a="t-send" aria-label="发送" ${can ? "" : "disabled"}>${ic("up", 16, 2)}</button>`}</div></div></div>`;
 }
 
 /* ================= 评测 ================= */
@@ -901,8 +1013,9 @@ function evalView() {
     </div>`; }).join("")}
     <div class="sub-h" style="margin-top:22px">历史评测<span class="muted small" style="font-weight:400">点一行看详情</span></div>
     <table class="tb b-hist"><tr><th>目标</th><th>配置哈希</th><th>标记</th><th>结果</th><th>时间</th></tr>
-    ${S.hist.map((h, i) => `<tr class="click" data-a="hist" data-i="${i}" tabindex="0"><td>${h.t}</td><td class="b-mono">${h.h}</td><td><span class="tag ${h.mk === "= 当前草稿" ? "ok" : /已变化|已改动/.test(h.mk) ? "warn" : ""}">${h.mk}</span></td><td>${h.p}/${h.n}（${Math.round((h.p / h.n) * 100)}%）</td><td class="muted">${h.at}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">还没有评测记录</td></tr>'}</table>`;
+    ${S.hist.map((h, i) => `<tr class="click ${S.histSel === i ? "sel" : ""}" data-a="hist" data-i="${i}" tabindex="0"><td>${h.t}</td><td class="b-mono">${h.h}</td><td><span class="tag ${h.mk === "= 当前草稿" ? "ok" : /已变化|已改动/.test(h.mk) ? "warn" : ""}">${h.mk}</span></td><td>${h.p}/${h.n}（${Math.round((h.p / h.n) * 100)}%）</td><td class="muted">${h.at}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">还没有评测记录</td></tr>'}</table>`;
 }
+const histRes = (h) => h.res || S.cases.slice(0, h.n).map((c, i) => ({ n: c.n, s: i < h.p ? "pass" : "fail", cost: 3, time: "3.6s", rid: "r_" + (0x7a00 + i * 29).toString(16) }));
 function snapOk(c) {
   if (/verdict/.test(c.eq)) return `{ ${c.eq.replace(" = ", ": ").replace(/^verdict/, '"verdict"')},\n  "reasons": ["${c.must ? "已" + c.must : "符合制度"}"] }`;
   if (/amount_cny/.test(c.eq)) return '{ "verdict": "pass",\n  "amount_cny": 7103.2,\n  "reasons": ["按开票日汇率 7.1032 换算（第 11 条）"] }';
@@ -945,16 +1058,40 @@ function pubView() {
       <div class="rt">${shown && !c.ok && c.go ? `<button class="btn sm" data-a="${c.go[1]}" data-v="${c.go[2]}">${c.go[0]}</button>` : ""}${shown && c.ok && c.alt ? `<button class="btn ghost sm" data-a="${c.alt[1]}" data-v="${c.alt[2]}">${c.alt[0]}</button>` : ""}</div></div>`; }).join("")}</div>
     <div class="sub-h" style="margin-top:26px;font-size:15px">版本（${S.versions.length}）</div>
     <p class="muted small" style="margin:0 0 6px">${S.current ? `已发布后，接口调用和其他使用者用发布版 v${S.current}；调用方可用 version 锁定某一版。` : "未发布时，接口调用和其他用户都直接用草稿。"}回滚和设为发布版只需确认，不受评测限制，秒级生效。</p>
-    ${S.versions.map((v, i) => `<div class="ver"><span class="v">v${v.v}</span>${v.v === S.current ? '<span class="tag ok">当前发布版</span>' : '<span class="tag line">历史</span>'}${v.ev ? `<span class="tag line">评测 ${v.ev}</span>` : ""}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" class="muted">${esc(v.note || "（无说明）")}</span><span class="muted small">${v.at}</span>
-      <div class="acts"><button class="ibtn" data-a="snap" data-v="${v.v}">${ic("eye", 14)}查看快照</button><button class="ibtn" data-a="diff" data-v="${v.v}">对比草稿</button><button class="ibtn" data-a="diff-prev" data-v="${v.v}" ${i === S.versions.length - 1 ? 'disabled title="这是第一个版本"' : ""}>对比上一版</button><button class="ibtn" data-a="loadv" data-v="${v.v}" ${S.saving ? 'disabled title="草稿正在保存，稍后再载入"' : ""}>载入草稿</button>${v.v !== S.current ? `<button class="ibtn" data-a="rollback" data-v="${v.v}">${v.v < S.current ? "回滚到此版" : "设为发布版"}</button>` : ""}</div></div>`).join("") || '<p class="muted">还没有版本。发布后在这里出现。</p>'}
+    ${S.versions.map((v, i) => { const L = S.listing, pendV = L.req && L.req.st === "pending" ? L.req.ver : 0, mkt = L.listed && L.mver === v.v; return `<div class="ver"><span class="v">v${v.v}</span>${v.v === S.current ? '<span class="tag ok">当前发布版</span>' : ""}${pendV === v.v ? `<span class="tag warn">等待市场审核</span>${codeHas()}` : ""}${mkt ? `<span class="tag ok">市场正在使用</span>${codeHas()}` : v.v !== S.current && pendV !== v.v ? '<span class="tag line">历史</span>' : ""}${v.ev ? `<span class="tag line">评测 ${v.ev}</span>` : ""}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" class="muted">${esc(v.note || "（无说明）")}</span><span class="muted small">${v.at}</span>
+      <div class="acts"><button class="ibtn" data-a="snap" data-v="${v.v}">${ic("eye", 14)}查看快照</button><button class="ibtn" data-a="diff" data-v="${v.v}">对比草稿</button><button class="ibtn" data-a="diff-prev" data-v="${v.v}" ${i === S.versions.length - 1 ? 'disabled title="这是第一个版本"' : ""}>对比上一版</button><button class="ibtn" data-a="loadv" data-v="${v.v}" ${S.saving ? 'disabled title="草稿正在保存，稍后再载入"' : ""}>载入草稿</button>${v.v !== S.current ? `<button class="ibtn" data-a="rollback" data-v="${v.v}">${v.v < S.current ? "回滚到此版" : "设为发布版"}</button>` : ""}</div></div>`; }).join("") || '<p class="muted">还没有版本。发布后在这里出现。</p>'}
     <div class="sub-h" style="margin-top:26px;font-size:15px">分享与上架</div>
     ${S.owner ? `<div class="lst"><div class="li">${ic("globe", 16)}<div><div style="font-weight:500">公开给所有账号 ${S.pub ? '<span class="tag ok">已公开</span>' : ""}</div><div class="muted small">只读：任何登录账号都能使用${S.current ? "发布版" : "草稿"}、查看配置。公开不等于上架市场。</div></div><button class="btn ${S.pub ? "ghost" : ""} sm" style="margin-left:auto" data-a="public">${S.pub ? "取消公开" : "公开"}</button></div>
-      <div class="li">${ic("store", 16)}<div><div style="font-weight:500">申请上架市场${gap("A13")}</div><div class="muted small">上架由管理员在「平台管理，市场上架」审核操作；需要先发布。</div></div><button class="btn ghost sm" style="margin-left:auto" data-a="apply-market" ${S.current && !S.applied ? "" : "disabled"}>${S.applied ? "已提交，等待审核" : "提交申请"}</button></div></div>
+      ${listingRow()}</div>
     <div class="sub-h">定向分享<span class="muted small" style="font-weight:400">分享给某个账号或组，权限只读或可编辑${gap("A15")}</span></div>
     <div class="row" style="margin-bottom:8px"><div class="seg" style="flex:none"><button class="${S.gType === "组" ? "" : "on"}" data-a="gtype" data-v="账号">账号</button><button class="${S.gType === "组" ? "on" : ""}" data-a="gtype" data-v="组">组</button></div>${S.gType === "组" ? `<select class="inp" id="b-gm" aria-label="选择组">${GROUPS.map((g) => `<option value="${g[0]}">${g[0]}，${g[1]} 人</option>`).join("")}</select>` : `<input class="inp" id="b-gm" placeholder="账号邮箱，如 wanglei@xinghe.example" aria-label="分享对象">`}<select class="inp" id="b-gp" style="width:150px" aria-label="权限"><option value="读">只读</option><option value="读写">可编辑</option></select><button class="btn sm" data-a="grant" style="height:38px">分享</button></div>
     <div class="lst">${S.grants.map((g, i) => `<div class="li">${ic(/组/.test(g.who) ? "users" : "user", 16)}<span>${esc(g.who)}</span><span class="tag">${g.p}</span>${g.legacy ? '<span class="tag line">遗留授权</span>' : ""}<button class="ibtn" style="margin-left:auto" data-a="ungrant" data-i="${i}">撤销</button></div>`).join("") || '<div class="li muted">还没有定向分享</div>'}</div>
     <div class="b-danger"><div class="row"><div><b style="color:var(--bad)">删除智能体</b><div class="muted">接口调用、分享、绑定的 Key 都会失效；历史运行与计费记录保留；界面上无法撤销。</div></div><button class="btn danger sm" style="margin-left:auto" data-a="delete">${ic("trash", 14)}删除智能体</button></div></div>`
     : `<div class="banner info">${ic("lock", 16)}<div>这个智能体不归你管（所有者 ${esc(S.ownerName)}）。公开、分享、上架与删除只有所有者能操作。</div></div>`}`;
+}
+
+/* 上架申请（代码 listing-request.ts listingView + publish-stage.tsx SharePanel）：
+   选类别、给管理员留言、提交后可撤回；上架后可自己下架；发了新版要「提交更新审核」，通过前市场上仍是旧版 */
+const MKT_CATS = CATS.filter((c) => c !== "全部");
+function listingView() {
+  const L = S.listing, r = L.req, p = S.current, m = L.mver;
+  const base = { update: false, canWithdraw: !!(r && r.st === "pending"), canUnlist: L.listed };
+  if (L.listed) {
+    if (r && r.st === "pending") return { ...base, update: true, text: `已提交 v${r.ver} 的更新审核，审核通过前市场上仍是 v${m}`, tone: "warn", canSubmit: false, button: "等待审核" };
+    if (!p || m === p) return { ...base, text: `已在市场上架，市场上是 v${m}`, tone: "ok", canSubmit: false, button: "已上架" };
+    return { ...base, update: true, text: `市场上是审核过的 v${m}；当前发布的 v${p} 还没审核，市场用户看不到。提交审核，通过后市场才更新`, tone: "warn", canSubmit: true, button: "提交更新审核" };
+  }
+  if (!p) return { ...base, text: "需要先发布才能申请上架", tone: "", canSubmit: false, button: "提交申请" };
+  if (L.unlisted && !(r && r.st === "pending")) return { ...base, text: "已从市场下架；重新上架要再提交申请，经管理员审核", tone: "", canSubmit: true, button: "重新申请" };
+  if (!r) return { ...base, text: "上架由管理员在「平台管理，市场上架」审核；需要先发布", tone: "", canSubmit: true, button: "提交申请" };
+  if (r.st === "pending") return { ...base, text: `已提交 v${r.ver} 的申请（类别：${r.cat}），等待审核`, tone: "warn", canSubmit: false, button: "等待审核" };
+  return { ...base, text: `v${r.ver} 的申请已撤回，改好后可以重新提交`, tone: "", canSubmit: true, button: "重新申请" };
+}
+function listingRow() {
+  const lv = listingView();
+  return `<div class="li" style="flex-wrap:wrap">${ic("store", 16)}<div style="flex:1;min-width:0"><div style="font-weight:500">${lv.update ? "更新市场版本" : "申请上架市场"}${gap("A13")}</div><div class="small muted b-lst-t ${lv.tone}">${lv.text}</div>
+      ${lv.canSubmit ? `<div class="b-lst-form"><select class="inp" id="b-lcat" aria-label="申请上架到的类别" ${S.lstErr ? 'aria-invalid="true"' : ""}><option value="">${lv.update ? "类别不变" : "选择类别"}</option>${MKT_CATS.map((c) => `<option ${S.lstCat === c ? "selected" : ""}>${c}</option>`).join("")}</select><input class="inp" id="b-lnote" maxlength="500" value="${esc(S.lstNote)}" aria-label="上架申请备注" placeholder="给审核的管理员留句话（可选）">${codeHas()}</div>${S.lstErr ? `<div class="b-err" style="margin-top:4px;font-size:13px">${S.lstErr}</div>` : ""}` : ""}</div>
+    <div class="row" style="gap:6px;margin-left:auto">${lv.canWithdraw ? `<button class="b-proto" data-a="lst-approve" title="原型开关，不属于产品">原型：管理员审核通过</button>` : ""}<button class="btn ghost sm" data-a="apply-market" ${lv.canSubmit ? "" : "disabled"}>${lv.button}</button>${lv.canWithdraw ? `<button class="ibtn" data-a="lst-withdraw">撤回申请</button>` : ""}${lv.canUnlist ? `<button class="ibtn" style="color:var(--bad)" data-a="lst-unlist">从市场下架</button>` : ""}${lv.canWithdraw || lv.canUnlist ? codeHas() : ""}</div></div>`;
 }
 
 /* ================= 接入 ================= */
@@ -1020,6 +1157,20 @@ ${c("// 事件流与文件")}
 ${k("const")} ev = ${k("await")} fetch(${s("`${BASE}/sessions/${run.sessionId}/events`")}, { headers: H });
 ${k("const")} files = ${k("await")} fetch(${s("`${BASE}/sessions/${run.sessionId}/files`")}, { headers: H }).then((x) => x.json());`;
 }
+/* Key 行内改限额（代码 KeyRateLimit / KeyMonthlyLimit，与 dev-keys.html 同款）：笔形按钮 → 输入框 + 保存 / 恢复默认（不限额）/ 取消 */
+const DEF_RPM = 60, AGENT_RPM = 300;
+function kRpmCell(k, i) {
+  if (S.kEdit && S.kEdit.i === i && S.kEdit.f === "rpm") return `<div class="b-ked"><div class="row"><input class="inp" id="b-ked" type="number" min="1" value="${k.rpm}" aria-label="每分钟上限"><span class="small muted">次/分钟</span></div>
+    <div class="row"><button class="btn sm" data-a="k-rpm-save" data-i="${i}">保存</button><button class="ibtn" data-a="k-rpm-def" data-i="${i}">恢复默认</button><button class="ibtn" data-a="k-ed-x">取消</button></div><span class="b-err" id="b-ked-err"></span></div>`;
+  return `<div class="row" style="gap:4px">${+k.rpm === DEF_RPM ? `<span>${DEF_RPM}</span><span class="muted small">次/分，默认</span>` : `<b>${k.rpm}</b><span class="muted small">次/分</span>`}<button class="b-kpen" data-a="k-edit" data-f="rpm" data-i="${i}" title="修改每分钟上限" aria-label="修改每分钟上限">${ic("edit", 15)}</button></div>`;
+}
+function kCapCell(k, i) {
+  if (S.kEdit && S.kEdit.i === i && S.kEdit.f === "cap") return `<div class="b-ked"><div class="row"><input class="inp" id="b-ked" type="number" min="1" value="${k.cap ?? ""}" placeholder="不限额" aria-label="月度积分上限"><span class="small muted">积分/月</span></div>
+    <div class="row"><button class="btn sm" data-a="k-cap-save" data-i="${i}">保存</button><button class="ibtn" data-a="k-cap-none" data-i="${i}">设为不限额</button><button class="ibtn" data-a="k-ed-x">取消</button></div><span class="b-err" id="b-ked-err"></span></div>`;
+  const spent = k.spent || 0, pct = k.cap ? Math.min(100, Math.round((spent / k.cap) * 100)) : 0;
+  return `<div class="row" style="gap:4px;align-items:flex-start"><div><div><b>${spent.toLocaleString()}</b><span class="muted"> / ${k.cap ? k.cap.toLocaleString() : "不限额"}</span></div>${k.cap ? `<div class="b-kbar" title="本月已用 ${pct}%"><i class="${pct >= 80 ? "hi" : ""}" style="width:${pct}%"></i></div>` : ""}</div>
+    <button class="b-kpen" data-a="k-edit" data-f="cap" data-i="${i}" title="修改月度积分上限" aria-label="修改月度积分上限">${ic("edit", 15)}</button></div>`;
+}
 const ENDPOINTS = (id) => [
   ["post", `/api/agents/${id}/invoke`, "发起调用，入参按 inputSchema 校验，返回 runId、sessionId"],
   ["get", `/api/agents/${id}/result`, "按 runId 查询状态与结果（output、usage）"],
@@ -1040,8 +1191,8 @@ function accView() {
       ${S.plain ? `<div class="banner warn" style="margin:12px 0 0">${ic("warn", 18)}<div><b>明文只显示这一次。</b>关掉后只能轮换，不能再查看。</div></div>
         <div class="keybox"><span style="flex:1;word-break:break-all">${S.plain}</span><button class="btn ghost sm" data-a="copy" data-t="Key 已复制">${ic("copy", 14)}复制</button><button class="btn ok sm" data-a="saved-key">我已保存</button></div>` : ""}
       ${!S.plain && S.keyForm !== false && !S.keys.length || S.keyForm === true ? `<div class="b-kf"><div class="fld"><label for="b-kn">用途备注</label><input class="inp" id="b-kn" value="ERP 报销单初审"></div><div class="fld"><label for="b-kr">每分钟上限</label><input class="inp" id="b-kr" type="number" value="60"></div><div class="fld"><label for="b-ke">有效期</label><select class="inp" id="b-ke"><option>90 天</option><option>不过期</option><option>30 天</option><option>1 年</option></select></div></div>
-        <div class="row"><button class="btn" data-a="issue">${ic("key", 16)}签发 Key（仅 ${esc(S.data.name || id)}）</button>${S.keys.length ? '<button class="btn ghost" data-a="key-form-x">取消</button>' : ""}<span class="muted small">月度积分上限可在开发者，API Key 里逐个设置</span></div>` : ""}
-      ${S.keys.length ? `<table class="tb" style="margin-top:10px"><tr><th>备注</th><th>Key</th><th>过期</th><th>每分钟</th><th>最近使用</th><th></th></tr>${S.keys.map((k, i) => `<tr><td>${esc(k.n)}</td><td class="b-mono">${k.mask}</td><td>${k.exp}</td><td>${k.rpm}</td><td class="muted">${k.last}</td><td style="white-space:nowrap"><button class="ibtn" data-a="rotate" data-i="${i}">轮换</button><button class="ibtn" style="color:var(--bad)" data-a="revoke" data-i="${i}">吊销</button></td></tr>`).join("")}</table>${S.keyForm === true || S.plain ? "" : `<button class="ibtn" style="margin-top:8px" data-a="key-form">${ic("plus", 14)}再签一个</button>`}` : ""}
+        <div class="row"><button class="btn" data-a="issue">${ic("key", 16)}签发 Key（仅 ${esc(S.data.name || id)}）</button>${S.keys.length ? '<button class="btn ghost" data-a="key-form-x">取消</button>' : ""}<span class="muted small">月度积分上限可以在下面的列表里逐个设置</span></div>` : ""}
+      ${S.keys.length ? `<table class="tb" style="margin-top:10px"><tr><th>备注</th><th>Key</th><th>过期</th><th>每分钟${codeHas()}</th><th>本月积分</th><th>最近使用</th><th></th></tr>${S.keys.map((k, i) => `<tr><td>${esc(k.n)}</td><td class="b-mono">${k.mask}</td><td>${k.exp}</td><td>${kRpmCell(k, i)}</td><td>${kCapCell(k, i)}</td><td class="muted">${k.last}</td><td style="white-space:nowrap"><button class="ibtn" data-a="rotate" data-i="${i}">轮换</button><button class="ibtn" style="color:var(--bad)" data-a="revoke" data-i="${i}">吊销</button></td></tr>`).join("")}</table>${S.keyForm === true || S.plain ? "" : `<button class="ibtn" style="margin-top:8px" data-a="key-form">${ic("plus", 14)}再签一个</button>`}` : ""}
     </div>
     <div class="blk"><div class="row" style="margin-bottom:8px"><h3>${ic("terminal", 16)} 调用代码</h3><span class="tag ${exInput() ? "ok" : ""}" style="margin-left:auto">${exInput() ? ic("check", 12, 2) + "示例入参已通过 schema 校验" : "文本入参"}</span></div>
       <div class="tabs" role="tablist">${["curl", "Python", "Node"].map((t) => `<button role="tab" aria-selected="${S.codeTab === t}" class="${S.codeTab === t ? "on" : ""}" data-a="code" data-v="${t}">${t}</button>`).join("")}<button class="ibtn" style="margin-left:auto" data-a="copy" data-t="代码已复制">${ic("copy", 14)}复制</button></div>
@@ -1050,7 +1201,7 @@ function accView() {
       <div class="grid2"><div><div class="row small muted" style="margin-bottom:6px;white-space:nowrap">请求体<select class="inp" id="b-tryver" style="width:160px;height:32px;margin-left:auto" aria-label="调用版本"><option ${S.tryVer === "最新发布版" ? "selected" : ""}>${S.current ? "最新发布版" : "草稿（未发布）"}</option>${S.versions.map((v) => `<option ${S.tryVer === "v" + v.v ? "selected" : ""}>v${v.v}</option>`).join("")}</select></div>
         <textarea class="ta b-taM" rows="9" id="b-trybody" aria-label="请求体">${esc(S.tryBody || JSON.stringify({ input: exInput() || "这张 6800 元的机票能报吗？" }, null, 2))}</textarea>
         <div class="row" style="margin-top:8px"><button class="btn sm" data-a="try" ${S.tryRunning ? "disabled" : ""}>${S.tryRunning ? '<span class="spin" style="width:13px;height:13px"></span>调用中…' : "运行"}</button><button class="ibtn" data-a="try-reset">恢复示例</button></div></div>
-      <div><div class="small muted" style="margin-bottom:6px;height:32px;display:flex;align-items:center;gap:8px">返回 ${S.tryCode ? `<span class="tag ${S.tryCode === "400" ? "bad" : S.tryCode === "running" ? "warn" : "ok"}">${S.tryCode === "running" ? "202 运行中" : S.tryCode === "400" ? "400 入参不符合 schema" : "200，4.1s"}</span>` : ""}${S.tryRid ? `<a class="link" href="#run" data-a="stage" data-v="run" style="margin-left:auto">${S.tryRid} 在运行记录里看</a>` : ""}</div><pre class="code" style="height:236px">${S.tryOut || '<span class="c">// 点「运行」后在这里看返回的 JSON 与 runId</span>'}</pre></div></div></div>
+      <div><div class="small muted" style="margin-bottom:6px;height:32px;display:flex;align-items:center;gap:8px">返回 ${S.tryCode ? `<span class="tag ${S.tryCode === "400" ? "bad" : S.tryCode === "running" ? "warn" : "ok"}">${S.tryCode === "running" ? '<span class="spin" style="width:10px;height:10px;border-width:1.5px"></span>202 运行中' : S.tryCode === "400" ? "400 入参不符合 schema" : "200，4.1s"}</span>` : ""}${S.tryRid ? `<a class="link" href="#run" data-a="stage" data-v="run" style="margin-left:auto">${S.tryRid} 在运行记录里看</a>` : ""}</div><pre class="code" style="height:236px">${S.tryOut || '<span class="c">// 点「运行」后在这里看返回的 JSON 与 runId</span>'}</pre></div></div></div>
     <div class="blk"><div class="row" style="margin-bottom:8px;flex-wrap:wrap"><h3>${ic("hook", 16)} Webhook</h3><span class="tag ok" style="margin-left:10px">签名密钥已配置</span><span class="muted" style="margin-left:8px">whsec_…9f2c，账号级，所有智能体共用</span><a class="link small" href="dev-keys.html" style="margin-left:auto">管理签名密钥</a></div>
       ${S.owner ? `<div class="muted" style="margin-bottom:10px">回调地址 ${S.data.webhook ? `<span class="b-mono" style="color:var(--ink)">${esc(S.data.webhook)}</span>` : "<b>尚未配置回调地址</b>"}　<span class="link" data-a="goweb">${S.data.webhook ? "修改" : "配置回调地址"}</span>　签名头 X-OWA-Signature、X-OWA-Timestamp</div>
       <div class="row" style="margin-bottom:6px"><span class="sub-h" style="margin:0">投递记录</span><span style="flex:1"></span><button class="ibtn" data-a="hook-refresh">${ic("refresh", 14)}刷新</button><button class="btn ghost sm" data-a="hook-test" ${S.data.webhook ? "" : "disabled"}>发送测试</button></div>
@@ -1184,15 +1335,17 @@ const TRIAL_GENERIC = {
   "contract-diff-copy": { text: "第 5 条付款期限由 30 天改为 60 天，对我方不利；第 9 条违约金上限从 20% 降到 10%。", tools: [["调用 Read 读取两版合同", "0.9s"], ["知识库命中 2 段", "0.2s"]] },
 };
 async function trialSend(text) {
-  if (!text.trim() || !S.data.prompt.trim()) return;
+  if (!text.trim() || !S.data.prompt.trim() || S.trial.some((m) => m.pending)) return;
   S.trial.push({ who: "me", text });
   const usd = /美元|USD/.test(text);
   const g = !isExpense() && TRIAL_GENERIC[S.agent];
   const tools = g ? g.tools : usd ? [["调用 invoice-ocr 识别发票", "0.9s"], ["委托 currency-converter 查开票日汇率", "1.6s"], ["知识库命中 2 段", "0.2s"]] : [["调用 invoice-ocr 识别发票", "0.8s"], ["调用 erp-finance.query_budget", "1.2s"], ["知识库命中 3 段", "0.2s"]];
   const m = { who: "bot", pending: true, tools, k: 0, q: text };
+  const tok = ++S.trialTok;
   S.trial.push(m); S.trialDraft = ""; R("r");
-  for (let i = 0; i < tools.length; i++) { await later(480); m.k = i + 1; R("r"); }
+  for (let i = 0; i < tools.length; i++) { await later(480); if (tok !== S.trialTok) return; m.k = i + 1; R("r"); }
   await later(350);
+  if (tok !== S.trialTok) return;
   if (g || !isExpense()) Object.assign(m, { pending: false, text: g ? g.text : "（草稿回复）我按提示词处理了你的问题。", case: text.slice(0, 10), must: "", code: "", time: "2.6s", tin: "920", tout: "180", cr: 4 });
   else Object.assign(m, usd ? { pending: false, v: "通过（pass）", code: "pass", case: "美元发票换算", must: "开票日汇率", text: "USD 420 按开票日 10-15 汇率 7.1032 折合 2,983.34 元，未超过 5,000 元；抬头与税号正确，可以放行。", time: "5.0s", tin: "2,104", tout: "388", cr: 7 }
     : { pending: false, v: "需要审批（need_approval）", code: "need_approval", case: "机票超额需审批", must: "部门负责人", text: "机票 6,800 元超过单笔 5,000 元，需要部门负责人审批（《差旅报销制度》第 7 条）。发票抬头「星河数据科技有限公司」与税号均正确，ERP 中本部门本月差旅预算剩余 2.1 万元。", time: "4.2s", tin: "1,830", tout: "412", cr: 6 });
@@ -1221,12 +1374,14 @@ async function runEval() {
     S.evalState = p === n ? "passed" : "partial";
     S.hist.forEach((h) => { if (h.mk === "= 当前草稿") h.mk = "配置已变化"; });
     S.hist.unshift({ t: "草稿", h: Math.random().toString(16).slice(2, 8), p, n, at: nowD(), mk: "= 当前草稿", res });
+    S.histSel = 0;
     if (S.agent === "expense-reviewer") OWA.st.set("evalPass", p === n);
     if (p === n) say({ text: `评测 ${n}/${n} 全部通过。上线清单里前三项都齐了，可以发布。`, acts: [["打开上线清单", "stage", "pub"]] });
     else say({ text: `评测 ${p}/${n} 通过。「外币换算」用了今日汇率，「餐饮超标准」没识别出超标。要我修吗？`, acts: [["修复这 2 个", "fix", ""]] });
   } else {
     S.evalState = prevState === "running" ? "none" : prevState;
     S.hist.unshift({ t: tgt, h: { v3: "8b20f1", v2: "51ac9e", v1: "0d77b3" }[tgt] || "f00c41", p, n, at: nowD(), mk: "= " + tgt, res });
+    S.histSel = 0;
     toast(`${tgt} 评测完成：${p}/${n} 通过（不影响发布门槛）`);
   }
   R();
@@ -1323,11 +1478,16 @@ const A = {
     const m = document.createElement("div");
     m.className = "menu"; m.style.cssText = `top:${r.bottom + 8}px;right:${innerWidth - r.right}px;position:fixed`;
     m.innerHTML = `<a href="chat.html">${ic("chat", 16)}在对话里使用</a>${RO ? "" : `<button data-a="trialtab">${ic("play", 16)}用草稿试聊</button><button data-a="clone">${ic("copy", 16)}克隆一份</button>`}
-      <a href="dev-keys.html">${ic("key", 16)}全部 API Key</a>${S.owner && !RO ? `<hr><button data-a="delete" style="color:var(--bad)">${ic("trash", 16)}删除智能体</button>` : ""}
-      <hr><button data-a="proto-reset">${ic("refresh", 16)}原型：重置演示状态</button>`;
+      ${S.data.id ? `<button data-a="copy-id">${ic("copy", 16)}复制 ID${codeHas()}</button>` : ""}<a href="dev-keys.html">${ic("key", 16)}全部 API Key</a><a href="studio.html">${ic("back", 16)}回到工作室${codeHas()}</a>${S.owner && !RO ? `<hr><button data-a="delete" style="color:var(--bad)">${ic("trash", 16)}删除智能体</button>` : ""}
+      <hr><button data-a="proto-reset">${ic("refresh", 16)}原型：重置演示状态</button>${RO ? "" : `<button data-a="proto-saveerr">${ic("warn", 16)}原型：模拟保存失败</button><button data-a="proto-stale">${ic("warn", 16)}原型：模拟草稿在别处被改</button>`}`;
     document.body.appendChild(m);
   },
   "proto-reset": () => { OWA.st.reset(); location.href = "build.html#orch"; location.reload(); },
+  "copy-id": () => { closeMenus(); toast("ID 已复制"); },
+  "proto-saveerr": () => { closeMenus(); S.saveErr = "error"; R("h"); },
+  "proto-stale": () => { closeMenus(); S.saveErr = "stale"; R("h"); },
+  "save-retry": () => { S.saveErr = ""; autosave(); },
+  "save-reload": () => { S.saveErr = ""; S.savedAt = nowT(); clearFresh(); toast("已载入最新版本"); R("hr"); },
   "open-agent": (t) => {
     const id = t.dataset.id, own = t.dataset.own;
     if (id === S.agent) return;
@@ -1363,11 +1523,13 @@ const A = {
   "submit-ask": (t) => { const m = S.chat[+t.dataset.i]; m.st = "done"; S.chat.push({ who: "me", text: m.qs.map((q) => q.pick.map((p) => q.o[p]).join("、")).join("；") }); S.busy = true; R("hc"); setTimeout(() => build(m.qs.map((q) => q.pick[0])), 700); },
   "skip-ask": (t) => { const m = S.chat[+t.dataset.i]; m.qs.forEach((q) => { if (!q.pick.length) q.pick = [0]; }); m.st = "done"; S.chat.push({ who: "me", text: "不回答，按推荐来" }); S.busy = true; R("hc"); setTimeout(() => build(m.qs.map((q) => q.pick[0])), 700); },
   send: () => {
-    const v = ($("#b-draft").value || "").trim(); if (!v) return;
-    S.draft = ""; S.feedOpen = false;
+    let v = ($("#b-draft").value || "").trim(); if (!v && !S.files.length) return;
+    if (!v) v = "请查看附件。";
+    const att = S.files.length ? `\n附件：${S.files.join("、")}` : "";
+    S.draft = ""; S.feedOpen = false; S.files = [];
     if (/修复|修一下/.test(v) && S.evalState === "partial") { doFix(); return; }
-    if (S.agent === "new" && !S.data.prompt && !S.chat.some((m) => m.who === "me")) { startAI(v); return; }
-    S.chat.push({ who: "me", text: v }); S.busy = true; R("hc");
+    if (S.agent === "new" && !S.data.prompt && !S.chat.some((m) => m.who === "me")) { startAI(v + att); return; }
+    S.chat.push({ who: "me", text: v + att }); S.busy = true; R("hc");
     const tok = ++S.stopTok;
     setTimeout(() => {
       if (tok !== S.stopTok) return;
@@ -1401,9 +1563,14 @@ const A = {
   },
   "load-cur": () => confirmBox({ title: "载入当前草稿？", body: "<p>用智能体当前的草稿替换这段设计里的草稿，对话记录保留。之后的修改会基于当前草稿。</p>", ok: "载入当前草稿", onOk: () => { S.design.state = ""; S.design.issue = ""; S.design.issues = []; say({ text: "已载入当前草稿，可以继续了。" }); toast("已载入当前草稿"); R("c"); } }),
   attach: () => toast("原型里不上传附件；可以在「知识」里上传制度文件", false),
+  /* 设计器附件（代码 designer-panel.tsx：选文件或拖进来，单个不超过 10MB，发送时一起交给设计器） */
+  "d-attach": () => $("#b-dfile").click(),
+  "d-unattach": (t) => { S.files.splice(+t.dataset.i, 1); R("c"); },
   fix: () => doFix(),
   /* 档案卡 */
   color: (t) => { S.data.color = t.dataset.v; touch("identity"); R("hr"); },
+  eye: (t) => { S.data.eyes = t.dataset.v; touch("identity"); R("hr"); },
+  alias: (t) => { S.data.model = t.dataset.v; touch("model"); R("hr"); },
   effort: (t) => { S.data.effort = t.dataset.v; touch("model"); R("hr"); },
   perm: (t) => { S.data.perm = t.dataset.v; touch("approval"); R("hr"); },
   unatt: (t) => { S.data.unattended = t.dataset.v; touch("approval"); R("hr"); },
@@ -1415,14 +1582,28 @@ const A = {
     confirmBox({ title: `删除${nm}「${esc(it.n)}」？`, body: `<p>从草稿里移除，自动保存。已发布版本不受影响。</p>`, ok: "删除", danger: true, onOk: () => { S.data[l].splice(i, 1); touch(sectionOfPath(l)); R("hr"); } });
   },
   "add-skill": () => { S.data.skills.push({ n: "receipt-merge", d: "同一行程有多张发票、需要合并时使用", md: "---\nname: receipt-merge\ndescription: 合并同一行程的多张发票\n---\n", files: [] }); S.edit["sk" + (S.data.skills.length - 1)] = true; touch("ability"); R("hr"); },
-  "add-mcp": () => { S.data.mcp.push({ n: "oa-approval", type: "http", url: "https://oa.example.com/mcp", cmd: "", args: "", env: "{}", test: null }); touch("ability"); R("hr"); },
+  "add-mcp": () => { S.data.mcp.push({ n: "oa-approval", type: "http", url: "https://oa.example.com/mcp?access_token=oa_8Kq2mX9vTz4RbN8wLp3H", cmd: "", args: "", env: "{}", test: null }); touch("ability"); R("hr"); },
+  /* 一键转成变量：配置里换成 {{变量}}，补一个「每人自己填」的密钥变量，原值存成你自己的那一份 */
+  "mcp-secret": (t) => {
+    const s = S.data.mcp[+t.dataset.i], names = [];
+    mcpSecrets(s).forEach((x) => {
+      const n = `${s.n}_${x.key}`.toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+      if (s.type === "http") s.url = s.url.replace(new RegExp(`([?&]${x.key}=)[^&#]*`), `$1{{${n}}}`);
+      else { const j = JSON.parse(s.env); j[x.key] = `{{${n}}}`; s.env = JSON.stringify(j); }
+      if (!S.data.vars.some((v) => v.n === n)) S.data.vars.push({ n, d: "", req: true, sec: true, who: "each" });
+      names.push(n);
+    });
+    touch("ability"); touch("vars");
+    toast(`已转成变量 ${names.join("、")}，原来的值已存成你自己的那一份；别人使用时填他们自己的`);
+    R("hr");
+  },
   "add-sub": () => { S.data.subs.push({ n: "duplicate-checker", d: "怀疑发票重复报销时使用", m: "claude-haiku-4-5", p: "" }); S.edit["sb" + (S.data.subs.length - 1)] = true; touch("ability"); R("hr"); },
   "add-var": () => { S.data.vars.push({ n: "APPROVER", d: "默认审批人", req: false, sec: false }); touch("vars"); R("hr"); },
   "stdio-toggle": () => { S.stdioOn = !S.stdioOn; if (!S.stdioOn) S.data.mcp.forEach((m) => (m.type = "http")); R("r"); },
   "mcp-type": (t) => { if (t.dataset.v === "stdio" && !S.stdioOn) { toast("平台未启用 stdio，请联系管理员", false); return; } const m = S.data.mcp[+t.dataset.i]; m.type = t.dataset.v; if (m.type === "stdio" && !m.cmd) { m.cmd = "npx"; m.args = "-y\n@xinghe/ocr-mcp"; m.env = '{ "OCR_KEY": "{{ERP_TOKEN}}" }'; } touch("ability"); R("hr"); },
   "mcp-test": async (t) => {
     const s = S.data.mcp[+t.dataset.i]; s.test = "…"; R("r"); await later(1000);
-    s.test = s.n === "erp-finance" ? { ok: true, t: "连接成功：erp-finance，streamable-http，12 个工具（未调用）" } : s.type === "stdio" ? { ok: true, t: `连接成功：${s.n}，stdio，3 个工具（未调用）` } : { ok: false, t: `连接失败：${s.url} 返回 401 Unauthorized，检查 URL 或变量值` };
+    s.test = s.n === "erp-finance" ? { ok: true, t: "连接成功：erp-finance，streamable-http，312 ms，12 个工具（未调用）", tools: ERP_TOOLS } : s.type === "stdio" ? { ok: true, t: `连接成功：${s.n}，stdio，86 ms，3 个工具（未调用）`, tools: [["ocr_image", "识别图片里的文字"], ["ocr_pdf", "逐页识别 PDF"], ["detect_invoice", "判断是不是发票并给出票种"]] } : { ok: false, t: `连接失败：${s.url} 返回 401 Unauthorized，检查 URL 或变量值` };
     R("r");
   },
   "file-add": (t) => {
@@ -1464,6 +1645,9 @@ const A = {
   "t-starter": (t) => trialSend(t.dataset.v),
   "t-send": () => trialSend($("#b-tdraft").value),
   "t-copy": () => toast("已复制回答"),
+  /* 代码 trial-panel.tsx：运行中发送键变停止；有对话后顶部「新开一段试聊」（换一个新会话） */
+  "t-stop": () => { S.trialTok++; S.trial.forEach((m) => { if (m.pending) Object.assign(m, { pending: false, stopped: true }); }); R("r"); },
+  "t-new": () => { S.trialTok++; S.trial = []; S.trialDraft = ""; R("r"); },
   "t-regen": (t) => { const i = +t.dataset.i; const q = S.trial[i].q; S.trial.splice(i - 1, 2); R("r"); trialSend(q); },
   "t-tools": (t) => { const m = S.trial[+t.dataset.i]; m.toolsOpen = !m.toolsOpen; R("r"); },
   "t-save": (t) => { S.trial[+t.dataset.i].saving = true; R("r"); },
@@ -1486,7 +1670,7 @@ const A = {
     openModal(`<h3>运行评测</h3><p>将对<b>${tgt === "草稿" ? "当前草稿（已自动保存）" : tgt}</b>运行 ${n} 个用例。每个用例真实调用一次模型，预计约 <b>${n * 3}–${n * 5} 积分</b>${gap("A9")}，记在你名下。</p>${tgt !== "草稿" ? '<p class="muted small">对历史版本的评测不影响发布门槛。</p>' : ""}${S.saving ? '<p class="muted small">草稿正在保存，会在保存完成后开始。</p>' : ""}<div class="mfoot"><button class="btn ghost" data-a="owa-close">取消</button><button class="btn" data-a="go-eval">开始运行</button></div>`, 460);
   },
   "go-eval": () => runEval(),
-  "show-draft": () => { S.shownTarget = "草稿"; S.caseSt = {}; const h = S.hist.find((x) => x.t === "草稿" && x.res); if (h) h.res.forEach((r) => (S.caseSt[r.n] = r)); S.evalTarget = "草稿"; R("r"); },
+  "show-draft": () => { S.shownTarget = "草稿"; S.caseSt = {}; const h = S.hist.find((x) => x.t === "草稿" && x.res); if (h) h.res.forEach((r) => (S.caseSt[r.n] = r)); S.histSel = h ? S.hist.indexOf(h) : -1; S.evalTarget = "草稿"; R("r"); },
   "case-open": (t) => { const n = t.dataset.n, x = S.caseSt[n]; const cur = x.s === "fail" ? S.caseOpen[n] !== false : !!S.caseOpen[n]; S.caseOpen[n] = !cur; R("r"); },
   "add-case": () => { if (S.stage !== "eval") setStage("eval"); S.caseForm = { i: -1 }; R("r"); },
   "edit-case": (t) => { S.caseForm = { i: +t.dataset.i }; R("r"); },
@@ -1501,10 +1685,18 @@ const A = {
   "del-case": (t) => { const i = +t.dataset.i; confirmBox({ title: `删除用例「${esc(S.cases[i].n)}」？`, body: "<p>历史评测记录保留。用例改动后，之前的评测结论作废，发布前要重跑。</p>", ok: "删除", danger: true, onOk: () => { delete S.caseSt[S.cases[i].n]; S.cases.splice(i, 1); casesChanged(); R("hr"); } }); },
   hist: (t) => {
     const h = S.hist[+t.dataset.i];
-    const res = h.res || S.cases.slice(0, h.n).map((c, i) => ({ n: c.n, s: i < h.p ? "pass" : "fail", cost: 3, time: "3.6s", rid: "r_" + (0x7a00 + i * 29).toString(16) }));
+    const res = histRes(h);
     openModal(`<h3>评测详情，${h.t}</h3><p class="muted" style="margin:0 0 10px">配置哈希 <span class="b-mono">${h.h}</span>，<span class="tag ${h.mk === "= 当前草稿" ? "ok" : /已变化|已改动/.test(h.mk) ? "warn" : ""}">${h.mk}</span>，${h.at}，${h.p}/${h.n} 通过</p>
       <table class="tb"><tr><th>用例</th><th>结果</th><th>花费</th><th>耗时</th><th>运行 ID</th></tr>${res.map((r) => `<tr><td>${esc(r.n)}</td><td><span class="tag ${r.s === "pass" ? "ok" : "bad"}">${r.s === "pass" ? "通过" : "未通过"}</span></td><td>${r.cost} 积分</td><td>${r.time}</td><td class="b-mono">${r.rid}</td></tr>${r.s === "fail" && FAIL[r.n] ? `<tr><td colspan="5"><div class="b-why" style="color:var(--bad);font-size:13px">${FAIL[r.n].r}</div><div class="snap">${esc(FAIL[r.n].s)}</div></td></tr>` : ""}`).join("")}</table>
-      <div class="mfoot"><button class="btn" data-a="owa-close">关闭</button></div>`, 680);
+      <div class="mfoot"><button class="btn ghost" data-a="hist-expand" data-i="${t.dataset.i}" ${S.evalState === "running" ? "disabled" : ""}>在上方列表里展开</button>${codeHas()}<button class="btn" data-a="owa-close">关闭</button></div>`, 680);
+  },
+  /* 代码 eval-stage.tsx：把这次评测的结果载进上方用例列表，历史表里这一行高亮 */
+  "hist-expand": (t) => {
+    const i = +t.dataset.i, h = S.hist[i];
+    closeModal();
+    S.caseSt = {}; histRes(h).forEach((r) => (S.caseSt[r.n] = r));
+    S.shownTarget = h.t; S.histSel = i; S.caseOpen = {};
+    R("r");
   },
   /* 发布 */
   replay: () => setStage("pub"),
@@ -1520,13 +1712,25 @@ const A = {
   rollback: (t) => { const v = +t.dataset.v; confirmBox({ title: `${v < S.current ? "回滚到" : "设为发布版"} v${v}？`, body: `<p>调用方和其他使用者马上改用 v${v}。<b>不受评测限制</b>，秒级生效；进行中的会话不受影响。草稿不变。</p>`, ok: "确认", onOk: () => { S.current = v; S.pubDone = false; S.justPub = 0; if (S.agent === "expense-reviewer") OWA.st.set("version", v); toast(`发布版已切换为 v${v}`); R("hr"); } }); },
   gtype: (t) => { S.gType = t.dataset.v; R("r"); },
   public: () => { if (S.pub) confirmBox({ title: "取消公开？", body: "<p>其他账号将无法再看到和使用这个智能体；定向分享不受影响。</p>", ok: "取消公开", onOk: () => { S.pub = false; toast("已取消公开"); R("r"); } }); else { S.pub = true; toast("已公开给所有账号（只读）"); R("r"); } },
-  "apply-market": () => { S.applied = true; toast("已提交上架申请，等管理员审核"); R("r"); },
+  "apply-market": () => {
+    const lv = listingView();
+    if (!S.lstCat && !lv.update) { S.lstErr = "先选一个类别，管理员审核时默认上架到这里"; R("r"); return; }
+    S.listing.req = { st: "pending", ver: S.current, cat: S.lstCat || "类别不变" };
+    S.lstCat = ""; S.lstNote = ""; S.lstErr = "";
+    toast(lv.update ? "已提交更新审核，通过后市场才会更新" : "已提交上架申请，等待管理员审核");
+    R("r");
+  },
+  "lst-withdraw": () => confirmBox({ title: "撤回这条申请？", body: "<p>管理员那边不再显示它。改好后可以重新提交。</p>", ok: "撤回申请", onOk: () => { S.listing.req.st = "withdrawn"; toast("已撤回申请"); R("r"); } }),
+  "lst-unlist": () => confirmBox({ title: "从市场下架？", body: "<p>市场里不再显示它，分享给别人的也随之失效，别人不能再用它发起新对话。待审核的更新申请会一并撤回。重新上架要再提交申请、经管理员审核。</p>", ok: "下架", danger: true, onOk: () => { Object.assign(S.listing, { listed: false, mver: null, req: null, unlisted: true }); toast("已从市场下架"); R("r"); } }),
+  "lst-approve": () => { const r = S.listing.req; Object.assign(S.listing, { listed: true, mver: r.ver, req: null, unlisted: false }); toast(`原型：管理员已通过，市场上是 v${r.ver}`); R("r"); },
   grant: () => { const v = $("#b-gm").value.trim(); if (!v) { toast("先填账号邮箱", false); return; } if (S.gType !== "组" && !/^[^@\s]+@[^@\s]+$/.test(v)) { toast("找不到这个账号，请填登录邮箱", false); return; } if (S.grants.some((g) => g.who.startsWith(v))) { toast("已经分享过了", false); return; } S.grants.push({ who: S.gType === "组" ? `${v}（组，${GROUPS.find((g) => g[0] === v)[1]} 人）` : v, p: $("#b-gp").value }); toast(`已分享给 ${v}`); R("r"); },
   ungrant: (t) => { const g = S.grants[+t.dataset.i]; confirmBox({ title: "撤销这条授权？", body: `<p>${esc(g.who)} 将立即失去${g.p}权限。</p>`, ok: "撤销", danger: true, onOk: () => { S.grants.splice(+t.dataset.i, 1); R("r"); } }); },
   /* 接入 */
   oa: () => { S.oaOpen = !S.oaOpen; R("r"); },
   copy: (t) => toast(t.dataset.t || "已复制"),
-  issue: () => { S.keyName = $("#b-kn").value || "未命名"; S.keyRpm = $("#b-kr").value || 60; S.keyExp = $("#b-ke").value; S.plain = "owa_live_7Kq2mX9vTz4RbN8wLp3HsYc6"; S.keyForm = null; R("r"); },
+  issue: () => {
+    if (!$("#b-kn").value.trim()) { toast("请填写用途备注，方便以后认出这个 Key", false); $("#b-kn").focus(); return; }
+    S.keyName = $("#b-kn").value.trim(); S.keyRpm = $("#b-kr").value || 60; S.keyExp = $("#b-ke").value; S.plain = "owa_live_7Kq2mX9vTz4RbN8wLp3HsYc6"; S.keyForm = null; R("r"); },
   "saved-key": () => {
     const exp = { "90 天": "90 天后（02-09）", "30 天": "30 天后（12-11）", "1 年": "1 年后（2027-11-11）", 不过期: "不过期" }[S.keyExp] || "90 天后（02-09）";
     if (S.rotIdx != null) { S.keys[S.rotIdx].n += "（旧，24 小时后失效）"; S.rotIdx = null; S.keys.unshift({ n: S.keyName || "ERP 报销单初审", mask: "owa_live_Q8nW…Gh", exp, rpm: S.keyRpm || 60, last: "从未使用" }); }
@@ -1535,6 +1739,22 @@ const A = {
     toast("Key 已签发，明文不再显示"); R("hr");
   },
   "key-form": () => { S.keyForm = true; R("r"); },
+  "k-edit": (t) => { S.kEdit = { i: +t.dataset.i, f: t.dataset.f }; R("r"); const e = $("#b-ked"); if (e) e.focus(); },
+  "k-ed-x": () => { S.kEdit = null; R("r"); },
+  "k-rpm-save": (t) => {
+    const v = $("#b-ked").value.trim();
+    if (!/^\d+$/.test(v) || +v < 1 || +v > AGENT_RPM) { $("#b-ked-err").textContent = `填 1 到 ${AGENT_RPM} 之间的整数`; return; }
+    const k = S.keys[+t.dataset.i]; k.rpm = +v; S.kEdit = null; R("r"); toast(`「${k.n}」每分钟上限改为 ${v} 次`);
+  },
+  "k-rpm-def": (t) => { const k = S.keys[+t.dataset.i]; k.rpm = DEF_RPM; S.kEdit = null; R("r"); toast(`「${k.n}」已恢复默认 ${DEF_RPM} 次/分钟`); },
+  "k-cap-save": (t) => {
+    const v = $("#b-ked").value.trim(), k = S.keys[+t.dataset.i];
+    if (!v) { k.cap = null; S.kEdit = null; R("r"); toast(`「${k.n}」本月不限额`); return; }
+    if (!/^\d+$/.test(v) || +v < 1) { $("#b-ked-err").textContent = "填正整数，留空表示不限额"; return; }
+    k.cap = +v; S.kEdit = null; R("r");
+    toast(+v <= (k.spent || 0) ? `已保存。本月已用 ${k.spent || 0} 已达上限，这个 Key 本月的新调用会被拒绝` : `「${k.n}」月度上限改为 ${(+v).toLocaleString()} 积分`, +v > (k.spent || 0));
+  },
+  "k-cap-none": (t) => { const k = S.keys[+t.dataset.i]; k.cap = null; S.kEdit = null; R("r"); toast(`「${k.n}」本月不限额`); },
   "key-form-x": () => { S.keyForm = null; R("r"); },
   rotate: (t) => confirmBox({ title: "轮换 Key？", body: "<p>立即签发新 Key；旧 Key 24 小时内仍有效，之后失效。</p>", ok: "轮换", onOk: () => { S.rotIdx = +t.dataset.i; S.keyName = S.keys[S.rotIdx].n; S.plain = "owa_live_Q8nW3eRt5yU1iO7pA2sDf4Gh"; R("r"); } }),
   revoke: (t) => confirmBox({ title: "吊销这个 Key？", body: "<p>确认后立即生效，用它的调用会返回 401。</p>", ok: "吊销", danger: true, onOk: () => { S.keys.splice(+t.dataset.i, 1); if (!S.keys.length) { S.keyIssued = false; if (S.agent === "expense-reviewer") OWA.st.set("keyIssued", false); } toast("已吊销"); R("hr"); } }),
@@ -1580,16 +1800,19 @@ Object.entries(A).forEach(([k, f]) => OWA.on(k, f));
 function updSum(k) { const s = $(`[data-sec="${k}"] .sec-sum`); if (s) s.textContent = summary(k); }
 document.addEventListener("input", (e) => {
   const t = e.target;
+  if (t.id === "b-rq") { S.railQ = t.value; $("#b-rail").innerHTML = railItems(); return; }
   if (t.id === "b-draft") S.draft = t.value;
   if (t.id === "b-tdraft") S.trialDraft = t.value;
   if (t.id === "b-note") { S.pubNote = t.value; const n = $("#b-note-n"); if (n) n.textContent = `${t.value.length}/512`; }
   if (t.id === "b-trybody") S.tryBody = t.value;
+  if (t.id === "b-lnote") S.lstNote = t.value;
   const v = t.dataset.v;
   if (v === "path-new") { const i = +t.dataset.i; $("#err-nf-" + i).textContent = t.value ? pathErr(t.value.trim(), S.data.skills[i].files, -1) : ""; }
   if (!t.dataset.p) return;
   if (v === "var-name") { const up = t.value.toUpperCase().replace(/[^A-Z0-9_]/g, ""); if (up !== t.value) { const p = t.selectionStart; t.value = up; t.setSelectionRange(p, p); } }
   setP(t.dataset.p, t.type === "checkbox" ? t.checked : t.type === "number" ? +t.value : t.value);
   const p = t.dataset.p;
+  if (/^vars\.\d+\.sec$/.test(p) && t.checked) S.data.vars[+p.split(".")[1]].who = "each";
   if (v === "skill-name") { const i = p.split(".")[1]; $(`#err-skills-${i}-n`).textContent = /^[a-z0-9-]+$/.test(t.value) ? "" : "只能用小写字母、数字和连字符"; }
   if (v === "mcp-name") { const i = p.split(".")[1]; $(`#err-mcp-${i}-n`).textContent = /^[A-Za-z0-9_-]+$/.test(t.value) ? "" : "只能用字母、数字、_ 和 -"; }
   if (v === "env") $("#err-env-" + t.dataset.i).textContent = envErr(t.value);
@@ -1624,15 +1847,17 @@ document.addEventListener("change", (e) => {
   if (t.id === "b-src-add") { if (!t.value) return; S.data.sources.push({ id: t.value, skills: [], mcp: [] }); touch("ability"); R("hr"); return; }
   if (t.dataset.src !== undefined) { const src = S.data.sources[+t.dataset.src], arr = src[t.dataset.type], n = t.dataset.n; if (t.checked) arr.push(n); else arr.splice(arr.indexOf(n), 1); touch("ability"); R("hr"); return; }
   if (t.id === "b-tgt") { S.evalTarget = t.value; return; }
+  if (t.id === "b-lcat") { S.lstCat = t.value; if (S.lstErr) { S.lstErr = ""; R("r"); } return; }
   if (t.id === "b-runst") { S.runSt = t.value; R("r"); return; }
   if (t.id === "b-file") { doUpload(Array.from(t.files).map((f) => ({ name: f.name, size: f.size }))); return; }
+  if (t.id === "b-dfile") { addDesignFiles(Array.from(t.files)); t.value = ""; return; }
   if (t.dataset.p) {
     const k = sectionOfPath(t.dataset.p); if (!k) return;
     clearFresh(); touch(k);
     $$(".sec").forEach((x) => { const kk = x.dataset.sec; x.classList.toggle("fresh", S.sec[kk] === "fresh"); x.classList.toggle("empty", S.sec[kk] === "empty"); const tg = x.querySelector(".fresh-tag"); if (tg && S.sec[kk] !== "fresh") tg.remove(); });
     const h = $(`[data-sec="${k}"] .sec-h`); if (h && !h.querySelector(".fresh-tag")) h.querySelector(".chev").insertAdjacentHTML("beforebegin", '<span class="fresh-tag">刚更新</span>');
     updSum(k);
-    if (t.dataset.v === "rerender") R("hr");
+    if (t.dataset.v === "rerender" || /^mcp\.\d+\.(url|env)$/.test(t.dataset.p) || /^vars\.\d+\.(who|sec)$/.test(t.dataset.p)) R("hr");
   }
 });
 document.addEventListener("keydown", (e) => {
@@ -1644,6 +1869,28 @@ document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[role="radio"],[role="button"],tr.click')) { e.preventDefault(); e.target.click(); }
 });
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (STAGES.some(([k]) => k === h) && h !== S.stage) setStage(h); });
+
+/* 设计器：附件与拖入（拖文件到设计器栏上出现「松手交给设计器」遮罩） */
+function addDesignFiles(files) {
+  const big = files.filter((f) => f.size > 10 * 1024 * 1024);
+  if (big.length) toast(`文件过大：${big.map((f) => f.name).join("、")}（单个不超过 10MB）`, false);
+  files.filter((f) => f.size <= 10 * 1024 * 1024).forEach((f) => { if (!S.files.includes(f.name)) S.files.push(f.name); });
+  R("c");
+}
+const dragFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+const overDesigner = (e) => !!(e.target.closest && e.target.closest(".b-designer"));
+const canDrop = (e) => dragFiles(e) && overDesigner(e) && S.design.state !== "legacy" && !S.busy;
+let dragN = 0;
+function setDrag(on) {
+  const d = $(".b-designer"); if (!d) return;
+  const ov = d.querySelector(".b-dropov");
+  if (on && !ov) d.insertAdjacentHTML("beforeend", `<div class="b-dropov"><div>${ic("upload", 32)}<div class="serif" style="font-size:22px;margin:12px 0 4px">松手交给设计器</div><div class="muted">单个文件不超过 10MB，发送时上传到这次设计的工作目录</div></div></div>`);
+  if (!on && ov) ov.remove();
+}
+document.addEventListener("dragenter", (e) => { if (!canDrop(e)) return; dragN++; setDrag(true); });
+document.addEventListener("dragleave", (e) => { if (!dragN || !overDesigner(e)) return; dragN--; if (!dragN) setDrag(false); });
+document.addEventListener("dragover", (e) => { if (canDrop(e)) e.preventDefault(); });
+document.addEventListener("drop", (e) => { if (!dragN || !overDesigner(e)) return; e.preventDefault(); dragN = 0; setDrag(false); addDesignFiles(Array.from(e.dataTransfer.files || [])); });
 
 /* 上传：多选与拖放，按格式与大小校验 */
 function bindDrop() {

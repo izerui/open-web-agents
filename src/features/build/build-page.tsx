@@ -60,7 +60,7 @@ import { useDeleteAgent } from "./delete-agent";
 import { type NextStep, type NextTarget, nextStepFor, resumeNextStep } from "./designer-model";
 import { DesignerPanel, DesignerRail } from "./designer-panel";
 import { type EvalCase, type EvalResult, EvalStage, fixPromptFrom } from "./eval-stage";
-import { ProfileCard, modelLabel } from "./profile-card";
+import { ProfileCard, SECTION_ICONS, modelLabel } from "./profile-card";
 import {
   SECTIONS,
   type SectionContext,
@@ -900,7 +900,7 @@ export function BuildPage({
 
   const outline = (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-line-soft px-[18px] py-3">
+      <div className="flex shrink-0 items-center gap-3 border-b border-line-soft px-[18px] py-3">
         <b>档案</b>
         <span className="text-xs text-muted-foreground">草稿，点一节回到编辑</span>
       </div>
@@ -910,8 +910,12 @@ export function BuildPage({
           <div className="min-w-0">
             <div className="truncate font-display font-semibold text-[17px]">{name}</div>
             <div className="text-xs text-muted-foreground">
-              {filled}/9 节
-              {(meta.meta.changeCount ?? 0) > 0 ? `，${meta.meta.changeCount} 处未发布修改` : ""}
+              {filled}/9 节，
+              {(meta.meta.changeCount ?? 0) > 0
+                ? `${meta.meta.changeCount} 处未发布修改`
+                : agent?.publishedVersion
+                  ? "与发布版一致"
+                  : "未发布"}
             </div>
           </div>
         </div>
@@ -921,15 +925,23 @@ export function BuildPage({
             type="button"
             onClick={() => goSection(s.key)}
             className={cn(
-              "mb-1 flex w-full items-start gap-2.5 rounded-md border border-transparent p-2.5 text-left hover:bg-surface-muted",
-              fresh.has(s.key) && "border-warning-line bg-fresh",
+              "mb-1 flex w-full items-start gap-2.5 rounded-lg border border-transparent p-2.5 text-left transition-colors hover:bg-surface-muted",
+              fresh.has(s.key) && "border-warning-line bg-fresh hover:bg-fresh",
             )}
           >
+            <span
+              className={cn(
+                "grid size-7 shrink-0 place-items-center rounded-sm bg-surface-well text-ink-tag [&_svg]:size-[15px]",
+                !sectionFilled(s.key, d, ctx) && "border border-dashed border-line-dashed bg-card",
+              )}
+            >
+              {SECTION_ICONS[s.key]}
+            </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-sm font-semibold">
                 {s.title}
                 {fresh.has(s.key) && (
-                  <span className="inline-flex h-5 items-center rounded-chip bg-fresh-tag px-1.5 text-xs font-normal text-fresh-text">
+                  <span className="inline-flex h-[22px] items-center rounded-full bg-fresh-tag px-2 text-xs font-normal text-fresh-text">
                     刚更新
                   </span>
                 )}

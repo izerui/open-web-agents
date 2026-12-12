@@ -11,8 +11,8 @@ import { type SelectHTMLAttributes, forwardRef } from "react";
  */
 const CHEVRON = `data:image/svg+xml;utf8,${encodeURIComponent(
     // 颜色写原始 '#',交给 encodeURIComponent 去编码 —— 这里先写成 '%23' 会被二次编码成 '%2523'
-  // 与原型 select.inp 同一个箭头:12px、#6B6860、2px 线宽,距右边 12px(两套主题都用这一个颜色)
-  '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6B6860" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>',
+  // 与原型 select.inp 同一个箭头:12px、2px 线宽,距右边 12px;颜色取规范里和原型那个灰最接近的 muted(#675E58),两套主题同色
+  '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#675E58" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>',
 )}`;
 
 const NativeSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
