@@ -77,7 +77,7 @@ OWA.mount({
   nav: "account",
   body: `<div class="bwrap">${sideNav("account")}
     <main class="main">
-      <div class="ph"><div><h1>用量分析</h1><p class="muted" style="margin:6px 0 0">你名下运行的 token 用量与模型成本估算，按 UTC 日期统计。</p></div>
+      <div class="ph"><div><h1>用量分析</h1><p class="muted" style="margin:6px 0 0">你名下运行的 token 用量与模型成本估算，按北京时间的日期统计。</p></div>
         <div class="row" style="margin-left:auto;gap:16px"><label class="au-sw"><input type="checkbox" id="sw-err">原型：用量没读到</label><div class="seg" role="tablist" aria-label="时间窗" id="au-win"></div></div></div>
       <div class="banner info">${ic("info", 18)}<div>这里是按模型价目估算的成本（美元），用来看用量趋势；<b>实际扣费以积分页为准</b>，见 <a class="link" href="account-billing.html#cost">积分与套餐，运行消耗</a>。</div></div>
       <div id="au-body"></div>
@@ -115,7 +115,7 @@ function render() {
       <section class="card au-card"><div class="row"><h3>按智能体</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))"></i>未失败</span><span><i style="background:var(--bad)"></i>失败</span></div></div>
         ${agents.map(([k, n, r, f]) => `<div class="au-hb"><span class="nm">${av(k, 20)}${n}</span><div class="au-track" title="${n}：${r} 次，失败 ${f} 次" style="width:${(r / maxA) * 100}%"><span class="ok" style="width:${((r - f) / r) * 100}%"></span><span class="bad" style="width:${(f / r) * 100}%"></span></div><span class="v">${r.toLocaleString()} 次${f ? `，<span style="color:var(--bad)">${f} 失败</span>` : ""}</span></div>`).join("")}
       </section>
-      <section class="card au-card"><div class="row"><h3>按天（UTC）</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))"></i>运行</span><span><i style="background:var(--bad)"></i>其中失败</span></div></div>
+      <section class="card au-card"><div class="row"><h3>按天（北京时间）</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))"></i>运行</span><span><i style="background:var(--bad)"></i>其中失败</span></div></div>
         <div class="au-days" style="gap:${nDays > 40 ? 1 : 3}px" role="img" aria-label="最近 ${win} 天每天运行次数">${days.map((x) => `<div class="au-day" tabindex="0" aria-label="${x.d}：${x.runs} 次，失败 ${x.fail}"><span class="tip" aria-hidden="true">${x.d}：${x.runs} 次，失败 ${x.fail}</span><i style="height:${((x.runs - x.fail) / maxD) * 100}%"></i><i class="f" style="height:${(x.fail / maxD) * 100}%;order:-1;border-radius:3px 3px 0 0"></i></div>`).join("")}</div>
         <div class="au-xl"><span>${days[0].d}</span>${nDays > 6 ? `<span>${days[Math.floor(nDays / 2)].d}</span>` : ""}<span>${days[nDays - 1].d}（今天）</span></div>
       </section>
