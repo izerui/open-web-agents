@@ -10,9 +10,9 @@ import { ArrowDown, ArrowUp, CornerDownLeft } from "lucide-react";
 export const PALETTE_DIALOG_CLASS =
   "top-[120px] flex max-h-[72vh] translate-y-0 flex-col gap-0 rounded-lg border-border shadow-pop sm:max-w-[640px]";
 export const PALETTE_OVERLAY_CLASS = "backdrop-blur-none backdrop-saturate-100";
-/** 输入行 52px、15px 字;分组标题 12px 500;条目最少 40px */
+/** 输入行 52px、左右 14px、图标与文字间 10px、15px 字;分组标题 12px 500、10/10/4 内边距;条目最少 40px、6/10 内边距 */
 export const PALETTE_COMMAND_CLASS =
-  "min-h-0 flex-1 rounded-none **:data-[slot=command-input-wrapper]:h-[52px] **:data-[slot=command-input-wrapper]:px-3.5 [&_[cmdk-input]]:h-full [&_[cmdk-input]]:text-[15px] [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0 [&_[cmdk-list]]:flex-1 [&_[cmdk-list]]:overscroll-contain [&_[cmdk-list]]:p-1.5 [&_[cmdk-group]]:p-0 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-item]]:min-h-10 [&_[cmdk-separator]]:hidden";
+  "min-h-0 flex-1 rounded-none [&_[data-slot=command-input-wrapper]]:h-[52px] [&_[data-slot=command-input-wrapper]]:gap-2.5 [&_[data-slot=command-input-wrapper]]:px-3.5 [&_[cmdk-input]]:h-full [&_[cmdk-input]]:py-0 [&_[cmdk-input]]:text-[15px] [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0 [&_[cmdk-list]]:flex-1 [&_[cmdk-list]]:overscroll-contain [&_[cmdk-list]]:p-1.5 [&_[cmdk-group]]:p-0 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-item]]:min-h-10 [&_[cmdk-separator]]:hidden";
 
 /** 输入框右边的 Esc 键帽 */
 export function PaletteEsc() {

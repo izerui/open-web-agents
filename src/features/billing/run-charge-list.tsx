@@ -41,6 +41,8 @@ export function RunChargeList({
   /** 个人页:底部给「去运行记录看输入和回答」 */
   showRunsLink?: boolean;
 }) {
+  /** 自己的积分页(原型 account-billing 运行明细):列与管理页不同,说明单列一栏 */
+  const personal = showRunsLink;
   const [items, setItems] = useState<RunChargeItem[]>([]);
   const [next, setNext] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
@@ -83,24 +85,26 @@ export function RunChargeList({
       id="run-charge-list"
     >
       <CardHead
+        bold
+        tight
         title="运行明细"
         meta={
           drill ? (
             <span
-              className="inline-flex h-8 items-center gap-2 rounded-sm border border-accent-line bg-surface-selected pr-1.5 pl-3 text-[13px] text-primary-hover"
+              className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary pr-1.5 pl-3 text-[13px] text-primary-foreground"
               data-testid="run-charge-drill"
             >
               只看：{drill.label}
               <button
                 type="button"
-                className="h-6 rounded-xs bg-card px-2.5 text-xs text-foreground hover:bg-surface-muted"
+                className="h-6 rounded-lg bg-primary-foreground/16 px-2.5 text-xs text-primary-foreground hover:bg-primary-foreground/24"
                 onClick={onClearDrill}
               >
                 看全部
               </button>
             </span>
           ) : (
-            "点上方汇总的一行，只看那一项"
+            "点上表的一行，只看那一项"
           )
         }
         actions={
@@ -110,16 +114,18 @@ export function RunChargeList({
                 {items.length} 条{next ? "，还有更早的" : ""}
               </span>
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              title="刷新运行消耗"
-              disabled={loading}
-              onClick={() => void load()}
-            >
-              <RefreshCw className={cn("size-[15px]", loading && "animate-spin")} />
-              刷新
-            </Button>
+            {!personal && (
+              <Button
+                variant="ghost"
+                size="sm"
+                title="刷新运行消耗"
+                disabled={loading}
+                onClick={() => void load()}
+              >
+                <RefreshCw className={cn("size-[15px]", loading && "animate-spin")} />
+                刷新
+              </Button>
+            )}
           </>
         }
       />
@@ -132,7 +138,16 @@ export function RunChargeList({
         error ? null : loading ? (
           <p className="px-[22px] pb-5 text-sm text-muted-foreground">载入中…</p>
         ) : (
-          <EmptyState title="这段时间里没有明细" />
+          <EmptyState
+            title="这个时间段里没有明细"
+            action={
+              drill ? (
+                <Button variant="outline" size="sm" onClick={onClearDrill}>
+                  看全部
+                </Button>
+              ) : undefined
+            }
+          />
         )
       ) : (
         <div className={tb.wrap}>
@@ -152,18 +167,37 @@ export function RunChargeList({
                 <th scope="col" className={tb.th}>
                   API Key
                 </th>
-                <th scope="col" className={cn(tb.th, tb.right)}>
-                  应扣
-                </th>
-                <th scope="col" className={cn(tb.th, tb.right)}>
-                  实际扣除
-                </th>
-                <th scope="col" className={cn(tb.th, tb.right)}>
-                  冻结
-                </th>
-                <th scope="col" className={cn(tb.th, tb.last)}>
-                  状态
-                </th>
+                {personal ? (
+                  <>
+                    <th scope="col" className={tb.th}>
+                      状态
+                    </th>
+                    <th scope="col" className={cn(tb.th, tb.right)}>
+                      冻结
+                    </th>
+                    <th scope="col" className={cn(tb.th, tb.right)}>
+                      实际扣除
+                    </th>
+                    <th scope="col" className={cn(tb.th, tb.last)}>
+                      说明
+                    </th>
+                  </>
+                ) : (
+                  <>
+                    <th scope="col" className={cn(tb.th, tb.right)}>
+                      应扣
+                    </th>
+                    <th scope="col" className={cn(tb.th, tb.right)}>
+                      实际扣除
+                    </th>
+                    <th scope="col" className={cn(tb.th, tb.right)}>
+                      冻结
+                    </th>
+                    <th scope="col" className={cn(tb.th, tb.last)}>
+                      状态
+                    </th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -176,9 +210,11 @@ export function RunChargeList({
                     </td>
                     <td className={cn(tb.td, "min-w-40 max-w-xs break-words")}>
                       {c.agentName ?? "已删除的智能体"}
-                      <div className="break-all font-mono text-xs text-muted-foreground">
-                        {c.runId}
-                      </div>
+                      {!personal && (
+                        <div className="break-all font-mono text-xs text-muted-foreground">
+                          {c.runId}
+                        </div>
+                      )}
                     </td>
                     <td className={cn(tb.td, "whitespace-nowrap")}>
                       {c.source ? (
@@ -187,8 +223,16 @@ export function RunChargeList({
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className={cn(tb.td, "min-w-32 max-w-56 break-words")}>
-                      {c.apiKeyId ? (
+                    <td
+                      className={cn(tb.td, "min-w-32 max-w-56 break-words", personal && "text-xs")}
+                    >
+                      {personal ? (
+                        c.apiKeyId ? (
+                          (c.apiKeyName ?? "已吊销的 Key")
+                        ) : (
+                          "不经 Key（网页内使用）"
+                        )
+                      ) : c.apiKeyId ? (
                         <>
                           {c.apiKeyName ?? "已吊销的 Key"}
                           <div className="font-mono text-xs text-muted-foreground">
@@ -199,21 +243,42 @@ export function RunChargeList({
                         <span className="text-muted-foreground">不经 Key</span>
                       )}
                     </td>
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
-                      {amount(c.estimatedMicro)}
-                    </td>
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
-                      {amount(c.chargedMicro)}
-                    </td>
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
-                      {amount(c.reservedMicro)}
-                    </td>
-                    <td className={cn(tb.td, tb.last, "min-w-44")}>
-                      <Badge variant={st.tone}>{st.label}</Badge>
-                      {st.note && (
-                        <div className="mt-0.5 text-xs text-muted-foreground">{st.note}</div>
-                      )}
-                    </td>
+                    {personal ? (
+                      <>
+                        <td className={tb.td}>
+                          <Badge variant={st.tone}>{st.label}</Badge>
+                        </td>
+                        <td className={cn(tb.td, tb.num, tb.right)}>{amount(c.reservedMicro)}</td>
+                        <td className={cn(tb.td, tb.num, tb.right)}>
+                          {c.state === "open" ? (
+                            <span className="text-muted-foreground">—</span>
+                          ) : (
+                            amount(c.chargedMicro)
+                          )}
+                        </td>
+                        <td className={cn(tb.td, tb.last, "text-xs text-muted-foreground")}>
+                          {st.note || "—"}
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                          {amount(c.estimatedMicro)}
+                        </td>
+                        <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                          {amount(c.chargedMicro)}
+                        </td>
+                        <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                          {amount(c.reservedMicro)}
+                        </td>
+                        <td className={cn(tb.td, tb.last, "min-w-44")}>
+                          <Badge variant={st.tone}>{st.label}</Badge>
+                          {st.note && (
+                            <div className="mt-0.5 text-xs text-muted-foreground">{st.note}</div>
+                          )}
+                        </td>
+                      </>
+                    )}
                   </tr>
                 );
               })}

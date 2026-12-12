@@ -34,7 +34,7 @@ export function Tag({
           ? "destructive"
           : "default";
   return (
-    <Badge variant={variant} className={cn("font-normal", className)} title={title}>
+    <Badge variant={variant} className={className} title={title}>
       {children}
     </Badge>
   );
@@ -106,7 +106,7 @@ export function Field({
           {error}
         </span>
       ) : hint ? (
-        <span className="text-[13px] text-muted-foreground">{hint}</span>
+        <span className="text-sm text-muted-foreground">{hint}</span>
       ) : null}
     </div>
   );
@@ -159,9 +159,22 @@ export function Seg<T extends string>({
   );
 }
 
-export function SubHead({ children, right }: { children: ReactNode; right?: ReactNode }) {
+export function SubHead({
+  children,
+  right,
+  className,
+}: {
+  children: ReactNode;
+  right?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="mt-3.5 mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold">
+    <div
+      className={cn(
+        "mt-3.5 mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold",
+        className,
+      )}
+    >
       <span>{children}</span>
       {right && <span className="flex items-center gap-1.5 font-normal">{right}</span>}
     </div>
@@ -262,7 +275,7 @@ export function RadioRow({
       />
       <span className={cn("min-w-0", inline && "flex flex-wrap items-baseline gap-x-2")}>
         <span className="block font-medium">{title}</span>
-        {hint && <span className="block text-[13px] text-muted-foreground">{hint}</span>}
+        {hint && <span className="block text-xs leading-[1.6] text-muted-foreground">{hint}</span>}
       </span>
     </button>
   );
@@ -314,7 +327,7 @@ export function TextButton({ children, className, ...rest }: React.ComponentProp
       type="button"
       {...rest}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-secondary transition-colors hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 [&_svg]:size-3.5",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-secondary transition-[background-color,color,scale] duration-150 hover:bg-surface-hover hover:text-foreground enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 [&_svg]:size-3.5",
         className,
       )}
     >
@@ -345,3 +358,7 @@ export function CheckDot({
 }
 
 export const inputMono = "font-mono text-[13px]";
+
+/** 原型 .link:主色文字、浅橙下划线,悬停加深 */
+export const linkCls =
+  "text-primary underline decoration-accent-line underline-offset-[3px] transition-colors hover:text-primary-hover hover:decoration-current";

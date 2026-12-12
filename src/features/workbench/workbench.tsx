@@ -90,6 +90,7 @@ import {
   useDefaultLayout,
 } from "@/components/ui/resizable";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CornerToaster } from "@/components/ui/sonner";
 import { clearHandedOff, handOffUploaded, handedOffFiles } from "@/lib/attachment-handoff";
 
@@ -159,35 +160,63 @@ const DEFAULT_AGENT_STARTERS = [
   "创建一个简单的 REST API",
 ];
 
-/** 空状态、错误状态共用的居中块 */
+/** 空状态、错误状态共用的居中块(原型 .ch-empty);错误类标题小一号(原型 22px) */
 function EmptyBlock({
   icon,
   title,
+  small = false,
   children,
+  extra,
   actions,
 }: {
   icon: React.ReactNode;
   title: string;
+  small?: boolean;
   children?: React.ReactNode;
+  /** 说明文字下方、不受说明宽度限制的内容(开场建议问题) */
+  extra?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-10 py-6 text-center max-md:px-5">
       {icon}
-      <h2 className="mt-[18px] mb-1.5 font-display font-semibold text-[28px] leading-[1.3] max-md:text-[22px]">
+      <h2
+        className={cn(
+          "mt-[18px] mb-1.5 font-display leading-[1.3] font-[650] tracking-[-0.018em]",
+          small ? "text-[22px]" : "text-[28px] max-md:text-[22px]",
+        )}
+      >
         {title}
       </h2>
       {children && <div className="max-w-[460px] text-muted-foreground">{children}</div>}
+      {extra}
       {actions && <div className="mt-[22px] flex flex-wrap justify-center gap-2.5">{actions}</div>}
     </div>
   );
 }
 
+/** 错误图标(原型 .ch-ei.err):44px 圆角方块,浅红底红色警示 */
 function BadIcon() {
   return (
-    <span className="flex size-14 items-center justify-center rounded-full bg-destructive-soft text-destructive">
-      <TriangleAlert className="size-6" />
+    <span className="flex size-11 items-center justify-center rounded-lg bg-error-soft text-error">
+      <TriangleAlert className="size-[22px]" />
     </span>
+  );
+}
+
+/** 读取中的占位灰条(原型 OWA.skel.lines(6)) */
+function SkeletonLines() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="正在加载"
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-5"
+    >
+      {[70, 92, 56, 84, 64, 70].map((w, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 固定的占位条
+        <Skeleton key={i} className="h-2.5 shrink-0" style={{ width: `${w}%` }} />
+      ))}
+    </div>
   );
 }
 
@@ -1320,12 +1349,12 @@ export function Workbench() {
         </output>
       )}
       {isArchived && sessionId && (
-        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-md bg-surface-selected px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
+        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-md bg-surface-muted px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
           <Archive className="size-[15px] shrink-0" />
           <span className="min-w-0 flex-1">这个会话已归档，恢复后才能继续对话</span>
           <button
             type="button"
-            className="shrink-0 underline underline-offset-[3px]"
+            className="shrink-0 text-primary underline decoration-accent-line underline-offset-[3px] transition-colors hover:text-primary-hover hover:decoration-current active:opacity-70"
             onClick={() => void restoreSession(sessionId)}
           >
             恢复会话
@@ -1378,6 +1407,7 @@ export function Workbench() {
       <EmptyBlock
         icon={<BadIcon />}
         title={agentContextError}
+        small
         actions={
           <>
             <Button
@@ -1407,17 +1437,13 @@ export function Workbench() {
       </EmptyBlock>
     );
   } else if (historyLoading) {
-    stream = (
-      <div className="flex min-h-0 flex-1 items-center justify-center gap-2.5 text-muted-foreground">
-        <Spin />
-        正在读取会话历史…
-      </div>
-    );
+    stream = <SkeletonLines />;
   } else if (historyError) {
     stream = (
       <EmptyBlock
         icon={<BadIcon />}
         title="读取会话历史失败"
+        small
         actions={
           sessionId && (
             <Button onClick={() => void openSession(sessionId)}>
@@ -1436,6 +1462,7 @@ export function Workbench() {
         <EmptyBlock
           icon={<BadIcon />}
           title="智能体列表没读到"
+          small
           actions={
             <Button onClick={loadAgents}>
               <RefreshCw />
@@ -1444,31 +1471,32 @@ export function Workbench() {
           }
         />
       ) : agentsState === "loading" || !contextReady ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center gap-2.5 text-muted-foreground">
-          <Spin />
-          正在读取…
-        </div>
+        <SkeletonLines />
       ) : (
         <EmptyBlock
           icon={<AgentAvatar id={agentId} icon={current?.icon} size={64} />}
           title={current ? `和「${current.name}」开始对话` : "开始对话"}
+          extra={
+            starters.length > 0 &&
+            !isArchived && (
+              // 原型 .ch-starters:两列,宽 min(560px,100%),不受上面说明的 460 宽度限制
+              <div className="mt-6 grid w-[min(560px,100%)] grid-cols-2 gap-2.5 max-md:grid-cols-1">
+                {starters.map((text) => (
+                  <button
+                    key={text}
+                    type="button"
+                    onClick={() => void send(text).catch(() => {})}
+                    className="flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface-subtle px-3.5 py-3 text-left text-sm text-foreground transition-[color,background-color,border-color,scale] hover:border-line-hover hover:bg-surface-muted active:scale-[0.97]"
+                  >
+                    <MessageSquare className="size-[15px] shrink-0" />
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )
+          }
         >
           <p>{current?.description || "描述你要它完成的事，它会在独立的工作目录里动手。"}</p>
-          {starters.length > 0 && !isArchived && (
-            <div className="mx-auto mt-6 grid w-[min(560px,100%)] grid-cols-2 gap-2.5 max-md:grid-cols-1">
-              {starters.map((text) => (
-                <button
-                  key={text}
-                  type="button"
-                  onClick={() => void send(text).catch(() => {})}
-                  className="flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface-subtle px-3.5 py-3 text-left text-sm text-foreground hover:border-line-hover hover:bg-card"
-                >
-                  <MessageSquare className="size-[15px] shrink-0 text-muted-foreground" />
-                  {text}
-                </button>
-              ))}
-            </div>
-          )}
         </EmptyBlock>
       );
   } else {
@@ -1610,7 +1638,7 @@ export function Workbench() {
         aria-label="关闭面板"
         title="关闭面板"
         onClick={() => setRightTab(null)}
-        className="ml-auto flex size-8 items-center justify-center rounded-sm hover:bg-surface-hover-strong max-md:size-11"
+        className="ml-auto flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-[color,background-color,scale] hover:bg-surface-hover hover:text-foreground active:scale-[0.97] max-md:size-11"
       >
         <X className="size-4" />
       </button>
@@ -1788,8 +1816,8 @@ export function Workbench() {
 
         {/* 拖拽覆盖层 */}
         {dragActive && (
-          <div className="pointer-events-none fixed inset-0 z-[85] flex items-center justify-center bg-[rgb(247_246_242/86%)]">
-            <div className="rounded-lg border-2 border-dashed border-ring bg-card px-20 py-12 text-center max-md:px-8">
+          <div className="pointer-events-none fixed inset-0 z-[85] flex items-center justify-center bg-background/[0.86]">
+            <div className="rounded-lg border-2 border-dashed border-brand bg-card px-20 py-12 text-center shadow-pop max-md:px-8">
               <Upload className="mx-auto size-9" />
               <p className="mt-3 mb-1 font-display font-semibold text-[26px]">松手添加文件</p>
               <p className="text-muted-foreground">

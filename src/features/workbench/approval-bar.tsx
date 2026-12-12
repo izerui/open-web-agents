@@ -71,20 +71,20 @@ function ApprovalNote({
   onLater: () => void;
 }) {
   return (
-    <div className="flex w-full items-start gap-2.5 rounded-lg border border-warning-line bg-background px-4 py-3.5 text-sm text-foreground shadow-pop">
+    <div className="flex w-full items-start gap-2.5 rounded-lg border border-warning-line bg-card px-4 py-3.5 text-sm text-foreground shadow-pop">
       <ShieldAlert className="mt-0.5 size-[18px] shrink-0 text-warning-text" />
       <div className="min-w-0 flex-1">
         <div className="font-semibold">{title}</div>
-        <div className="mt-0.5 mb-2.5 break-words text-[13px] text-muted-foreground">{detail}</div>
+        <div className="mt-0.5 mb-2.5 break-words text-muted-foreground">{detail}</div>
         <div className="flex items-center gap-2">
-          {/* 需要你处理的那一下:主按钮外一圈脉冲(原型 #buttons ③) */}
-          <Button size="sm" className="owa-pulse-btn" onClick={onApprove}>
+          {/* 脉冲只给输入框上方的审批卡(原型 .approval .btn),通知卡片不加 */}
+          <Button size="sm" onClick={onApprove}>
             批准
           </Button>
           <Button size="sm" variant="outline" onClick={onDeny}>
             拒绝
           </Button>
-          <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={onLater}>
+          <Button size="sm" variant="ghost" onClick={onLater}>
             稍后
           </Button>
         </div>
@@ -375,12 +375,12 @@ export function ApprovalBar({
         {grants.map((g) => (
           <span
             key={g.key}
-            className="inline-flex h-[26px] items-center gap-1.5 rounded-chip bg-success-soft pr-1 pl-2.5 text-xs text-success-text"
+            className="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-success-soft pr-1 pl-2.5 font-mono text-xs text-success-text"
           >
             {g.label}
             <button
               type="button"
-              className="h-[22px] rounded-sm px-2 text-xs hover:bg-success-line max-md:h-9"
+              className="h-[22px] rounded-full px-2 font-sans text-xs transition-colors hover:bg-success-line max-md:h-9"
               aria-label={`撤销授权：${g.label}`}
               onClick={() => void revoke(g)}
             >
@@ -400,7 +400,7 @@ export function ApprovalBar({
     <>
       {!grantsInCard && grantStrip}
       {pollError && (
-        <div className="mx-5 mb-2.5 flex flex-wrap items-center gap-2.5 rounded-md border border-error-line bg-error-surface px-3.5 py-3 text-sm max-md:mx-3">
+        <div className="mx-5 mb-2.5 flex flex-wrap items-center gap-2.5 rounded-xl border border-error-line bg-error-surface px-3.5 py-3 text-sm max-md:mx-3">
           <AlertTriangle className="size-[18px] shrink-0 text-destructive" />
           <b className="font-semibold">审批状态读取失败</b>
           <span className="text-[13px] text-muted-foreground">
@@ -443,7 +443,7 @@ export function ApprovalBar({
               <section
                 key={p.id}
                 aria-label="待你确认"
-                className="flex items-center gap-2 rounded-md border border-warning-line bg-warning-surface py-1 pr-1 pl-3 text-sm"
+                className="flex items-center gap-2 rounded-xl border border-warning-line bg-warning-surface py-1 pr-1 pl-3 text-sm"
               >
                 <ShieldAlert className="size-4 shrink-0 text-warning" />
                 <b className="min-w-0 flex-1 truncate font-semibold">等你确认：{p.toolName}</b>
@@ -483,7 +483,7 @@ export function ApprovalBar({
             <section
               key={p.id}
               aria-label="待你确认"
-              className="rounded-md border border-warning-line bg-warning-surface px-3.5 py-3"
+              className="rounded-xl border border-warning-line bg-warning-surface px-3.5 py-3"
             >
               {/* 标题行:图标 + 原因 + 倒计时 */}
               <div className="flex flex-wrap items-center gap-2.5 text-sm">
@@ -511,7 +511,7 @@ export function ApprovalBar({
               </div>
 
               {/* 工具调用摘要 */}
-              <div className="my-2 whitespace-pre-wrap break-all rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px] leading-[1.6]">
+              <div className="my-2 whitespace-pre-wrap break-all rounded-md bg-surface-muted px-3 py-2.5 font-mono text-sm leading-[1.6]">
                 <b className="font-semibold">{p.toolName}</b> {p.summary}
               </div>
 
@@ -521,7 +521,7 @@ export function ApprovalBar({
                   size="sm"
                   onClick={() => void decide(p.id, "approved")}
                   disabled={busy === p.id}
-                  className="max-md:h-11"
+                  className="owa-pulse-btn max-md:h-11"
                 >
                   批准
                 </Button>

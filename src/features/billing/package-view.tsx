@@ -876,6 +876,8 @@ function UserPackages({
         className="scroll-mt-4 rounded-lg border border-line-soft bg-card shadow-card"
       >
         <CardHead
+          bold
+          tight
           title="我的订单"
           meta={
             orders

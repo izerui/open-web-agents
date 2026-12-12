@@ -859,7 +859,12 @@
 .owa-dialog[data-state="closed"] {
   animation: owa-drop 0.14s ease-in forwards;
 }
+/* 下拉菜单（原型 .menu）：打开时从下方 6px 上浮淡入 0.18 秒；关掉时直接消失（原型是直接移除） */
+.owa-menu[data-state="open"] {
+  animation: owa-rise 0.18s ease;
+}
 @media (prefers-reduced-motion: reduce) {
+  .owa-menu,
   .owa-scrim,
   .owa-dialog,
   .owa-dialog > * {
@@ -958,6 +963,23 @@
 }
 :where(div, section, dl):has(> .owa-stat + .owa-stat) > .owa-stat:last-child {
   border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+}
+
+/*
+ * 可点的卡片悬停上浮(原型 .mcard / .st-card,参数照抄):平时一层细阴影,
+ * 悬停 0.2 秒上浮 2px、换浮层阴影、边框加深。
+ * 写成整段 CSS 而不用 hover:-translate-y-0.5:Tailwind v4 的 translate-*、scale-*、rotate-*
+ * 改的是独立的 translate / scale / rotate 属性,不是 transform,
+ * 过渡列表里只写 transform 时上浮是瞬间跳过去的,不丝滑。
+ */
+.owa-lift {
+  box-shadow: var(--sh-card);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.owa-lift:hover {
+  box-shadow: var(--sh-pop);
+  border-color: var(--line-hover);
+  transform: translateY(-2px);
 }
 
 /* ══ 效果库（原型 owa.css「效果库」逐项搬来，参数不变；挂法见 src/components/motion/effects.tsx）══ */

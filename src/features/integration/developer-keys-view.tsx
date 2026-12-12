@@ -2,12 +2,14 @@
 
 import { ScrambleText } from "@/components/motion/effects";
 import {
+  AlertTriangle,
   Check,
   ChevronRight,
   Clock,
   Copy,
   Info,
   KeyRound,
+  Loader2,
   Plus,
   RefreshCw,
   Trash2,
@@ -40,7 +42,6 @@ import {
   keyLabel,
   parseRpmDraft,
   rotatedOldKeys,
-  rpmHint,
   rpmRangeText,
 } from "./key-display";
 
@@ -63,7 +64,7 @@ interface KeyRecord {
   lastUsedAt?: number;
 }
 
-type Issued = { id: string; plaintext: string; name: string; agentId?: string; hint: string };
+type Issued = { id: string; plaintext: string; name: string; agentId?: string };
 
 /** 轮换的重叠期(小时) */
 const GRACE_HOURS = 24;
@@ -158,7 +159,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
     setErrField(null);
     setBusy("issue");
     try {
-      const data = await fetchJson<{ plaintext?: string; key?: { id?: string; keyHint?: string } }>(
+      const data = await fetchJson<{ plaintext?: string; key?: { id?: string } }>(
         "/api/keys",
         {
           method: "POST",
@@ -175,7 +176,6 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
       setIssued({
         id: data.key.id,
         plaintext: data.plaintext,
-        hint: data.key.keyHint ?? keyLabel({ id: data.key.id }),
         name,
         agentId: keyAgent || undefined,
       });
@@ -195,7 +195,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
   async function rotateKey(k: KeyRecord) {
     setBusy(k.id);
     try {
-      const data = await fetchJson<{ plaintext?: string; key?: { id?: string; keyHint?: string } }>(
+      const data = await fetchJson<{ plaintext?: string; key?: { id?: string } }>(
         `/api/keys/${encodeURIComponent(k.id)}/rotate`,
         {
           method: "POST",
@@ -207,7 +207,6 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
       setIssued({
         id: data.key.id,
         plaintext: data.plaintext,
-        hint: data.key.keyHint ?? keyLabel({ id: data.key.id }),
         name: k.name || "未命名",
         agentId: k.agentId,
       });
@@ -271,8 +270,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
             、每个智能体所有 Key 合计每分钟 <b>{limits.perAgentPerMinute}</b> 次
           </>
         )}
-        ，超出返回 <code className="font-mono">429</code> 并带 Retry-After；用同一个 Idempotency-Key
-        重试已受理的请求不计入。
+        ，超出返回 <code className="font-mono">429</code>。
       </Banner>
 
       {/* 签发 */}
@@ -369,28 +367,24 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
           <p
             id="issue-key-msg"
             aria-live="polite"
-            className={cn(
-              "mt-2 min-h-[18px] text-xs",
-              formError ? "text-destructive" : "text-muted-foreground",
-            )}
+            className="min-h-[18px] text-xs text-destructive"
           >
-            {formError || rpmHint(rpmMax)}
+            {formError}
           </p>
         </form>
         {issued && (
           <div
             id="issued-key"
-            className="mx-[22px] mb-[18px] rounded-md border border-success-line bg-success-surface px-4 py-3.5 max-md:mx-4"
+            className="mx-[22px] mb-[18px] rounded-md border border-success-line bg-success-surface px-4 py-3.5 max-md:mx-4 animate-[owa-rise_0.3s_ease-out] motion-reduce:animate-none"
           >
             <p className="flex items-center gap-2 font-semibold text-success-text">
               <Check className="size-[18px]" />
               已签发「{issued.name}」
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              这是唯一一次显示完整 Key。复制后放进你的服务端配置，关掉后只能看到末尾 4
-              位（列表里显示为 <code className="font-mono text-foreground">{issued.hint}</code>）。
+              这是唯一一次显示完整 Key。复制后放进你的服务端配置，关掉后只能看到末尾 4 位。
             </p>
-            <div className="my-2.5 flex flex-wrap items-center gap-3 rounded-md bg-surface-dark px-4 py-3 font-mono text-sm text-on-dark-strong">
+            <div className="my-2.5 flex flex-wrap items-center gap-3 rounded-sm bg-surface-dark px-4 py-3.5 font-mono text-sm text-on-dark-strong">
               {/* 明文出现时从乱码「破译」成真实内容(原型 #scramble) */}
               <code className="min-w-0 flex-1 basis-60 break-all">
                 <ScrambleText text={issued.plaintext} />
@@ -412,10 +406,10 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
               </Button>
               {issued.agentId && (
                 <Link
-                  className="text-sm underline underline-offset-[3px]"
+                  className="text-xs underline underline-offset-[3px]"
                   href={agentHref({ id: issued.agentId, stage: "access" })}
                 >
-                  查看「{issuedAgent?.name ?? issued.agentId}」的接入说明
+                  去「{issuedAgent?.name ?? issued.agentId}」的接入页试调
                 </Link>
               )}
             </div>
@@ -435,19 +429,23 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
         {!keysLoaded ? (
           <div className="px-[22px] pb-[22px] max-md:px-4" aria-busy>
             {[0, 1, 2].map((i) => (
-              <div key={i} className="flex gap-4 border-b border-line-soft py-3.5">
-                <Skeleton className="h-3.5 w-48" />
-                <Skeleton className="h-3.5 w-28" />
-                <Skeleton className="h-3.5 flex-1" />
+              <div key={i} className="flex gap-[18px] border-b border-line-soft py-3.5">
+                <Skeleton className="h-2.5 w-50" />
+                <Skeleton className="h-2.5 w-30" />
+                <Skeleton className="h-2.5 w-[90px]" />
+                <Skeleton className="h-2.5 flex-1" />
               </div>
             ))}
             <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="size-4 animate-spin text-primary" />
               正在载入 Key…
             </p>
           </div>
         ) : keysError ? (
           <EmptyState
             title="Key 列表没有载入"
+            icon={<AlertTriangle />}
+            tone="error"
             action={
               <Button variant="outline" onClick={() => void retry()}>
                 <RefreshCw />
@@ -460,6 +458,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
         ) : keys.length === 0 ? (
           <EmptyState
             title="还没有 Key"
+            icon={<KeyRound />}
             action={
               <Button variant="outline" onClick={() => nameRef.current?.focus()}>
                 <Plus />
@@ -511,7 +510,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                           {isOld && <span className="text-muted-foreground">（旧）</span>}
                         </div>
                         <div
-                          className="font-mono text-xs text-muted-foreground"
+                          className="font-mono text-[12.5px] leading-5 text-muted-foreground"
                           title={`ID ${k.id}`}
                         >
                           {keyLabel(k)}
@@ -580,7 +579,19 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                             onClick={() =>
                               confirm.ask({
                                 title: "轮换这个 Key？",
-                                description: `会立即签发一个新 Key 给「${k.name || "未命名"}」，新 Key 沿用备注、限定智能体和限额。旧 Key ${keyLabel(k)} 在 ${GRACE_HOURS} 小时后失效，请在这之前把调用方换成新 Key。`,
+                                description: (
+                                  <>
+                                    <span className="block text-foreground">
+                                      会立即签发一个新 Key 给「{k.name || "未命名"}」，新 Key
+                                      沿用备注、限定智能体和限额。
+                                    </span>
+                                    <span className="mt-2 block">
+                                      旧 Key <code className="font-mono">{keyLabel(k)}</code> 在{" "}
+                                      <b>{GRACE_HOURS} 小时后</b>
+                                      失效，请在这之前把调用方换成新 Key。
+                                    </span>
+                                  </>
+                                ),
                                 confirmLabel: "立即轮换",
                                 onConfirm: () => rotateKey(k),
                               })
@@ -598,7 +609,13 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                           onClick={() =>
                             confirm.ask({
                               title: "吊销这个 Key？",
-                              description: `「${k.name || "未命名"}」（${keyLabel(k)}）会立即失效，正在用它的调用方马上会收到 401，不能撤销。`,
+                              description: (
+                                <span className="block text-foreground">
+                                  「{k.name || "未命名"}」
+                                  <code className="font-mono">{keyLabel(k)}</code> 会
+                                  <b>立即失效</b>，正在用它的调用方马上会收到 401，不能撤销。
+                                </span>
+                              ),
                               confirmLabel: "吊销",
                               destructive: true,
                               onConfirm: () => revokeKey(k.id),
@@ -659,7 +676,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                   <li key={a.id} className="border-b border-line-soft last:border-0">
                     <Link
                       href={agentHref({ id: a.id, stage: "access" })}
-                      className="group flex min-h-11 items-center gap-3 px-1 py-3"
+                      className="group -mx-1 flex min-h-11 items-center gap-3 rounded-sm px-2 py-3 transition-colors hover:bg-surface-muted"
                     >
                       <AgentAvatar id={a.id} icon={a.icon} size={34} />
                       <span className="min-w-0">
@@ -668,7 +685,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                           {accessStatusText(a)}
                         </span>
                       </span>
-                      <span className="ml-auto flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground group-hover:text-foreground">
+                      <span className="ml-auto flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground group-hover:text-primary">
                         接入
                         <ChevronRight className="size-[15px]" />
                       </span>

@@ -114,7 +114,7 @@ export function AccountBillingView() {
     <SpacePage
       side="account"
       title="积分与套餐"
-      subtitle={`${owner}积分账户。每次运行发起时先按模型冻结积分，结束后按实际用量扣除，多余的退回可用余额。`}
+      subtitle={`${owner}积分账户。运行开始时按模型预冻结，结束后按实际用量结算，多冻结的退还。`}
       actions={
         <Button onClick={() => openTab("packages")}>
           <Plus />
@@ -123,7 +123,7 @@ export function AccountBillingView() {
       }
     >
       <Tabs value={tab} onValueChange={(v) => openTab(v as BillingTab)}>
-        <TabsList aria-label="积分与套餐" className="mb-4">
+        <TabsList aria-label="积分与套餐" className="mb-3">
           {BILLING_TABS.map((t) => (
             <TabsTrigger key={t} value={t}>
               {BILLING_TAB_LABEL[t]}
@@ -160,6 +160,8 @@ export function AccountBillingView() {
               className="rounded-lg border border-line-soft bg-card shadow-card"
             >
               <CardHead
+                bold
+                tight
                 title="账户流水"
                 meta={
                   statement
@@ -187,7 +189,7 @@ export function AccountBillingView() {
                 <p className="px-[22px] pb-5 text-sm text-muted-foreground">还没有积分流水</p>
               ) : (
                 <>
-                  <LedgerTable items={statement.items} refs={statement.refs} />
+                  <LedgerTable items={statement.items} refs={statement.refs} personal />
                   <div className="flex justify-center p-3.5">
                     {statement.nextCursor ? (
                       <Button
@@ -299,11 +301,9 @@ function Overview({
           }
         >
           {pct !== null && (
+            // 原型 .ab-bar:6px 槽,品牌橙填充(不随用量换色),下面说明离 6px
             <dd className="mt-2 mb-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-              <span
-                className={pct >= 80 ? "block h-full bg-warning" : "block h-full bg-success"}
-                style={{ width: `${pct}%` }}
-              />
+              <span className="block h-full bg-brand" style={{ width: `${pct}%` }} />
             </dd>
           )}
         </StatCard>
@@ -314,30 +314,36 @@ function Overview({
           className="rounded-lg border border-line-soft bg-card shadow-card pb-1.5"
         >
           <CardHead
+            bold
+            tight
             title="最近流水"
             actions={
-              <Button variant="link" size="sm" onClick={() => onOpenTab("ledger")}>
+              <button
+                type="button"
+                className="text-xs underline underline-offset-[3px]"
+                onClick={() => onOpenTab("ledger")}
+              >
                 查看全部流水
-              </Button>
+              </button>
             }
           />
           {statement.items.length === 0 ? (
             <p className="px-[22px] pb-5 text-sm text-muted-foreground">还没有积分流水</p>
           ) : (
-            <LedgerTable items={statement.items.slice(0, 5)} refs={statement.refs} compact />
+            <LedgerTable items={statement.items.slice(0, 5)} refs={statement.refs} personal />
           )}
         </section>
         <section
           aria-label="本月花在哪"
           className="rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5 max-md:px-4"
         >
-          <h2 className="text-base font-semibold">本月花在哪</h2>
-          <p className="mb-3 text-xs text-muted-foreground">按来源，实际扣除</p>
+          <h2 className="mb-1 text-base font-bold">本月花在哪</h2>
+          <p className="mb-3 text-sm text-muted-foreground">按来源，实际扣除</p>
           <MonthBySource onDrill={onDrill} />
           <Button variant="outline" size="sm" className="mt-1.5" onClick={() => onOpenTab("runs")}>
             看运行消耗明细
           </Button>
-          <hr className="my-4 border-line-soft" />
+          <hr className="mt-[18px] mb-3.5 border-line-soft" />
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-0 flex-1">
               <div className="font-semibold">积分不够了？</div>
@@ -398,9 +404,13 @@ function MonthBySource({ onDrill }: { onDrill: (drill: ChargeDrill) => void }) {
                 <span className="tabular-nums">{creditsAmount(r.chargedMicro)}</span>
               </span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-secondary">
+                {/* 原型:品牌橙和卡片底 62% 混出的浅棕(与用量分析的条同色) */}
                 <span
-                  className="block h-full bg-faint"
-                  style={{ width: `${shareOf(r.chargedMicro, total.toString())}%` }}
+                  className="block h-full"
+                  style={{
+                    width: `${shareOf(r.chargedMicro, total.toString())}%`,
+                    background: "color-mix(in srgb, var(--brand) 62%, var(--card))",
+                  }}
                 />
               </span>
             </button>

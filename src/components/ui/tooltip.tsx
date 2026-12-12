@@ -1,12 +1,18 @@
 "use client"
 
 import * as React from "react"
+import { LucideProvider } from "lucide-react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
+/*
+ * 根布局里包住整站的那一层,顺带给全站图标定默认线宽:原型的线性图标(owa.js ic())一律 1.7,
+ * lucide 默认 2,整站图标会显得粗一档。单个图标写了 strokeWidth(如对勾 2.2)时仍以它为准。
+ */
 function TooltipProvider({
   delayDuration = 0,
+  children,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (
@@ -14,7 +20,9 @@ function TooltipProvider({
       data-slot="tooltip-provider"
       delayDuration={delayDuration}
       {...props}
-    />
+    >
+      <LucideProvider strokeWidth={1.7}>{children}</LucideProvider>
+    </TooltipPrimitive.Provider>
   )
 }
 

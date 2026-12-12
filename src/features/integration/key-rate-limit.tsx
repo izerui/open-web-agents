@@ -24,7 +24,7 @@ export function PenButton({ label, onClick }: { label: string; onClick: () => vo
       title={label}
       aria-label={label}
       onClick={onClick}
-      className="inline-grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground max-md:size-11"
+      className="inline-grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground active:bg-surface-hover-strong max-md:size-11"
     >
       <Pencil className="size-[15px]" />
     </button>
@@ -124,13 +124,13 @@ export function KeyRateLimit({
         <span className="text-xs text-muted-foreground">次/分钟</span>
       </span>
       <span className="flex flex-wrap items-center gap-1">
-        <Button type="submit" size="xs" disabled={saving}>
+        <Button type="submit" size="sm" disabled={saving}>
           保存
         </Button>
         {value !== undefined && (
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="ghost"
             disabled={saving}
             onClick={() => void save(null)}
@@ -138,7 +138,7 @@ export function KeyRateLimit({
             恢复默认
           </Button>
         )}
-        <Button type="button" size="xs" variant="ghost" onClick={() => setEditing(false)}>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
           取消
         </Button>
       </span>

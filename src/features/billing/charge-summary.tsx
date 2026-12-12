@@ -125,6 +125,12 @@ export function ChargeSummary({
   }, [load]);
 
   const total = rows ? totalOf(rows) : null;
+  /** 自己的积分页(原型 account-billing 运行消耗):工具条、表格的样子与管理页不同 */
+  const personal = !platform && !accountId;
+  /** 自己页面上的数字用正文字体等宽数字(原型 .ab-num),0 显示成浅灰;管理页保持等宽字体 */
+  const numCls = personal ? "" : "font-mono";
+  const zeroable = (micro: string) =>
+    personal && micro === "0" ? <span className="text-muted-foreground">0</span> : amount(micro);
   // 免除过欠款才多出一列「已免除」(不收钱但算用量,合计里含它);平时表格不变
   const showWaived = total !== null && total.waivedMicro !== "0";
   /** 这一行是不是明细正在看的那一项(维度取值与时间范围都对得上) */
@@ -184,8 +190,48 @@ export function ChargeSummary({
     </dl>
   );
 
+  // 原型 account-billing 运行消耗:「维度」+ 分段 + 时间下拉,右边是合计口径说明
+  const personalToolbar = (
+    <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
+      <span className="text-muted-foreground">维度</span>
+      <fieldset className="owa-seg" aria-label="汇总维度">
+        {dimensions.map((d) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={by === d}
+            className="max-md:h-10"
+            onClick={() => setBy(d)}
+          >
+            {DIMENSION_LABEL[d].replace("按", "").trim()}
+          </button>
+        ))}
+        <SlideIndicator kind="thumb" memoKey="charge-dimension" />
+      </fieldset>
+      <NativeSelect
+        className="ml-2 w-auto min-w-[140px]"
+        aria-label="时间范围"
+        value={range}
+        onChange={(e) => setRange(e.target.value as SummaryWindow)}
+      >
+        {(Object.keys(WINDOW_LABEL) as SummaryWindow[]).map((w) => (
+          <option key={w} value={w}>
+            {WINDOW_LABEL[w]}
+          </option>
+        ))}
+      </NativeSelect>
+      <span className="ml-auto text-xs text-muted-foreground">
+        {showWaived
+          ? "合计 = 实际扣除 + 欠额 + 已免除 + 冻结中"
+          : "合计 = 实际扣除 + 欠额 + 冻结中"}
+      </span>
+    </div>
+  );
+
   // 原型 admin-billing 概览:时间段分段 +「维度」分段 + 刷新排在最上面一行,下面是读数带,再下面是表格
-  const toolbar = (
+  const toolbar = personal ? (
+    personalToolbar
+  ) : (
     <div className="mb-4 flex flex-wrap items-center gap-3">
       <fieldset className="owa-seg" aria-label="时间范围">
         {(Object.keys(WINDOW_LABEL) as SummaryWindow[]).map((w) => (
@@ -235,7 +281,10 @@ export function ChargeSummary({
       {toolbar}
       {stats}
       <section
-        className="mb-2.5 overflow-hidden rounded-lg border border-line-soft bg-card shadow-card"
+        className={cn(
+          "overflow-hidden rounded-lg border border-line-soft bg-card shadow-card",
+          personal ? "mb-4" : "mb-2.5",
+        )}
         aria-label={platform ? "全平台消耗汇总" : "消耗汇总"}
       >
         {error && (
@@ -293,7 +342,12 @@ export function ChargeSummary({
                         <button
                           type="button"
                           // 表格里的链接(原型 .lk):深橙 500,平时不画下划线,悬停才有
-                          className="inline-flex min-h-8 items-center gap-1.5 text-left font-medium text-primary underline-offset-[3px] hover:text-primary-hover hover:underline"
+                          className={cn(
+                            "inline-flex min-h-8 items-center text-left",
+                            personal
+                              ? "gap-1.5 text-foreground"
+                              : "gap-1.5 font-medium text-primary underline-offset-[3px] hover:text-primary-hover hover:underline",
+                          )}
                           title="查看这部分的运行明细"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -307,8 +361,10 @@ export function ChargeSummary({
                         rowLabel(by, r)
                       )}
                     </td>
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>{r.runs}</td>
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                    <td className={cn(tb.td, tb.num, tb.right, numCls)}>
+                      {r.runs.toLocaleString("zh-CN")}
+                    </td>
+                    <td className={cn(tb.td, tb.num, tb.right, numCls)}>
                       {amount(r.chargedMicro)}
                     </td>
                     <td
@@ -316,21 +372,29 @@ export function ChargeSummary({
                         tb.td,
                         tb.num,
                         tb.right,
-                        "font-mono",
+                        numCls,
                         r.owedMicro !== "0" && "text-destructive",
                       )}
                     >
-                      {amount(r.owedMicro)}
+                      {zeroable(r.owedMicro)}
                     </td>
                     {showWaived && (
-                      <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
-                        {amount(r.waivedMicro)}
+                      <td className={cn(tb.td, tb.num, tb.right, numCls)}>
+                        {zeroable(r.waivedMicro)}
                       </td>
                     )}
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
-                      {amount(r.reservedMicro)}
+                    <td className={cn(tb.td, tb.num, tb.right, numCls)}>
+                      {zeroable(r.reservedMicro)}
                     </td>
-                    <td className={cn(tb.td, tb.num, tb.right, tb.last, "font-mono font-semibold")}>
+                    <td
+                      className={cn(
+                        tb.td,
+                        tb.num,
+                        tb.right,
+                        tb.last,
+                        personal ? "" : "font-mono font-semibold",
+                      )}
+                    >
                       {amount(r.usedMicro)}
                     </td>
                   </tr>
@@ -343,22 +407,24 @@ export function ChargeSummary({
                     data-testid="charge-summary-total"
                   >
                     <td className={cn(tb.td, tb.first)}>合计（{WINDOW_LABEL[range]}）</td>
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>{total.runs}</td>
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                    <td className={cn(tb.td, tb.num, tb.right, numCls)}>
+                      {total.runs.toLocaleString("zh-CN")}
+                    </td>
+                    <td className={cn(tb.td, tb.num, tb.right, numCls)}>
                       {amount(total.chargedMicro)}
                     </td>
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                    <td className={cn(tb.td, tb.num, tb.right, numCls)}>
                       {amount(total.owedMicro)}
                     </td>
                     {showWaived && (
-                      <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                      <td className={cn(tb.td, tb.num, tb.right, numCls)}>
                         {amount(total.waivedMicro)}
                       </td>
                     )}
-                    <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                    <td className={cn(tb.td, tb.num, tb.right, numCls)}>
                       {amount(total.reservedMicro)}
                     </td>
-                    <td className={cn(tb.td, tb.num, tb.right, tb.last, "font-mono")}>
+                    <td className={cn(tb.td, tb.num, tb.right, tb.last, numCls)}>
                       {amount(total.usedMicro)}
                     </td>
                   </tr>
@@ -368,7 +434,7 @@ export function ChargeSummary({
           </div>
         )}
       </section>
-      <p className="mb-4 text-sm text-muted-foreground">
+      <p className={cn("mb-4 text-sm text-muted-foreground", personal && "hidden")}>
         {showWaived
           ? "合计 = 实际扣除 + 欠额 + 已免除 + 冻结中。"
           : "合计 = 实际扣除 + 欠额 + 冻结中。"}

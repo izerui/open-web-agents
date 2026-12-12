@@ -2,7 +2,6 @@
 
 import {
   Aurora,
-  BlurInText,
   DotField,
   type FeedEvent,
   Grain,
@@ -10,14 +9,13 @@ import {
   MarkWord,
 } from "@/components/motion/effects";
 import { Wordmark } from "@/components/shell/brand-mark";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AvatarRow } from "@/features/explore/avatar-row";
 import { errorText } from "@/lib/fetch-json";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 /* 品牌区「刚刚在平台上」的动态(原型 login.html feed):装饰用,读屏不读 */
@@ -128,11 +126,14 @@ export function LoginForm({
         {/* 手机上头图只留一行品牌,不把表单挤到首屏下半部分 */}
         {/* 品牌区(原型 .lg-left,PawMaaS 登录页同款):深色面上的极光、点阵光场、颗粒、动态列表 */}
         <section className="owa-dark-panel flex flex-col px-11 py-10 max-md:px-6 max-md:py-4">
-          <Aurora />
+          {/* 原型在「减少动态效果」时不挂极光、颗粒和动态列表(owa.js scan),这里同样整组隐藏 */}
+          <div className="contents motion-reduce:hidden">
+            <Aurora />
+            <Grain />
+          </div>
           <DotField />
-          <Grain />
-          {/* 和顶栏同一个文字标 —— 登录是第一眼,不该是唯一没有品牌的页面 */}
-          <Wordmark className="text-on-dark-strong" />
+          {/* 和顶栏同一个文字标 —— 登录是第一眼,不该是唯一没有品牌的页面;原型这里是 15px 半粗,比顶栏小一号 */}
+          <Wordmark className="text-[15px] leading-6 font-semibold text-on-dark-strong" />
           <AvatarRow
             size={54}
             ringClassName="ring-surface-dark"
@@ -140,19 +141,15 @@ export function LoginForm({
             className="mt-14 max-md:hidden"
           />
           <h1 className="mt-7 mb-3.5 font-display text-[38px] leading-[1.3] font-[650] tracking-[-0.018em] text-on-dark-strong max-md:sr-only">
-            <BlurInText>{"把要做的事，\n交给会做事的 "}</BlurInText>
-            <MarkWord>
-              <BlurInText>AI 同事</BlurInText>
-            </MarkWord>
-            <BlurInText>。</BlurInText>
+            <HeadlineBlurIn />
           </h1>
           <p className="text-[15px] leading-[1.7] text-on-dark-muted max-md:hidden">
             在市场里找一个直接用，或者说清规则搭一个自己的：评测通过再发布，用 API 接进你的系统。
           </p>
-          <div className="max-md:hidden">
+          <div className="max-md:hidden motion-reduce:hidden">
             <LiveFeed events={FEED} />
           </div>
-          <p className="mt-auto pt-6 text-[13px] text-on-dark-muted max-md:hidden">
+          <p className="mt-auto text-[13px] text-on-dark-muted max-md:hidden">
             自部署版本，数据保存在你们自己的服务器上。
           </p>
         </section>
@@ -176,15 +173,16 @@ export function LoginForm({
             </div>
           )}
 
-          {/* 原来是硬编码的 text-red-600,不跟主题走 */}
+          {/* 原型 .lg-err:图标和文字一行居中,间距 8px */}
           {error && (
-            <Alert
-              variant="destructive"
-              className="mb-3.5 rounded-sm border border-error-line bg-error-surface px-3 py-2.5"
+            // biome-ignore lint/a11y/useSemanticElements: 没有对应的原生「提示」元素,role=alert 让读屏立即播报
+            <div
+              role="alert"
+              className="mb-3.5 flex items-center gap-2 rounded-sm border border-error-line bg-error-surface px-3 py-2.5 text-sm text-destructive"
             >
-              <AlertTriangle />
-              <AlertDescription className="break-words text-destructive">{error}</AlertDescription>
-            </Alert>
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">{error}</span>
+            </div>
           )}
 
           {/*
@@ -207,7 +205,6 @@ export function LoginForm({
                 name="email"
                 autoComplete="email"
                 placeholder="name@company.com"
-                autoFocus
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="h-11 text-base md:text-[15px]"
@@ -257,7 +254,7 @@ export function LoginForm({
               {busy && (
                 <span
                   aria-hidden="true"
-                  className="size-4 animate-spin rounded-full border-2 border-faint border-t-white"
+                  className="size-4 animate-spin rounded-full border-2 border-border border-t-primary"
                 />
               )}
               {busy ? "处理中…" : copy.submit}
@@ -270,7 +267,7 @@ export function LoginForm({
               <Button
                 type="button"
                 variant="link"
-                className="h-auto px-0 text-sm font-medium no-underline hover:underline max-md:min-h-11"
+                className="h-auto rounded-xs px-0 text-sm font-medium no-underline hover:underline max-md:min-h-11"
                 onClick={() => {
                   setMode(mode === "login" ? "register" : "login");
                   setError(null);
@@ -286,20 +283,72 @@ export function LoginForm({
               需要账号请联系平台管理员
             </p>
           )}
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            登录和注册按 IP 与账号限流，连续输错会暂时锁定一段时间
-          </p>
         </section>
       </div>
     </main>
   );
 }
 
+/* 原型 .lg-fe:12px;没有错误时也占一格(高度 0),输入框下方因此多出一个 8px 的间距,和原型同一节奏 */
 function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
   return (
-    <span id={id} className="text-[13px] text-destructive">
+    <span id={message ? id : undefined} className="text-xs leading-[1.6] text-destructive">
       {message}
+    </span>
+  );
+}
+
+/*
+ * 主标题逐字模糊渐显(原型 owa.js blurIn):整句共用一个序号,每字 45ms,所以「AI 同事」接在前半句后面浮现;
+ * 换行在「减少动态效果」时也保留。读屏读整句。
+ */
+const HEADLINE: readonly (string | { mark: string } | "\n")[] = [
+  "把要做的事，",
+  "\n",
+  "交给会做事的 ",
+  { mark: "AI 同事" },
+  "。",
+];
+
+function HeadlineBlurIn() {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(!matchMedia("(prefers-reduced-motion: reduce)").matches), []);
+  let i = 0;
+  const chars = (text: string): ReactNode =>
+    on
+      ? [...text].map((ch, k) =>
+          !ch.trim() ? (
+            ch
+          ) : (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: 字位置固定
+              key={k}
+              aria-hidden="true"
+              className="owa-bt"
+              style={{ animationDelay: `${i++ * 45}ms` }}
+            >
+              {ch}
+            </span>
+          ),
+        )
+      : text;
+  const label = HEADLINE.map((x) => (typeof x === "string" ? (x === "\n" ? "" : x) : x.mark)).join(
+    "",
+  );
+  return (
+    <span aria-label={on ? label : undefined}>
+      {HEADLINE.map((x, k) =>
+        x === "\n" ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 段落位置固定
+          <br key={k} />
+        ) : typeof x === "string" ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 段落位置固定
+          <span key={k}>{chars(x)}</span>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 段落位置固定
+          <MarkWord key={k}>{chars(x.mark)}</MarkWord>
+        ),
+      )}
     </span>
   );
 }

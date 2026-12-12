@@ -27,7 +27,7 @@ import type { CapabilityKind } from "@/lib/modules/capabilities/domain/catalog";
 import { formatMarkupPercent } from "@/lib/modules/capabilities/domain/pricing";
 import { MODEL_ALIASES } from "@/lib/shared";
 import { cn } from "@/lib/utils";
-import { ChevronRight, Cpu, Plus, RefreshCw } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -42,6 +42,7 @@ import {
   TableCard,
   useTabParam,
 } from "./admin-ui";
+import { ProtoCpu, ProtoRefresh } from "./proto-icons";
 
 const TABS = [
   { value: "providers", label: "提供者" },
@@ -109,8 +110,8 @@ export function ModelsPage() {
       title="模型与提供者"
       subtitle={
         loaded
-          ? `${providers.length} 个提供者，${enabledModels} 个启用中的模型。智能体用别名（fable、opus、sonnet、haiku）或模型标识调用`
-          : "智能体用别名（fable、opus、sonnet、haiku）或模型标识调用"
+          ? `${providers.length} 个提供者，${enabledModels} 个启用中的模型，智能体用别名（fable / opus / sonnet / haiku）或模型标识调用`
+          : "智能体用别名（fable / opus / sonnet / haiku）或模型标识调用"
       }
       tabs={<AdminTabs label="模型与提供者" items={TABS} value={tab} onChange={setTab} />}
     >
@@ -160,9 +161,9 @@ function ProviderIcon() {
   return (
     <span
       aria-hidden
-      className="grid size-[34px] shrink-0 place-items-center rounded-md bg-band text-ink-tag"
+      className="grid size-[34px] shrink-0 place-items-center rounded-md bg-surface-hover text-ink-tag"
     >
-      <Cpu className="size-[18px]" />
+      <ProtoCpu className="size-[17px]" />
     </span>
   );
 }
@@ -188,11 +189,11 @@ function ProvidersTab({
           点一行进入提供者详情：凭证、按类型的接入地址、模型与价目。
         </p>
         <Button variant="outline" size="sm" disabled={loading} onClick={onReload}>
-          <RefreshCw className={cn(loading && "animate-spin")} />
+          <ProtoRefresh className={cn("size-3.5", loading && "animate-spin")} />
           刷新
         </Button>
         <Button size="sm" onClick={onCreate}>
-          <Plus />
+          <Plus className="size-3.5" />
           添加提供者
         </Button>
       </div>
@@ -202,11 +203,12 @@ function ProvidersTab({
             title="还没有模型提供者"
             action={
               <Button size="sm" onClick={onCreate}>
+                <Plus />
                 添加提供者
               </Button>
             }
           >
-            添加一个提供者并填入 API Key，智能体才有模型可用。
+            添加一个提供者并填好 API Key，智能体才能调用模型。
           </EmptyState>
         ) : (
           <table className="owa-tb w-full min-w-[760px] border-collapse text-sm">
@@ -252,15 +254,9 @@ function ProvidersTab({
                       </div>
                     </td>
                     <td className={TD}>
+                      {/* 原型:列表只说配没配,Key 尾号在详情页看 */}
                       {p.hasKey ? (
-                        <div className="space-y-0.5">
-                          <Badge variant="success">已配置</Badge>
-                          {p.keyHint && (
-                            <div className="font-mono text-xs text-muted-foreground">
-                              {p.keyHint}
-                            </div>
-                          )}
-                        </div>
+                        <Badge variant="success">已配置</Badge>
                       ) : (
                         <Badge variant="warning">未配置</Badge>
                       )}
@@ -269,7 +265,7 @@ function ProvidersTab({
                       {p.endpoints.llm?.baseUrl ? (
                         <>
                           <div
-                            className="truncate font-mono text-[13px]"
+                            className="truncate font-mono text-sm text-ink-tag"
                             title={p.endpoints.llm.baseUrl}
                           >
                             {p.endpoints.llm.baseUrl}
@@ -601,18 +597,27 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
   const [saving, setSaving] = useState(false);
   return (
     <Dialog open onOpenChange={(o) => !o && !saving && onClose()}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>添加提供者</DialogTitle>
           <DialogDescription>
-            先填名称与凭证；生图、视频等类型的接入地址和模型在详情页按类型配置。
+            接入地址和 API Key 都可以稍后在详情里填。
           </DialogDescription>
         </DialogHeader>
         <form
+          noValidate
           className="grid gap-3.5"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (saving || !name.trim()) return;
+            if (saving) return;
+            if (!name.trim()) {
+              setError("请填写名称");
+              return;
+            }
+            if (baseUrl.trim() && !/^https?:\/\//.test(baseUrl.trim())) {
+              setError("地址需要以 http:// 或 https:// 开头");
+              return;
+            }
             setSaving(true);
             setError("");
             try {
@@ -638,28 +643,35 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
             }
           }}
         >
-          <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+          <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
             <span>
-              名称 <span className="text-destructive">*</span>
+              名称 <span className="font-medium text-destructive">*</span>
             </span>
             <Input
               value={name}
               maxLength={120}
               autoFocus
-              onChange={(e) => setName(e.target.value)}
+              placeholder="例如 Anthropic 官方"
+              onChange={(e) => {
+                setName(e.target.value);
+                setError("");
+              }}
             />
           </label>
-          <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+          <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
             文本接入地址（Anthropic 协议，可稍后填）
             <Input
               value={baseUrl}
               className="font-mono"
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="https://"
+              onChange={(e) => {
+                setBaseUrl(e.target.value);
+                setError("");
+              }}
+              placeholder="https://api.anthropic.com"
             />
           </label>
-          <label className="grid gap-1.5 text-[13px] text-muted-foreground">
-            API Key（可稍后填）
+          <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
+            API Key（可稍后填，加密保存）
             <Input
               type="password"
               autoComplete="new-password"
@@ -667,12 +679,12 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
               onChange={(e) => setApiKey(e.target.value)}
             />
           </label>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p className="-mt-2 text-xs text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
               取消
             </Button>
-            <Button type="submit" disabled={saving || !name.trim()}>
+            <Button type="submit" disabled={saving}>
               {saving ? "添加中…" : "添加"}
             </Button>
           </DialogFooter>

@@ -12,12 +12,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AGENT_CATALOG_CHANGED, notifyAgentCatalogChanged } from "@/lib/agent-catalog";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { agentHref } from "@/lib/nav/routes";
 import { cn } from "@/lib/utils";
-import { LayoutGrid, List, Loader2, Plus, Search } from "lucide-react";
+import { LayoutGrid, List, Plus, Search, TriangleAlert, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -41,6 +42,7 @@ const TABS: readonly [StudioTab, string][] = [
 ];
 const VIEW_KEY = "owa:studio-view";
 
+/** 原型 .st-state:白卡、56px 上下留白、居中;标题 15px 600,说明 14px 灰字最宽 460px */
 function StateBox({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center rounded-lg border border-line-soft bg-card shadow-card px-6 py-14 text-center">
@@ -49,20 +51,32 @@ function StateBox({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** 原型 .st-state .ei:44px 灰底图标块 */
+function StateIcon({ icon: Icon }: { icon: typeof Search }) {
+  return (
+    <div className="mb-3 grid size-11 place-items-center rounded-lg bg-surface-muted text-muted-foreground">
+      <Icon className="size-5" aria-hidden="true" />
+    </div>
+  );
+}
+const STATE_TITLE = "mb-1 font-display text-[15px] font-semibold";
+const STATE_TEXT = "mx-auto mb-4 max-w-[460px] text-sm text-muted-foreground";
+
+/** 原型 .st-skel:和卡片同框,里面是浅灰扫光条(.owa-skel) */
 function SkeletonCard() {
-  const bar = "block rounded-md bg-accent motion-safe:animate-pulse";
+  const bar = "owa-skel block rounded-xs";
   return (
     <div className="flex flex-col gap-2.5 rounded-lg border border-line-soft bg-card shadow-card px-5 pt-5 pb-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         <i className={cn(bar, "size-12 rounded-full")} />
         <div className="flex-1">
           <i className={cn(bar, "h-4 w-1/2")} />
-          <i className={cn(bar, "mt-2 h-3 w-1/3")} />
+          <i className={cn(bar, "mt-2 h-3 w-[35%]")} />
         </div>
       </div>
       <i className={cn(bar, "h-3.5")} />
-      <i className={cn(bar, "h-3.5 w-2/3")} />
-      <i className={cn(bar, "h-[22px] w-1/2")} />
+      <i className={cn(bar, "h-3.5 w-[70%]")} />
+      <i className={cn(bar, "h-[22px] w-[55%]")} />
     </div>
   );
 }
@@ -166,8 +180,9 @@ export function StudioView({
   if (error && !agents) {
     body = (
       <StateBox>
-        <p className="mb-1.5 font-display text-[22px] font-semibold">智能体列表加载失败</p>
-        <p className="mb-5 text-[15px] text-muted-foreground">{error}</p>
+        <StateIcon icon={TriangleAlert} />
+        <p className={STATE_TITLE}>智能体列表加载失败</p>
+        <p className={STATE_TEXT}>{error}</p>
         <Button variant="outline" onClick={reload}>
           重试
         </Button>
@@ -176,11 +191,8 @@ export function StudioView({
   } else if (!agents) {
     body = (
       <>
-        <p
-          className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
-          aria-live="polite"
-        >
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+        <p className="mb-3 flex items-center gap-2.5 text-muted-foreground" aria-live="polite">
+          <Spinner aria-hidden="true" />
           正在加载智能体…
         </p>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] gap-4">
@@ -194,9 +206,9 @@ export function StudioView({
   } else if (agents.length === 0) {
     body = (
       <StateBox>
-        <AgentAvatar id="agent-architect" size={64} className="mb-4" />
-        <p className="mb-1.5 font-display text-[22px] font-semibold">还没有智能体</p>
-        <p className="mb-5 max-w-[520px] text-[15px] text-muted-foreground">
+        <AgentAvatar id="agent-architect" size={56} className="mb-3.5" />
+        <p className={STATE_TITLE}>还没有智能体</p>
+        <p className={STATE_TEXT}>
           说清规则，智能体设计器帮你配好模型、工具、知识和评测；也可以先去探索里克隆一个现成的。
         </p>
         <div className="flex flex-wrap justify-center gap-2.5">
@@ -211,14 +223,15 @@ export function StudioView({
     const searching = q.trim() !== "";
     body = (
       <StateBox>
-        <p className="mb-1.5 font-display text-[22px] font-semibold">
+        <StateIcon icon={searching ? Search : Users} />
+        <p className={STATE_TITLE}>
           {searching
             ? "没有匹配的智能体"
             : tab === "shared"
               ? "还没有人分享智能体给你"
               : "这里还没有智能体"}
         </p>
-        <p className="mb-5 text-[15px] text-muted-foreground">
+        <p className={STATE_TEXT}>
           {searching
             ? `没有名称、ID 或描述包含「${q.trim()}」的智能体。`
             : tab === "shared"
@@ -253,12 +266,12 @@ export function StudioView({
       <div className="w-full px-4 pt-6 pb-16 md:px-14 md:pt-[34px]">
         <header className="mb-[22px] flex flex-wrap items-end gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-[28px] leading-tight font-[650] tracking-[-0.018em] md:text-[36px]">
+            <h1 className="font-display text-[28px] leading-[1.2] font-[650] tracking-[-0.018em] md:text-[36px]">
               我的智能体
             </h1>
             <p className="mt-1.5 text-[15px] text-muted-foreground max-md:text-base">
               {agents?.length
-                ? `共 ${agents.length} 个，我建的和分享给我的都在这里。点开就进入构建页。`
+                ? `共 ${agents.length} 个，我建的和分享给我的都在这里。点开就是构建页，改动自动保存。`
                 : "我建的和分享给我的，都在这里。"}
             </p>
           </div>
@@ -271,7 +284,7 @@ export function StudioView({
           <Tabs value={tab} onValueChange={(v) => setTab(v as StudioTab)}>
             <TabsList variant="segment" aria-label="智能体分组">
               {TABS.map(([key, label]) => (
-                <TabsTrigger key={key} value={key} className="max-md:h-10">
+                <TabsTrigger key={key} value={key} className="gap-1! max-md:h-10">
                   {label}
                   <span className="font-medium text-muted-foreground">
                     {agents ? counts[key] : ""}
@@ -282,7 +295,7 @@ export function StudioView({
           </Tabs>
           <div className="relative order-last w-full md:order-none md:ml-auto md:w-[280px]">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-2.5 left-3 size-[18px] text-muted-foreground max-md:top-[13px]"
               aria-hidden="true"
             />
             <Input
@@ -291,7 +304,7 @@ export function StudioView({
               onChange={(e) => setQ(e.target.value)}
               placeholder="搜索名称、ID 或描述"
               aria-label="搜索智能体"
-              className="pl-10 max-md:h-11 [&::-webkit-search-cancel-button]:hidden"
+              className="pl-[38px] max-md:h-11 [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
           <fieldset className="owa-seg max-md:ml-auto">
@@ -309,7 +322,7 @@ export function StudioView({
                 aria-label={label}
                 title={label}
                 onClick={() => changeView(key)}
-                className="w-11 px-0! max-md:h-10"
+                className="w-10 px-0! max-md:h-10"
               >
                 <Icon className="size-4" aria-hidden="true" />
               </button>

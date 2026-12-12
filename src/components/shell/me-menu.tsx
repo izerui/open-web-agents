@@ -12,16 +12,17 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { loginHref } from "@/lib/nav/login-next";
 import { meMenuItems } from "@/lib/nav/routes";
+import { Coin } from "@/components/icons/coin";
 import { initialsOf, isAdminView, useMe } from "@/lib/use-me";
-import { Coins, Lock, LogIn, LogOut, ScrollText, ShieldCheck } from "lucide-react";
+import { Lock, LogIn, LogOut, type LucideIcon, ScrollText, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ThemeRow } from "./theme-toggle";
 import type { Balance } from "./use-balance";
 import { useLogout } from "./use-logout";
 
-const ICONS: Record<string, typeof Coins> = {
-  积分与套餐: Coins,
+const ICONS: Record<string, LucideIcon> = {
+  积分与套餐: Coin,
   账号安全: Lock,
   操作日志: ScrollText,
   平台管理: ShieldCheck,
@@ -63,7 +64,7 @@ export function MeMenu({ balance }: { balance: Balance }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="账号菜单"
-        className="group/me flex items-center gap-2 rounded-sm py-0.5 pr-0.5 pl-2 text-[13px] text-muted-foreground outline-none active:scale-[0.97] max-md:size-11 max-md:justify-center max-md:p-0"
+        className="group/me flex items-center gap-2 rounded-sm py-0.5 pr-0.5 pl-2.5 text-[13px] text-muted-foreground outline-none transition-[scale] active:scale-[0.97] max-md:size-11 max-md:justify-center max-md:p-0"
       >
         <span className="max-w-32 truncate max-md:hidden">{name}</span>
         {/* 头像(原型 .me .face):浅橙底、深橙字、浅橙描边;悬停外圈一道浅色 */}
@@ -71,15 +72,16 @@ export function MeMenu({ balance }: { balance: Balance }) {
           {me?.user ? initialsOf(email) : "?"}
         </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[290px]">
-        <DropdownMenuLabel className="font-normal">
+      <DropdownMenuContent align="end" sideOffset={8} className="w-[290px]">
+        <DropdownMenuLabel className="px-3 pt-2.5 pb-2 font-normal">
           <div className="truncate font-semibold text-foreground">{name}</div>
           <div className="truncate text-xs text-muted-foreground">{email}</div>
           <Badge variant={isAdminView(me) ? "dark" : "default"} className="mt-1.5">
             {role}
           </Badge>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
+        {/* 原型 .mh2 是头部自己的下边线,线下留 4px:不要分隔线默认的上边距 */}
+        <DropdownMenuSeparator className="mt-0" />
         {items.map((item) => {
           if (item.action === "logout") {
             return (
@@ -93,7 +95,7 @@ export function MeMenu({ balance }: { balance: Balance }) {
               </div>
             );
           }
-          const Icon = ICONS[item.label] ?? Coins;
+          const Icon = ICONS[item.label] ?? Coin;
           return (
             <DropdownMenuItem key={item.label} asChild>
               <Link href={item.href ?? "/"}>

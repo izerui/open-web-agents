@@ -280,7 +280,19 @@ describe("paletteEntries:⌘K 里能跳的页面", () => {
     expect(ops).toEqual(["新建智能体", "新会话"]);
     // 新会话不和「对话」空间入口合并:两个都在
     expect(list.find((e) => e.label === "新会话")?.href).toMatch(/^\/chat\?/);
-    expect(list.some((e) => e.group === "空间" && e.label === "对话")).toBe(true);
+    expect(list.some((e) => e.group === "页面" && e.label === "对话")).toBe(true);
+  });
+
+  it("「页面」按原型排:探索首页 → 对话 → 我的智能体 → 开发者 → 账户 → 平台管理,右侧写所属空间", () => {
+    const pages = paletteEntries(admin).filter((e) => e.group === "页面");
+    expect(pages.slice(0, 4).map((e) => [e.label, e.meta])).toEqual([
+      ["探索首页", "探索"],
+      ["对话", "对话"],
+      ["我的智能体", "工作室"],
+      ["API Key 与签名密钥", "开发者"],
+    ]);
+    expect(pages.find((e) => e.href === "/account/billing")?.meta).toBe("账户");
+    expect(pages.at(-1)?.meta).toBe("平台管理");
   });
 
   it("同一个地址只出现一次", () => {

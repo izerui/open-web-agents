@@ -220,8 +220,9 @@ export function MarketActions({
   return (
     <div
       className={cn(
-        "flex gap-2",
-        stack ? "flex-col max-md:flex-row max-md:flex-wrap" : "flex-wrap",
+        "flex",
+        // 原型 .md-acts 竖排间距 10px;卡片底部一排(.mcard .acts)6px
+        stack ? "flex-col gap-2.5 max-md:flex-row max-md:flex-wrap" : "flex-wrap gap-1.5",
       )}
     >
       <Button

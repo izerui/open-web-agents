@@ -2,7 +2,6 @@ import type { Me } from "@/lib/use-me";
 import {
   Activity,
   BarChart3,
-  Coins,
   Cpu,
   House,
   KeyRound as Key,
@@ -17,8 +16,8 @@ import {
   ShieldCheck,
   Store,
   Users,
-  Wallet,
 } from "lucide-react";
+import { Coin } from "@/components/icons/coin";
 
 /*
  * 全站导航与路由的唯一来源(coze-v3 信息架构,见 docs/design/spec/information-architecture.md)。
@@ -59,7 +58,7 @@ export const SIDE_NAV: Record<"developer" | "account" | "admin", readonly SideGr
       group: "积分",
       items: [
         // 充值与订单是「积分与套餐」的一个页签(/account/billing?tab=packages),不再单列
-        { href: "/account/billing", label: "积分与套餐", icon: Coins },
+        { href: "/account/billing", label: "积分与套餐", icon: Coin },
         { href: "/account/usage", label: "用量分析", icon: BarChart3 },
         { href: "/account/prices", label: "模型价格", icon: ReceiptText },
       ],
@@ -81,7 +80,7 @@ export const SIDE_NAV: Record<"developer" | "account" | "admin", readonly SideGr
         { href: "/admin/models", label: "模型与提供者", icon: Cpu },
         { href: "/admin/market", label: "市场上架", icon: Store },
         { href: "/admin/packages", label: "套餐与订单", icon: Package },
-        { href: "/admin/billing", label: "计费", icon: Wallet },
+        { href: "/admin/billing", label: "计费", icon: Coin },
         { href: "/admin/ops", label: "平台运行与用量", icon: Activity },
       ],
     },
@@ -295,10 +294,13 @@ export function meMenuItems(
 }
 
 export type PaletteEntry = {
-  group: string;
+  /** 「操作」(新建智能体、新会话)或「页面」(原型 #palette 只分这两组,再加智能体、会话) */
+  group: "操作" | "页面";
   label: string;
   href: string;
   keywords: string;
+  /** 条目右侧的灰字:属于哪个空间(探索 / 对话 / 工作室 / 开发者 / 账户 / 平台管理) */
+  meta: string;
   /** ⌘K 里每项前面的图标(原型:页面各有图标,和侧栏一致) */
   icon: LucideIcon;
 };
@@ -308,64 +310,79 @@ const SPACE_ICON: Record<Space, LucideIcon> = {
   chat: MessageSquare,
   studio: LayoutGrid,
   developer: Key,
-  account: Coins,
+  account: Coin,
   admin: ShieldCheck,
 };
 
+/** ⌘K 里空间入口的名字(原型 PAGES):首页叫「探索首页」,工作室叫「我的智能体」 */
+const SPACE_PAGE_LABEL: Partial<Record<Space, string>> = {
+  explore: "探索首页",
+  studio: "我的智能体",
+};
+/** 侧栏页面右侧写的空间名:管理页写「平台管理」(原型 PAGES 的分组名) */
+const SIDE_META: Record<keyof typeof SIDE_NAV, string> = {
+  developer: "开发者",
+  account: "账户",
+  admin: "平台管理",
+};
+
 /**
- * ⌘K 里的页面:各侧栏页面、新建智能体、一级空间;按角色过滤,地址去重。
+ * ⌘K 里的页面(原型 #palette):「操作」(新建智能体、新会话)在前,「页面」按 探索 → 对话 → 工作室 →
+ * 开发者 → 账户 → 平台管理 排;按角色过滤,地址去重。
  * 同一地址既是空间入口又是侧栏第一项时(开发者 = API Key 页),保留更具体的侧栏名,
  * 空间名并进 keywords —— 两个名字都搜得到。
  */
 export function paletteEntries(me: Me | null): PaletteEntry[] {
   const admin = isAdmin(me);
   const spaces = navFor(me);
-  const entries: PaletteEntry[] = [];
+  const ops: PaletteEntry[] = [
+    {
+      group: "操作",
+      label: "新建智能体",
+      href: "/agents/new",
+      keywords: "工作室",
+      meta: "工作室",
+      icon: Plus,
+    },
+    // 对话页不带会话 = 新会话;带个 new 参数和「对话」空间入口区分开(地址去重时不合并)
+    {
+      group: "操作",
+      label: "新会话",
+      href: "/chat?new=1",
+      keywords: "对话 新建",
+      meta: "对话",
+      icon: MessageSquare,
+    },
+  ];
+  const side: PaletteEntry[] = [];
   for (const kind of Object.keys(SIDE_NAV) as (keyof typeof SIDE_NAV)[]) {
     if (kind === "admin" && !admin) continue;
     for (const g of sideNavFor(kind)) {
       for (const item of g.items) {
-        entries.push({
-          group: g.group,
+        side.push({
+          group: "页面",
           label: item.label,
           href: item.href,
-          keywords: g.group,
+          keywords: `${g.group} ${SIDE_META[kind]}`,
+          meta: SIDE_META[kind],
           icon: item.icon,
         });
       }
     }
   }
-  entries.push({
-    group: "操作",
-    label: "新建智能体",
-    href: "/agents/new",
-    keywords: "工作室",
-    icon: Plus,
-  });
-  // 对话页不带会话 = 新会话;带个 new 参数和「对话」空间入口区分开(地址去重时不合并)
-  entries.push({
-    group: "操作",
-    label: "新会话",
-    href: "/chat?new=1",
-    keywords: "对话 新建",
-    icon: MessageSquare,
-  });
+  const pages: PaletteEntry[] = [];
   for (const s of spaces) {
-    const same = entries.find((e) => e.href === s.href);
+    const same = side.find((e) => e.href === s.href);
     if (same) same.keywords = `${same.keywords} ${s.label}`;
     else
-      entries.push({
-        group: "空间",
-        label: s.label,
+      pages.push({
+        group: "页面",
+        label: SPACE_PAGE_LABEL[s.key] ?? s.label,
         href: s.href,
-        keywords: "",
+        keywords: s.label,
+        meta: s.label,
         icon: SPACE_ICON[s.key],
       });
   }
-  // 与原型一致:没输入时先看到「操作」(新建智能体、新会话),再是去哪个区
-  const order = (g: string) => (g === "操作" ? 0 : g === "空间" ? 1 : 2);
-  return entries
-    .map((e, i) => [e, i] as const)
-    .sort(([a, i], [b, j]) => order(a.group) - order(b.group) || i - j)
-    .map(([e]) => e);
+  return [...ops, ...pages, ...side];
 }

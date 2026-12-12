@@ -9,16 +9,25 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { filterParam } from "@/features/admin/account-links";
 import { AccountPicker, useAccountEmail } from "@/features/admin/account-picker";
 import { Seg } from "@/features/build/ui";
-import { EmptyState, SpacePage, tb } from "@/features/settings/space-page";
+import { EmptyState, SkeletonTable, SpacePage, tb } from "@/features/settings/space-page";
 import { shortTime } from "@/features/settings/time-format";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
 import { cn } from "@/lib/utils";
-import { Copy, ExternalLink, Loader2, MessageSquare, RefreshCw, Square, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Copy,
+  ExternalLink,
+  Loader2,
+  MessageSquare,
+  RefreshCw,
+  Search,
+  Square,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -98,7 +107,7 @@ function StatusBadge({ status }: { status: RunStatus }) {
 
 function VersionBadge({ version }: { version?: number }) {
   return (
-    <Badge variant={version ? "outline" : "warning"} className="font-normal">
+    <Badge variant={version ? "outline" : "warning"}>
       {versionLabel(version)}
     </Badge>
   );
@@ -167,6 +176,7 @@ export function DeveloperRunsView() {
   return (
     <SpacePage
       side="developer"
+      tableInset={20}
       title="运行记录"
       subtitle="计费在你名下的全部运行，包括你调用别人的智能体、别人用你的 Key 调用。单个智能体的运行分析在它的构建页「运行」阶段。"
     >
@@ -484,6 +494,8 @@ export function RunsPanel({
             {error ? (
               <EmptyState
                 title="运行记录没有载入"
+                icon={<AlertTriangle />}
+                tone="error"
                 action={
                   <Button variant="outline" onClick={() => void load()}>
                     <RefreshCw />
@@ -494,15 +506,11 @@ export function RunsPanel({
                 {error}
               </EmptyState>
             ) : loading && items.length === 0 ? (
-              <div className="space-y-3 p-5" aria-busy>
-                {[0, 1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-8 w-full" />
-                ))}
-                <p className="text-center text-sm text-muted-foreground">正在载入运行记录…</p>
-              </div>
+              <SkeletonTable rows={7} cols={inAgent ? 6 : platform ? 8 : 7} />
             ) : items.length === 0 ? (
               <EmptyState
                 title="没有符合条件的运行"
+                icon={<Search />}
                 action={
                   filtered ? (
                     <Button
@@ -519,7 +527,7 @@ export function RunsPanel({
                   ) : undefined
                 }
               >
-                {filtered ? "换个筛选条件试试。" : "去对话里用一次智能体，运行就会出现在这里。"}
+                换个筛选条件，或者去对话里用一次智能体。
               </EmptyState>
             ) : (
               <>
@@ -726,10 +734,10 @@ export function RunsPanel({
       {detail && (
         <DockedPane label="运行详情" width={520} floating={inAgent} onClose={() => setDetail(null)}>
           <>
-            <div className="flex items-center gap-3 border-b border-line-soft px-[22px] py-[18px]">
+            <div className="flex items-center gap-3 border-b border-line-soft pt-4 pr-4 pb-3.5 pl-5">
               <AgentAvatar id={detail.agentId} icon={detailAgent?.icon} size={36} />
               <div className="min-w-0 flex-1">
-                <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                <h2 className="flex flex-wrap items-center gap-1 text-sm font-semibold">
                   <span className="truncate">{detail.agentName ?? detail.agentId}</span>
                   <VersionBadge version={detail.agentVersion} />
                 </h2>
@@ -745,13 +753,13 @@ export function RunsPanel({
                 size="icon"
                 variant="ghost"
                 aria-label="关闭"
-                className="max-md:size-11"
+                className="font-normal text-muted-foreground max-md:size-11"
                 onClick={() => setDetail(null)}
               >
                 <X />
               </Button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-[22px] py-[18px] text-sm">
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6 text-sm">
               <div className="mb-3.5 flex flex-wrap items-center gap-2">
                 <StatusBadge status={detail.status} />
                 <span className="text-xs text-muted-foreground">
@@ -835,7 +843,7 @@ export function RunsPanel({
               <DetailSection>
                 <dl className="grid grid-cols-[84px_1fr] items-center gap-x-3 gap-y-1.5">
                   <dt className="text-muted-foreground">taskId</dt>
-                  <dd className="flex min-w-0 items-center gap-1 font-mono text-[13px] break-all">
+                  <dd className="flex min-w-0 items-center gap-1 font-mono text-[12.5px] break-all">
                     {detail.id}
                     <Button
                       size="icon-sm"
@@ -847,7 +855,7 @@ export function RunsPanel({
                     </Button>
                   </dd>
                   <dt className="text-muted-foreground">会话</dt>
-                  <dd className="font-mono text-[13px] break-all">{detail.sessionId}</dd>
+                  <dd className="font-mono text-[12.5px] break-all">{detail.sessionId}</dd>
                 </dl>
               </DetailSection>
               {platform && detail.account && (
@@ -899,7 +907,7 @@ export function RunsPanel({
 function DetailSection({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <section className="mb-3 rounded-md border border-border px-4 py-3.5">
-      {title && <h3 className="text-sm font-semibold">{title}</h3>}
+      {title && <h3 className="mb-1 text-sm font-bold">{title}</h3>}
       {children}
     </section>
   );

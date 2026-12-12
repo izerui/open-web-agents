@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
 import { useModelCatalog } from "@/features/builder/model-select";
 import { studioAgents } from "@/features/studio/studio-model";
 import { notifyAgentCatalogChanged } from "@/lib/agent-catalog";
@@ -394,28 +395,28 @@ export function BuildPage({
     if (readOnly)
       return (
         <span className="flex items-center gap-1.5 text-muted-foreground">
-          <Lock className="size-3.5" />
+          <Lock className="size-[13px]" />
           {readonlyHeaderText(agent ?? null)}
         </span>
       );
     if (designer.working !== null)
       return (
-        <span className="flex items-center gap-1.5 text-muted-foreground">
-          <Loader2 className="size-3 animate-spin" />
+        <span className="owa-shimmer flex items-center gap-1.5 text-muted-foreground">
+          <Spinner className="size-3" />
           智能体设计器正在写入草稿…
         </span>
       );
     if (draft.auto.phase === "saving" || draft.auto.phase === "pending")
       return (
-        <span className="flex items-center gap-1.5 text-muted-foreground">
-          <Loader2 className="size-3 animate-spin" />
+        <span className="owa-shimmer flex items-center gap-1.5 text-muted-foreground">
+          <Spinner className="size-3" />
           保存中…
         </span>
       );
     if (draft.stale)
       return (
         <span className="flex min-w-0 items-center gap-1.5 text-destructive">
-          <TriangleAlert className="size-3.5 shrink-0" />
+          <TriangleAlert className="size-[13px] shrink-0" />
           <span className="truncate">草稿已在别处修改，自动保存已停</span>
           <button
             type="button"
@@ -433,7 +434,7 @@ export function BuildPage({
     if (draft.auto.phase === "error")
       return (
         <span className="flex min-w-0 items-center gap-1.5 text-destructive">
-          <TriangleAlert className="size-3.5 shrink-0" />
+          <TriangleAlert className="size-[13px] shrink-0" />
           <span className="truncate">保存失败：{draft.auto.error}</span>
           <button type="button" className="shrink-0 underline" onClick={draft.retry}>
             重试
@@ -452,14 +453,14 @@ export function BuildPage({
           onClick={() => goSection(sec)}
           className="flex min-w-0 items-center gap-1.5 text-warning-text underline-offset-2 hover:underline"
         >
-          <Info className="size-3.5 shrink-0" />
+          <Info className="size-[13px] shrink-0" />
           <span className="truncate">{text}</span>
         </button>
       );
     }
     return (
       <span className="flex items-center gap-1.5 text-muted-foreground">
-        <Check className="size-3.5" strokeWidth={2.2} />
+        <Check className="size-[13px]" strokeWidth={2} />
         {draft.auto.savedAt ? `草稿自动保存于 ${clock(draft.auto.savedAt)}` : "改动会自动保存"}
       </span>
     );
@@ -484,9 +485,9 @@ export function BuildPage({
           <span>我的智能体（{rail.length}）</span>
           <Link
             href="/agents/new"
-            className="inline-flex h-8 items-center gap-1 rounded-sm px-2 text-[13px] text-ink-secondary hover:bg-surface-hover"
+            className="inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-ink-secondary transition-[background-color,color,scale] duration-150 hover:bg-surface-hover hover:text-foreground active:scale-[0.97]"
           >
-            <Plus className="size-3.5" />
+            <Plus className="size-[15px]" />
             新建
           </Link>
         </div>
@@ -503,11 +504,13 @@ export function BuildPage({
           </div>
         )}
         {!currentId && (
-          <div className="flex items-center gap-2.5 rounded-md border border-border bg-card px-2.5 py-[9px] shadow-xs">
+          <div className="flex items-center gap-2.5 rounded-xl border border-transparent bg-card px-2.5 py-[9px] shadow-xs">
             <AgentAvatar id={avatarId} icon={icon} size={34} />
             <div className="min-w-0">
-              <div className="truncate text-sm font-medium">{d.name.trim() || "新智能体"}</div>
-              <div className="text-xs text-muted-foreground">草稿，未保存</div>
+              <div className="truncate text-sm leading-[1.3] font-medium">
+                {d.name.trim() || "新智能体"}
+              </div>
+              <div className="text-xs leading-[1.4] text-muted-foreground">草稿，未保存</div>
             </div>
           </div>
         )}
@@ -525,18 +528,18 @@ export function BuildPage({
               aria-current={on ? "page" : undefined}
               onClick={() => void openAgent(a.id)}
               className={cn(
-                "flex w-full items-center gap-2.5 rounded-md border border-transparent px-2.5 py-[9px] text-left hover:bg-accent",
-                on && "border-transparent bg-card shadow-xs hover:bg-card",
+                "flex w-full shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-[9px] text-left transition-colors hover:bg-surface-hover active:bg-surface-hover",
+                on && "border border-transparent bg-card shadow-xs hover:bg-card active:bg-card",
               )}
             >
               <AgentAvatar id={a.id} icon={on && !readOnly ? icon : a.icon} size={34} />
               <div className="min-w-0">
-                <div className="truncate text-sm leading-tight font-medium">
+                <div className="truncate text-sm leading-[1.3] font-medium">
                   {on && !readOnly ? name : a.name}
                 </div>
                 <div
                   className={cn(
-                    "truncate text-xs leading-snug text-muted-foreground",
+                    "truncate text-xs leading-[1.4] text-muted-foreground",
                     st.tone === "ok" && "text-success-text",
                     st.tone === "warn" && "text-warning-text",
                   )}
@@ -549,7 +552,7 @@ export function BuildPage({
         })}
       </div>
       {monthUsed !== false && (
-        <div className="shrink-0 border-t border-line-soft px-5 py-3 text-[13px] text-muted-foreground">
+        <div className="mx-3.5 mb-4 shrink-0 border-t border-border px-2 pt-3 text-[13px] text-muted-foreground">
           {monthUsed !== null ? (
             <>
               本月已用{" "}
@@ -586,14 +589,14 @@ export function BuildPage({
             title={`${s.label}：${b.text}`}
             onClick={() => setStage(s.key)}
             className={cn(
-              "flex h-10 items-center gap-2 rounded-sm px-3.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-2xl:px-2.5 max-sm:h-auto max-sm:min-h-12 max-sm:min-w-0 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:rounded-md max-sm:px-1 max-sm:py-1",
+              "flex h-10 items-center gap-2 rounded-sm px-3.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-xl:px-2.5 max-sm:h-auto max-sm:min-h-12 max-sm:min-w-0 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:rounded-md max-sm:px-1 max-sm:py-1",
               on && "text-foreground",
             )}
           >
             <span className="font-semibold">{s.label}</span>
             <span
               className={cn(
-                "rounded-md bg-disabled px-2 py-px text-xs text-ink-secondary max-sm:max-w-full max-sm:truncate max-sm:px-1.5",
+                "rounded-md bg-disabled px-2 py-px text-xs leading-[1.6] text-ink-secondary max-sm:max-w-full max-sm:truncate max-sm:px-1.5",
                 b.tone === "ok" && "bg-success-soft text-success",
                 b.tone === "warn" && "bg-surface-selected text-warning",
                 b.tone === "bad" && "bg-destructive-soft text-destructive",
@@ -615,14 +618,14 @@ export function BuildPage({
         href="/agents"
         aria-label="返回工作室"
         title="返回工作室"
-        className="grid size-10 shrink-0 place-items-center rounded-sm hover:bg-surface-hover max-md:size-11"
+        className="grid size-9 shrink-0 place-items-center rounded-sm text-muted-foreground transition-[background-color,color,scale] duration-150 hover:bg-surface-hover hover:text-foreground active:scale-[0.97] max-md:size-11"
       >
         <ChevronLeft className="size-5" />
       </Link>
       <AgentAvatar id={avatarId} icon={icon} size={40} />
-      <div className="min-w-0 max-w-[240px] flex-1 max-lg:max-w-none">
-        <div className="truncate font-display text-[19px] leading-tight font-semibold">{name}</div>
-        <div className="text-xs leading-tight">{saveLabel}</div>
+      <div className="min-w-0 max-w-[240px] max-lg:max-w-none max-lg:flex-1">
+        <div className="truncate font-display text-[19px] leading-[1.2] font-semibold">{name}</div>
+        <div className="text-xs leading-[1.3] whitespace-nowrap">{saveLabel}</div>
       </div>
       <div className="mx-auto max-w-full overflow-x-auto max-lg:order-last max-lg:mx-0 max-lg:w-full max-sm:overflow-visible [scrollbar-width:none]">
         {stageNav}
@@ -648,7 +651,7 @@ export function BuildPage({
             <button
               type="button"
               aria-label="更多操作"
-              className="grid size-10 place-items-center rounded-sm border border-border bg-card hover:bg-surface-hover-strong max-md:size-11"
+              className="grid size-10 place-items-center rounded-full border border-border bg-card transition-[background-color,scale] duration-150 hover:bg-surface-hover-strong active:scale-[0.97] max-md:size-11"
             >
               <MoreHorizontal className="size-[18px]" />
             </button>
@@ -956,11 +959,22 @@ export function BuildPage({
             value={rtab}
             onChange={setRtab}
           />
-          <span className="text-[13px] text-muted-foreground max-sm:hidden">
+          <span className="text-xs text-muted-foreground max-sm:hidden">
             {rtab === "card"
               ? "每一节都能点开直接改，改动自动保存"
               : "用当前草稿对话，结果可存为评测用例"}
           </span>
+          {rtab === "card" && (
+            <TextButton
+              className="ml-auto max-md:hidden"
+              onClick={() => {
+                const all = SECTIONS.every((s) => open.has(s.key));
+                setOpen(all ? new Set() : new Set(SECTIONS.map((s) => s.key)));
+              }}
+            >
+              {SECTIONS.every((s) => open.has(s.key)) ? "全部收起" : "全部展开"}
+            </TextButton>
+          )}
         </div>
         {rtab === "card" ? (
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-7 max-md:px-3.5">
@@ -1061,7 +1075,7 @@ export function BuildPage({
         </div>
         <section
           className={cn(
-            "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-card max-lg:rounded-none max-lg:border-0",
+            "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-soft bg-card shadow-card max-lg:rounded-none max-lg:border-0 max-lg:shadow-none",
             isWide && "w-[340px] flex-none",
           )}
         >

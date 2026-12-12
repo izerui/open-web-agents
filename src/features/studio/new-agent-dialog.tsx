@@ -70,12 +70,15 @@ function Field({
   htmlFor,
   required,
   hint,
+  smallHint = false,
   children,
 }: {
   label: string;
   htmlFor?: string;
   required?: boolean;
   hint?: string;
+  /** 原型里 ID 一类的补充说明是 12px 小字,其余说明 14px */
+  smallHint?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -85,7 +88,16 @@ function Field({
         {required && <span className="text-destructive">*</span>}
       </label>
       {children}
-      {hint && <span className="text-xs leading-relaxed text-muted-foreground">{hint}</span>}
+      {hint && (
+        <span
+          className={cn(
+            "text-muted-foreground",
+            smallHint ? "text-xs leading-[1.6]" : "text-sm leading-[1.6]",
+          )}
+        >
+          {hint}
+        </span>
+      )}
     </div>
   );
 }
@@ -107,9 +119,9 @@ function RadioCard({
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-center border border-border bg-card text-left hover:border-line-hover has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-line-strong",
+        "flex cursor-pointer items-center border border-border bg-card text-left transition-[background-color,border-color,box-shadow,scale] duration-150 hover:border-line-hover hover:bg-surface-muted active:scale-[0.98] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-line-strong",
         checked &&
-          "border-accent-line bg-surface-selected text-primary-hover shadow-[inset_0_0_0_1px_var(--accent-line)]",
+          "border-accent-line bg-surface-selected shadow-[inset_0_0_0_1px_var(--accent-line)] hover:border-accent-line hover:bg-surface-selected",
         className,
       )}
     >
@@ -314,7 +326,7 @@ export function NewAgentDialog({
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChangeAction(v)}>
       <DialogContent
-        className="max-h-[92dvh] gap-0 overflow-y-auto p-5 sm:max-w-[720px] sm:px-7 sm:py-[26px]"
+        className="max-h-[92dvh] gap-0 overflow-y-auto p-5 sm:max-w-[720px] sm:px-6 sm:py-5"
         onOpenAutoFocus={(e) => {
           // 默认会聚焦第一张方式卡片,看着像多选中了一张;直接把光标放进要填的输入框
           const field = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
@@ -327,9 +339,11 @@ export function NewAgentDialog({
         }}
       >
         <DialogTitle>新建智能体</DialogTitle>
-        <DialogDescription className="mt-1">建好就是一份草稿，直接进入编排。</DialogDescription>
+        <DialogDescription className="mt-1">
+          建好就是一份自动保存的草稿，直接进入编排，不用先保存。
+        </DialogDescription>
 
-        <fieldset className="mt-4 mb-5 grid grid-cols-2 gap-2 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <fieldset className="mt-4 mb-[18px] grid grid-cols-2 gap-2 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <legend className="sr-only">新建方式</legend>
           {MODES.map((m) => {
             const on = mode === m.key;
@@ -339,17 +353,22 @@ export function NewAgentDialog({
                 name="nw-mode"
                 checked={on}
                 onSelect={() => switchMode(m.key)}
-                className={cn(
-                  "min-h-[84px] flex-col items-stretch gap-1 rounded-md p-3",
-                  m.key === "ai" && !on && "border-border bg-surface-selected",
-                  m.key === "ai" && on && "bg-surface-selected",
-                )}
+                className="min-h-[84px] flex-col items-stretch gap-1 rounded-sm p-3"
               >
-                <span className="flex items-center gap-1.5 text-sm font-semibold">
-                  <m.icon className="size-4" aria-hidden="true" />
+                {/* 推荐方式(设计器)只用橙色图标点出来,不整块浅橙底,免得和「选中」混淆 */}
+                <span
+                  className={cn(
+                    "flex items-center gap-1.5 text-sm font-semibold",
+                    on && "text-primary-hover",
+                  )}
+                >
+                  <m.icon
+                    className={cn("size-4", m.key === "ai" && "text-primary")}
+                    aria-hidden="true"
+                  />
                   {m.title}
                 </span>
-                <span className="text-xs leading-snug text-muted-foreground">{m.desc}</span>
+                <span className="text-xs leading-[1.45] text-muted-foreground">{m.desc}</span>
               </RadioCard>
             );
           })}
@@ -367,7 +386,7 @@ export function NewAgentDialog({
                 <Textarea
                   id="nw-desc"
                   rows={5}
-                  className="min-h-[130px]"
+                  className="min-h-[134px] leading-[1.6]"
                   value={desc}
                   onChange={(e) => {
                     setDesc(e.target.value);
@@ -376,7 +395,7 @@ export function NewAgentDialog({
                   placeholder="比如：做一个审核报销单的助手，读发票和报销单，超过 5000 元提醒部门负责人审批"
                 />
               </Field>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {EXAMPLES.map((t) => (
                   <button
                     key={t}
@@ -385,7 +404,7 @@ export function NewAgentDialog({
                       setDesc(t);
                       setError("");
                     }}
-                    className="min-h-9 rounded-md border border-border bg-surface-row-hover px-3 text-left text-sm hover:border-line-hover max-md:min-h-11"
+                    className="min-h-[34px] rounded-sm border border-border bg-card px-3 py-1.5 text-left text-[13px] leading-[1.6] transition-[border-color,scale] duration-150 hover:border-line-hover active:scale-[0.97] max-md:min-h-11"
                   >
                     {t}
                   </button>
@@ -412,13 +431,14 @@ export function NewAgentDialog({
                 label="ID"
                 htmlFor="nw-id"
                 hint="只能用小写字母、数字和短横线，创建后不能改；API 地址里会用到它。"
+                smallHint
               >
                 <Input
                   id="nw-id"
                   maxLength={36}
                   className="font-mono"
                   value={id}
-                  placeholder="留空自动生成"
+                  placeholder="留空自动生成，例如 agent-7f3a2c"
                   autoCapitalize="off"
                   spellCheck={false}
                   onChange={(e) => {
@@ -447,8 +467,8 @@ export function NewAgentDialog({
                       aria-label={`头像 ${i + 1}`}
                       onClick={() => setAvatar(i)}
                       className={cn(
-                        "grid size-11 place-items-center rounded-full border-2 border-transparent outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong",
-                        avatar === i && "border-foreground",
+                        "grid place-items-center rounded-full border-2 border-transparent p-0.5 outline-none transition-colors hover:border-line-hover focus-visible:ring-[3px] focus-visible:ring-line-strong",
+                        avatar === i && "border-primary hover:border-primary",
                       )}
                     >
                       <AgentAvatar id={`preset-${i}`} icon={formatAvatarIcon(s)} size={36} />
@@ -463,7 +483,7 @@ export function NewAgentDialog({
             <>
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute top-2.5 left-3 size-[18px] text-muted-foreground"
                   aria-hidden="true"
                 />
                 <Input
@@ -471,7 +491,7 @@ export function NewAgentDialog({
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="搜索市场智能体"
                   aria-label="搜索市场智能体"
-                  className="pl-10"
+                  className="pl-[38px]"
                 />
               </div>
               <fieldset className="max-h-[290px] overflow-y-auto rounded-md border border-border">
@@ -500,7 +520,8 @@ export function NewAgentDialog({
                         key={m.id}
                         className={cn(
                           "flex w-full cursor-pointer items-center gap-3 border-b border-line-soft px-3 py-2.5 text-left last:border-0 hover:bg-surface-row-hover has-[:focus-visible]:bg-surface-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-ring",
-                          on && "bg-surface-muted",
+                          on &&
+                            "bg-surface-selected shadow-[inset_3px_0_0_var(--primary)] hover:bg-surface-selected",
                         )}
                       >
                         <input
@@ -530,7 +551,7 @@ export function NewAgentDialog({
                           aria-hidden="true"
                           className={cn(
                             "size-4 shrink-0 rounded-full border-[1.5px] border-control-border",
-                            on && "border-[5px] border-foreground",
+                            on && "border-[5px] border-primary",
                           )}
                         />
                       </label>
@@ -592,7 +613,7 @@ export function NewAgentDialog({
                     );
                   })}
                 </fieldset>
-                {template && <p className="mt-1 text-[13px] font-semibold">将预填</p>}
+                {template && <p className="-mb-2 text-[13px] font-semibold">将预填</p>}
                 {template && (
                   <div className="grid gap-3 md:grid-cols-[200px_minmax(0,1fr)]">
                     <Field label="名称" htmlFor="nw-tn">
@@ -605,7 +626,7 @@ export function NewAgentDialog({
                     </Field>
                     <div className="flex min-w-0 flex-col gap-1.5">
                       <span className="text-sm font-medium">提示词开头</span>
-                      <pre className="max-h-32 overflow-hidden rounded-md border border-border bg-surface-row-hover px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-secondary">
+                      <pre className="rounded-md bg-surface-muted px-3 py-2.5 font-mono text-sm whitespace-pre-wrap">
                         {template.systemPrompt.split("\n").slice(0, 6).join("\n")}
                       </pre>
                     </div>
@@ -617,12 +638,13 @@ export function NewAgentDialog({
               </>
             ))}
 
-          <p aria-live="assertive" className="min-h-5 text-sm text-destructive">
+          {/* 原型 .nw-err:12px 红字,紧贴上面的内容,预留一行高度 */}
+          <p aria-live="assertive" className="-mt-4 min-h-[18px] text-xs text-destructive">
             {error}
           </p>
         </div>
 
-        <DialogFooter className="mt-2 flex-row justify-end gap-2">
+        <DialogFooter className="mt-5 flex-row justify-end gap-2">
           <Button
             variant="outline"
             disabled={busy}

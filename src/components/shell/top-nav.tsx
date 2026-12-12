@@ -1,10 +1,11 @@
 "use client";
 
+import { Coin } from "@/components/icons/coin";
 import { Kbd } from "@/components/ui/kbd";
 import { navFor, spaceOf } from "@/lib/nav/routes";
 import { isAdminView, useMe } from "@/lib/use-me";
 import { cn } from "@/lib/utils";
-import { Coins, Menu, Search } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "./brand-mark";
@@ -13,9 +14,9 @@ import { ThemeToggle } from "./theme-toggle";
 import { PendingBadge, useAdminPending } from "./use-admin-pending";
 import { useBalance } from "./use-balance";
 
-/** 顶栏右侧的白底小块(原型 .credit):搜索、积分 */
+/** 顶栏右侧的白底小块(原型 .credit):搜索、积分;按下轻缩到 0.97 */
 const PILL =
-  "flex h-[34px] items-center gap-2 rounded-sm border border-border bg-card px-3.5 text-[13px] text-foreground shadow-xs transition-colors hover:border-line-hover hover:bg-surface-muted";
+  "flex h-[34px] items-center gap-2 rounded-sm border border-border bg-card px-3.5 text-[13px] text-foreground shadow-xs transition-[color,background-color,border-color,scale] hover:border-line-hover hover:bg-surface-muted active:scale-[0.97]";
 
 /**
  * 全站顶栏(原型 .topnav,与 PawMaaS 同款):56px、画布色 88% 半透明 + 毛玻璃;
@@ -54,7 +55,7 @@ export function TopNav({
             href={s.href}
             aria-current={current === s.key ? "page" : undefined}
             className={cn(
-              "flex h-[34px] items-center rounded-sm px-3.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-foreground active:scale-[0.97]",
+              "flex h-[34px] items-center rounded-sm px-3.5 text-sm font-medium text-ink-secondary transition-[color,background-color,scale] hover:bg-surface-hover hover:text-foreground active:scale-[0.97]",
               current === s.key && "bg-card font-semibold text-foreground shadow-xs hover:bg-card",
             )}
           >
@@ -80,7 +81,7 @@ export function TopNav({
         </button>
         {balance.status === "ok" && (
           <Link href="/account/billing" className={cn(PILL, "max-sm:hidden")} title="积分与套餐">
-            <Coins className="size-4" />
+            <Coin className="size-4" />
             <b className="font-semibold">{balance.available}</b>
             <span className="text-muted-foreground">积分</span>
           </Link>

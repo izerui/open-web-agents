@@ -22,19 +22,18 @@ import { formatCredits, parseCredits } from "@/lib/modules/capabilities/domain/c
 import { peekMe } from "@/lib/use-me";
 import { cn } from "@/lib/utils";
 import {
-  Activity,
   AlertTriangle,
-  Coins,
+  Copy,
   Lock,
   Plus,
-  RefreshCw,
-  ScrollText,
   Search,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Coin } from "@/components/icons/coin";
 import { accountRecordLinks } from "./account-links";
+import { ProtoAudit, ProtoPulse, ProtoRefresh } from "./proto-icons";
 import {
   AdminDrawer,
   AdminPage,
@@ -112,7 +111,7 @@ export function AccountsView() {
   const [creating, setCreating] = useState(false);
   const [groupCreating, setGroupCreating] = useState(false);
   const [groupCount, setGroupCount] = useState<number | null>(null);
-  /** 刚生成的一次性密码（建号或重置），只展示这一次。 */
+  /** 刚建号生成的一次性初始密码，只展示这一次（重置的密码就地显示在详情栏里）。title 是「邮箱（角色）」 */
   const [secret, setSecret] = useState<{ title: string; value: string } | null>(null);
 
   const seq = useRef(0);
@@ -157,7 +156,7 @@ export function AccountsView() {
         tab === "accounts" ? (
           <>
             <Button variant="outline" disabled={loading} onClick={() => void load()}>
-              <RefreshCw className={cn(loading && "animate-spin")} />
+              <ProtoRefresh className={cn(loading && "animate-spin")} />
               刷新
             </Button>
             <Button onClick={() => setCreating(true)}>
@@ -185,8 +184,8 @@ export function AccountsView() {
       }
     >
       <OneTimeSecretDialog
-        title={secret?.title ?? ""}
-        description="这是一次性的密码，关闭后无法再次查看。请当面或私信转交给账号使用者，并提醒其登录后在「账号安全」里修改。"
+        title="账号已创建"
+        description={`${secret?.title ?? ""}的一次性初始密码，只显示这一次。关闭后无法再次查看；忘记了只能重置密码。`}
         secret={secret?.value ?? null}
         onClose={() => setSecret(null)}
       />
@@ -199,7 +198,6 @@ export function AccountsView() {
           loading={loading}
           error={error}
           reload={load}
-          onSecret={setSecret}
         />
       ) : (
         <GroupsPanel
@@ -211,9 +209,9 @@ export function AccountsView() {
       {creating && (
         <CreateAccountDialog
           onClose={() => setCreating(false)}
-          onCreated={async (email, password) => {
+          onCreated={async (email, role, password) => {
             setCreating(false);
-            setSecret({ title: `已创建 ${email}`, value: password });
+            setSecret({ title: `${email}（${role === "admin" ? "管理员" : "普通账号"}）`, value: password });
             await load();
           }}
         />
@@ -230,7 +228,6 @@ function AccountsPanel({
   loading,
   error,
   reload,
-  onSecret,
 }: {
   accounts: Account[];
   /** 全平台账号数;没读到为 null */
@@ -240,13 +237,14 @@ function AccountsPanel({
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
-  onSecret: (s: { title: string; value: string }) => void;
 }) {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   // undefined = 还没选过:列表到了默认看第一个(右侧详情栏常驻,maas 列表页同款);点 × 收起后是 null
   const [selectedId, setSelectedId] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [quotaDraft, setQuotaDraft] = useState<Record<string, string>>({});
+  /** 刚重置出来的一次性密码:只在该账号的详情里显示这一次 */
+  const [resetPw, setResetPw] = useState<{ id: string; value: string } | null>(null);
   const confirm = useConfirm();
   const selfId = peekMe()?.user?.id;
 
@@ -307,15 +305,18 @@ function AccountsPanel({
     if (selectedId === undefined && shown[0]) setSelectedId(shown[0].id);
   }, [selectedId, shown]);
   const selected = accounts.find((a) => a.id === selectedId) ?? null;
+  useEffect(() => {
+    if (resetPw && resetPw.id !== selectedId) setResetPw(null);
+  }, [resetPw, selectedId]);
 
   return (
     <>
       {confirm.dialog}
       <div className="mb-3.5 flex flex-wrap items-center gap-3">
         <label className="relative w-[300px] max-w-full">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground" />
           <Input
-            className="pl-9"
+            className="pl-[38px]"
             value={query}
             onChange={(e) => onQuery(e.target.value)}
             placeholder="按邮箱搜索"
@@ -430,7 +431,7 @@ function AccountsPanel({
                           }}
                           className="flex min-h-7 min-w-0 items-center gap-2 text-left outline-none focus-visible:underline"
                         >
-                          <Initial text={a.email} />
+                          <Initial text={a.email} muted={a.disabled} />
                           <span className="break-all">{a.email}</span>
                           {a.id === selfId && <Badge variant="outline">你自己</Badge>}
                           {a.disabled && <Badge>已停用</Badge>}
@@ -519,16 +520,16 @@ function AccountsPanel({
               },
             });
           }}
+          tempPassword={resetPw?.id === selected.id ? resetPw.value : null}
           onResetPassword={() =>
             confirm.ask({
-              title: `重置 ${selected.email} 的密码？`,
-              description: "旧密码立即失效，系统会生成一个一次性的新密码供你转交。",
+              title: "重置密码？",
+              description: `${selected.email} 的旧密码会立即失效。`,
               confirmLabel: "生成一次性密码",
               onConfirm: async () => {
                 const d = await patch(selected.id, { resetPassword: true }, "密码已重置");
-                if (d?.tempPassword) {
-                  onSecret({ title: `${selected.email} 的新密码`, value: d.tempPassword });
-                }
+                // 原型:新密码就地显示在「重置密码」段里,只显示这一次;换一个账号就收起
+                if (d?.tempPassword) setResetPw({ id: selected.id, value: d.tempPassword });
               },
             })
           }
@@ -588,7 +589,9 @@ function AccountDrawer({
   onToggleRole,
   onResetPassword,
   onToggleDisabled,
+  tempPassword,
 }: {
+  tempPassword: string | null;
   account: Account;
   isSelf: boolean;
   busy: boolean;
@@ -604,7 +607,7 @@ function AccountDrawer({
   const over = isOver(a);
   const roleText = a.role === "admin" ? "管理员" : "普通账号";
   const selfNote = (t: string) =>
-    isSelf ? <p className="mt-2 text-xs text-muted-foreground">{t}</p> : null;
+    isSelf ? <p className="mt-2 text-sm text-muted-foreground">{t}</p> : null;
   return (
     <AdminDrawer
       label={`${a.email} 的详情`}
@@ -614,11 +617,15 @@ function AccountDrawer({
         <div className="flex items-center gap-3">
           <Initial text={a.email} size={44} />
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-base font-semibold">
-              <span className="min-w-0 truncate" title={a.email}>
-                {a.email}
-              </span>
-              {isSelf && <Badge variant="outline">你自己</Badge>}
+            {/* 原型:邮箱完整显示、可换行,「你自己」跟在后面(全角空格隔开) */}
+            <div className="text-base font-semibold break-all">
+              {a.email}
+              {isSelf && (
+                <>
+                  {"\u3000"}
+                  <Badge variant="outline">你自己</Badge>
+                </>
+              )}
             </div>
             <div className="text-xs text-muted-foreground">
               {roleText}，注册于 {dateText(a.createdAt)}
@@ -652,15 +659,16 @@ function AccountDrawer({
             ），还没按积分重设。重设（或留空保存为不限）前该账号不能发起运行。
           </p>
         )}
+        {/* 原型 .drawer.docked .row 换行:输入框占满一行,「保存」落在下一行 */}
         <form
-          className="flex items-center gap-2"
+          className="flex flex-wrap items-center gap-x-2.5 gap-y-2"
           onSubmit={async (e) => {
             e.preventDefault();
             setQuotaError((await onSaveQuota(quota.trim())) ?? "");
           }}
         >
           <Input
-            className="flex-1"
+            className="w-full"
             inputMode="decimal"
             aria-label="月度上限（积分）"
             placeholder="不限"
@@ -674,7 +682,7 @@ function AccountDrawer({
             保存
           </Button>
         </form>
-        {quotaError && <p className="mt-1.5 text-xs text-destructive">{quotaError}</p>}
+        {quotaError && <p className="mt-1 text-xs text-destructive">{quotaError}</p>}
       </DrawerSection>
 
       <DrawerSection title="角色">
@@ -699,19 +707,39 @@ function AccountDrawer({
 
       <DrawerSection
         title="重置密码"
-        desc="生成新的一次性密码，旧密码立即失效，本人下次登录后需要改密码。"
+        desc="生成新的一次性密码，旧密码立即失效，本人下次登录时需要改密码。"
       >
-        <Button size="sm" variant="outline" disabled={isSelf || busy} onClick={onResetPassword}>
-          生成一次性密码
-        </Button>
+        {tempPassword ? (
+          <>
+            {/* 原型 .keybox:深色底等宽字,右侧复制 */}
+            <div className="mb-2 flex items-center gap-3 rounded-sm bg-surface-dark py-3.5 pr-3.5 pl-4 font-mono text-sm break-all text-on-dark-strong">
+              <span className="min-w-0 flex-1">{tempPassword}</span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(tempPassword)
+                    .then(() => toast.success("已复制一次性密码"))
+                    .catch(() => toast.error("复制失败,请手动选择文本"))
+                }
+              >
+                <Copy className="size-3.5" />
+                复制
+              </Button>
+            </div>
+            <p className="text-sm text-warning-text">只显示这一次，请当面或私信转交给本人。</p>
+          </>
+        ) : (
+          <Button size="sm" variant="outline" disabled={isSelf || busy} onClick={onResetPassword}>
+            生成一次性密码
+          </Button>
+        )}
+        {selfNote("你自己的密码请到「账号安全」修改。")}
         {isSelf && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            你自己的密码请到{" "}
-            <Link href="/account/security" className="underline underline-offset-2">
-              账号安全
-            </Link>{" "}
-            修改。
-          </p>
+          <Link href="/account/security" className="text-xs text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current">
+            去账号安全
+          </Link>
         )}
       </DrawerSection>
 
@@ -739,26 +767,26 @@ function AccountDrawer({
         <div className="flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline">
             <Link href={accountRecordLinks(a.id).billing}>
-              <Coins />
+              <Coin className="size-3.5" />
               积分账户
             </Link>
           </Button>
           <Button asChild size="sm" variant="outline">
             <Link href={accountRecordLinks(a.id).runs}>
-              <Activity />
+              <ProtoPulse className="size-3.5" />
               平台运行
             </Link>
           </Button>
           <Button asChild size="sm" variant="outline">
             <Link href={accountRecordLinks(a.id).audit}>
-              <ScrollText />
+              <ProtoAudit className="size-3.5" />
               操作记录
             </Link>
           </Button>
         </div>
       </DrawerSection>
 
-      <p className="flex items-start gap-2 rounded-md bg-band px-3 py-2.5 text-[13px] text-muted-foreground">
+      <p className="mt-2 flex items-start gap-2 rounded-md bg-surface-selected px-3 py-2.5 text-[13px] text-muted-foreground">
         <Lock className="mt-0.5 size-4 shrink-0" />
         会话是私有的，管理员也看不到这个账号的对话内容。
       </p>
@@ -771,7 +799,7 @@ function CreateAccountDialog({
   onCreated,
 }: {
   onClose: () => void;
-  onCreated: (email: string, password: string) => void;
+  onCreated: (email: string, role: "user" | "admin", password: string) => void;
 }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"user" | "admin">("user");
@@ -782,13 +810,19 @@ function CreateAccountDialog({
       <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
           <DialogTitle>创建账号</DialogTitle>
-          <DialogDescription>创建后会生成一次性初始密码，本人首次登录后修改。</DialogDescription>
+          <DialogDescription>创建后会生成一次性初始密码，本人首次登录时修改。</DialogDescription>
         </DialogHeader>
         <form
+          noValidate
           className="grid gap-3.5"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!email.trim() || saving) return;
+            if (saving) return;
+            // 原型:按钮一直可点,点了再就地提示
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) {
+              setError("请输入有效的邮箱");
+              return;
+            }
             setSaving(true);
             setError("");
             try {
@@ -800,28 +834,31 @@ function CreateAccountDialog({
                   body: JSON.stringify({ email: email.trim(), role }),
                 },
               );
-              onCreated(d.account.email, d.tempPassword);
+              onCreated(d.account.email, role, d.tempPassword);
             } catch (err) {
               setError(errorText(err));
               setSaving(false);
             }
           }}
         >
-          <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+          <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
             <span>
-              邮箱 <span className="text-destructive">*</span>
+              邮箱 <span className="font-medium text-destructive">*</span>
             </span>
             <Input
               type="email"
-              required
               autoFocus
               autoComplete="off"
               placeholder="name@company.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={error ? true : undefined}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError("");
+              }}
             />
           </label>
-          <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+          <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
             角色
             <NativeSelect
               value={role}
@@ -831,13 +868,20 @@ function CreateAccountDialog({
               <option value="admin">管理员</option>
             </NativeSelect>
           </label>
-          {error && <p className="text-sm text-destructive">创建失败：{error}</p>}
+          {error && <p className="-mt-2 text-xs text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
               取消
             </Button>
-            <Button type="submit" disabled={saving || !email.trim()}>
-              {saving ? "创建中…" : "创建"}
+            <Button type="submit" disabled={saving}>
+              {saving ? (
+                <>
+                  <Spinner className="size-4" />
+                  创建中
+                </>
+              ) : (
+                "创建"
+              )}
             </Button>
           </DialogFooter>
         </form>

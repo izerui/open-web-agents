@@ -64,6 +64,7 @@ import {
   Eye,
   File,
   GitBranch,
+  MessageSquare,
   Minus,
   RotateCcw,
   Search,
@@ -77,23 +78,6 @@ import {
 import { CallStateIcon, Spin, callStateOf } from "./chat-bits";
 
 // ─────────────────────────── 工具函数 ───────────────────────────
-
-function formatWorkingTimer(startIso: string, endIso: string): string | null {
-  const startedAtMs = Date.parse(startIso);
-  const endedAtMs = Date.parse(endIso);
-  if (!Number.isFinite(startedAtMs) || !Number.isFinite(endedAtMs)) return null;
-  const elapsedSeconds = Math.max(0, Math.floor((endedAtMs - startedAtMs) / 1000));
-  if (elapsedSeconds < 60) return `${elapsedSeconds}s`;
-  const hours = Math.floor(elapsedSeconds / 3600);
-  const minutes = Math.floor((elapsedSeconds % 3600) / 60);
-  const seconds = elapsedSeconds % 60;
-  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-  return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
-}
-
-function formatWorkingTimerNow(startIso: string): string {
-  return formatWorkingTimer(startIso, new Date().toISOString()) ?? "0s";
-}
 
 const SHELL_TOOLS = new Set(["bash", "bashoutput"]);
 
@@ -162,24 +146,6 @@ function clock(iso?: string): string | null {
 
 // ─────────────────────────── 过程块 ───────────────────────────
 
-function WorkingTimer({ createdAt }: { createdAt: string }) {
-  const textRef = useRef<HTMLSpanElement>(null);
-  const initialText = formatWorkingTimerNow(createdAt);
-  useEffect(() => {
-    const update = () => {
-      if (textRef.current) textRef.current.textContent = formatWorkingTimerNow(createdAt);
-    };
-    update();
-    const id = setInterval(update, 1000);
-    return () => clearInterval(id);
-  }, [createdAt]);
-  return (
-    <span ref={textRef} className="tabular-nums">
-      {initialText}
-    </span>
-  );
-}
-
 /** 思考块:左侧细线,默认收起;正在思考的那一段显示转圈。 */
 const ThinkBlock = memo(function ThinkBlock({
   text,
@@ -194,7 +160,8 @@ const ThinkBlock = memo(function ThinkBlock({
   const label = subagent ? `子代理 ${subagent} 的思考` : "思考过程";
   if (live && !text.trim()) {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      // 原型 .ch-live:转圈 + 文字扫光
+      <div className="ch-live flex items-center gap-2 text-sm text-muted-foreground">
         <Spin />
         正在思考…
       </div>
@@ -214,11 +181,11 @@ const ThinkBlock = memo(function ThinkBlock({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-[26px] items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+        className="inline-flex min-h-[26px] items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
       >
-        {live ? <Spin className="size-3.5 border-[1.5px]" /> : <Sparkles className="size-3.5" />}
+        {live ? <Spin className="size-3.5" /> : <Sparkles className="size-3.5" />}
         {live ? "正在思考…" : label}
-        <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
+        <ChevronRight className={cn("size-[13px] transition-transform duration-200", open && "rotate-90")} />
       </button>
       {open && (
         <div className="whitespace-pre-wrap break-words pt-0.5 pb-1 text-sm leading-[1.7] text-ink-tag">
@@ -309,7 +276,7 @@ const ToolsCard = memo(function ToolsCard({
         )}
         <ChevronRight
           className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-transform",
+            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200",
             open && "rotate-90",
           )}
         />
@@ -331,7 +298,7 @@ const ToolsCard = memo(function ToolsCard({
                     else setInline((cur) => (cur === locator ? null : locator));
                   }}
                   className={cn(
-                    "flex min-h-[34px] w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-surface-well",
+                    "flex min-h-[34px] w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm transition-colors hover:bg-surface-hover active:bg-surface-hover-strong",
                     on && "bg-surface-selected shadow-[inset_3px_0_0_var(--primary)]",
                   )}
                 >
@@ -392,10 +359,10 @@ function formatLeft(ms: number): string {
 }
 
 const STATE_TEXT: Record<QuestionState["kind"], string> = {
-  pending: "待回答",
+  pending: "等你回答",
   waiting: "等待中",
   answered: "已回答",
-  declined: "未回答（你选择了不回答）",
+  declined: "未回答",
   invalid: "提问无效",
   unanswered: "未回答",
   legacy: "历史提问",
@@ -407,7 +374,7 @@ function stateNote(kind: QuestionState["kind"]): string {
     case "waiting":
       return "已提交，智能体正在读取你的回答";
     case "declined":
-      return "智能体按自己的判断继续";
+      return "你选择了不回答，智能体按默认口径继续";
     case "invalid":
       return "这次提问的格式不合规，没有送到你面前，智能体已继续";
     case "unanswered":
@@ -546,22 +513,30 @@ function QuestionBlock({
           : "border-border bg-surface-muted",
       )}
     >
-      <div className={cn("flex flex-wrap items-center gap-1.5 text-[13px]", tone)}>
+      {/* 原型 .askc .hd2;灰色的几种(.hd2.mut)带文字扫光 */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-1.5 text-[13px]",
+          tone,
+          tone === "text-muted-foreground" && "hd2 mut",
+        )}
+      >
         {state.kind === "waiting" ? (
-          <Spin className="size-3.5 border-[1.5px]" />
+          <Spin className="size-[13px] border-[1.5px]" />
         ) : (
           <StateIcon className="size-3.5" />
         )}
         <span>
-          <span data-testid="question-state" className="font-medium">
+          <span data-testid="question-state">
             {STATE_TEXT[state.kind]}
           </span>
           {state.kind === "answered" && answeredAt !== undefined && (
             <span className="tabular-nums">，{clockOf(answeredAt)}</span>
           )}
           {pending ? (
-            <span className="tabular-nums">
-              ，剩余 {formatLeft(pending.expiresAt - now)}，超时后由智能体自行判断
+            <span>
+              ，剩余 <b className="font-semibold tabular-nums">{formatLeft(pending.expiresAt - now)}</b>
+              ，超时后由智能体自行判断
             </span>
           ) : stateNote(state.kind) ? (
             <span>，{stateNote(state.kind)}</span>
@@ -598,8 +573,11 @@ function QuestionBlock({
                       title={o.description}
                       onClick={() => toggle(qi, o.label, q.multiSelect === true)}
                       className={cn(
-                        "min-h-[34px] rounded-md border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] max-md:min-h-11 max-md:w-full max-md:text-[15px]",
-                        interactive && !busy ? "hover:border-line-hover" : "cursor-default",
+                        /* 原型 .opt:白底描边 8px 圆角;悬停边加深浅底;按下缩一点;不可点时文字转灰 */
+                        "min-h-[34px] rounded-sm border border-border bg-card px-3 py-1.5 text-left text-[13px] transition-[color,background-color,border-color,box-shadow,scale] max-md:min-h-11 max-md:w-full max-md:text-[15px]",
+                        interactive && !busy
+                          ? "hover:border-line-hover hover:bg-surface-muted active:scale-[0.97]"
+                          : "cursor-default text-ink-tag",
                         on &&
                           "border-accent-line bg-surface-selected text-primary-hover shadow-[inset_0_0_0_1px_var(--accent-line)]",
                       )}
@@ -615,7 +593,7 @@ function QuestionBlock({
                     disabled={busy}
                     onClick={() => toggleOther(qi, q.multiSelect === true)}
                     className={cn(
-                      "min-h-[34px] rounded-md border border-border bg-surface-subtle px-3 py-1.5 text-left text-[13px] hover:border-line-hover max-md:min-h-11 max-md:w-full max-md:text-[15px]",
+                      "min-h-[34px] rounded-sm border border-border bg-card px-3 py-1.5 text-left text-[13px] transition-[color,background-color,border-color,box-shadow,scale] hover:border-line-hover hover:bg-surface-muted active:scale-[0.97] max-md:min-h-11 max-md:w-full max-md:text-[15px]",
                       otherOpen[qi] &&
                         "border-accent-line bg-surface-selected text-primary-hover shadow-[inset_0_0_0_1px_var(--accent-line)]",
                     )}
@@ -650,10 +628,12 @@ function QuestionBlock({
           <Button
             type="button"
             size="sm"
+            variant={pending ? "default" : "outline"}
             onClick={() => void submit()}
             disabled={!complete || busy}
             className={cn("max-md:h-11 max-md:flex-1", pending && "owa-pulse-btn")}
           >
+            {!pending && complete && <MessageSquare />}
             {!complete ? "请先回答每个问题" : pending ? "提交回答" : "作为新消息发送"}
           </Button>
           {pending ? (
@@ -668,7 +648,7 @@ function QuestionBlock({
               不回答
             </Button>
           ) : (
-            <span className="text-sm text-muted-foreground">把你的选择当成一条新消息发出去</span>
+            <span className="text-xs text-muted-foreground">把问题和你的选择当成一条新消息发出去</span>
           )}
         </div>
       )}
@@ -710,10 +690,10 @@ function AnsweredOptions({
               key={o.label}
               title={o.description}
               className={cn(
-                "inline-flex min-h-[34px] items-center gap-1 rounded-md border px-3 py-1.5 text-[13px]",
+                "inline-flex min-h-[34px] items-center gap-1 rounded-sm border px-3 py-1.5 text-[13px]",
                 on
-                  ? "border-accent-line bg-surface-selected text-primary-hover shadow-[inset_0_0_0_1px_var(--accent-line)]"
-                  : "border-border bg-surface-subtle text-muted-foreground",
+                  ? "border-accent-line bg-surface-selected text-foreground shadow-[inset_0_0_0_1px_var(--accent-line)]"
+                  : "border-border bg-card text-ink-tag",
               )}
             >
               {on && <Check className="size-3.5" />}
@@ -746,7 +726,7 @@ function ResultCard({ event }: { event: Extract<AgentEvent, { kind: "result" }> 
           结构化结果
           <button
             type="button"
-            className="ml-auto inline-flex h-[30px] items-center gap-1 rounded-sm px-2.5 text-[13px] font-normal text-ink-secondary hover:bg-success-soft"
+            className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-ink-secondary transition-[color,background-color,scale] hover:bg-surface-hover hover:text-foreground active:scale-[0.97]"
             onClick={() =>
               void navigator.clipboard.writeText(json).then(
                 () => toast.success("已复制结构化结果"),
@@ -943,6 +923,11 @@ const TurnView = memo(function TurnView({
     pendingQuestions?.some((p) => q.toolUseId && p.toolUseId === q.toolUseId),
   );
   const at = clock(turn.startedAt);
+  // 最后一块正是还在流的思考:思考块里已经显示「正在思考…」
+  const thinkingLive =
+    turn.running &&
+    lastBlock?.kind === "activity" &&
+    lastBlock.items.at(-1)?.kind === "thinking";
   const waitingTool = turn.running
     ? blocks
         .flatMap((b) => (b.kind === "activity" ? b.items : []))
@@ -960,7 +945,7 @@ const TurnView = memo(function TurnView({
           {branchText ?? "从上文某轮分叉重跑"}
         </p>
       )}
-      <div className="max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[14px_14px_4px_14px] bg-user-bubble px-3.5 py-2 text-[14.5px] leading-[1.6] max-md:max-w-[88%] max-md:text-base">
+      <div className="max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[14px_14px_4px_14px] bg-user-bubble px-3.5 py-[9px] text-[14.5px] leading-[1.6] max-md:max-w-[88%] max-md:text-base">
         {promptText}
         {files.length > 0 && (
           <span className="mt-1.5 flex flex-wrap gap-1.5">
@@ -1102,7 +1087,7 @@ const TurnView = memo(function TurnView({
               className="max-w-[72%] self-end rounded-[14px_14px_4px_14px] border border-dashed border-line-dashed bg-surface-row-hover px-3.5 py-2 text-sm max-md:max-w-[88%]"
             >
               <div className="mb-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Spin className="size-3 border-[1.5px]" />
+                <Spin className="size-[11px] border-[1.5px]" />
                 已提交，等待智能体接收
               </div>
               <span className="whitespace-pre-wrap break-words">{steer.text}</span>
@@ -1111,20 +1096,14 @@ const TurnView = memo(function TurnView({
 
           {resultEvent && <ResultCard event={resultEvent} />}
 
-          {turn.running && !waitingOnQuestion && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          {/* 运行中的进度行(原型 .ch-live,文字扫光):正在思考时思考块自己就是这一行,不重复 */}
+          {turn.running && !waitingOnQuestion && !thinkingLive && (
+            <div className="ch-live flex items-center gap-2 text-sm text-muted-foreground">
               <Spin />
               {waitingTool ? (
                 <span>等你确认 {waitingTool} 后继续</span>
               ) : (
-                <span>
-                  正在处理
-                  {turn.startedAt && (
-                    <>
-                      ，已用 <WorkingTimer createdAt={turn.startedAt} />
-                    </>
-                  )}
-                </span>
+                <span>{blocks.length === 0 ? "正在思考…" : "正在生成…"}</span>
               )}
             </div>
           )}
@@ -1139,7 +1118,7 @@ const TurnView = memo(function TurnView({
               {allText && (
                 <button
                   type="button"
-                  className="inline-flex h-[30px] items-center gap-1 rounded-sm px-2.5 text-[13px] text-ink-secondary hover:bg-surface-hover max-md:h-11"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-ink-secondary transition-[color,background-color,scale] hover:bg-surface-hover hover:text-foreground active:scale-[0.97] max-md:h-11"
                   onClick={() => {
                     void navigator.clipboard.writeText(allText).then(
                       () => toast.success("回复已复制"),
@@ -1154,7 +1133,7 @@ const TurnView = memo(function TurnView({
               {turn.runId && onRerun && !readOnly && (
                 <button
                   type="button"
-                  className="inline-flex h-[30px] items-center gap-1 rounded-sm px-2.5 text-[13px] text-ink-secondary hover:bg-surface-hover max-md:h-11"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-ink-secondary transition-[color,background-color,scale] hover:bg-surface-hover hover:text-foreground active:scale-[0.97] max-md:h-11"
                   onClick={() => onRerun(turnIndex)}
                 >
                   <RotateCcw className="size-3.5" />
@@ -1234,7 +1213,7 @@ function RerunDialog({
               这一轮的附件照样带上：{files.join("、")}
             </p>
           )}
-          <p className="flex items-center gap-2 rounded-md bg-surface-selected px-3 py-2 text-sm text-ink-secondary">
+          <p className="flex items-center gap-2 rounded-md bg-surface-muted px-3 py-2 text-sm text-ink-secondary">
             <Coins className="size-4 shrink-0" />
             重跑会重新调用模型并计费{estimate ? `，${estimate}` : ""}
           </p>
@@ -1436,8 +1415,8 @@ export function ChatThread({
           if (["ArrowUp", "PageUp", "Home"].includes(event.key)) enterFreeScrolling();
         }}
         className={cn(
-          "h-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain px-3 sm:pl-9",
-          turns.length > 1 ? "sm:pr-16" : "sm:pr-9",
+          // 原型 .ch-stream:左 36、右 64(给轮次导航留位)
+          "h-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain px-3 sm:pr-16 sm:pl-9",
         )}
       >
         <div
@@ -1455,12 +1434,13 @@ export function ChatThread({
                 ref={virtualizer.measureElement}
                 data-index={virtualRow.index}
                 className={cn(
-                  "absolute left-0 top-0 w-full pt-[22px]",
-                  virtualRow.index > 0 && "border-t border-dashed border-border",
+                  // 原型:首轮上留 22;之后每轮虚线分隔、线下 18;末轮下留 28
+                  "absolute left-0 top-0 w-full",
+                  virtualRow.index > 0 ? "border-t border-dashed border-border pt-[18px]" : "pt-[22px]",
                 )}
                 style={{ transform: `translateY(${virtualRow.start}px)` }}
               >
-                <div className="pb-[18px]">
+                <div className={virtualRow.index === turns.length - 1 ? "pb-7" : "pb-[18px]"}>
                   <TurnView
                     turn={turn}
                     turnIndex={virtualRow.index}
@@ -1497,7 +1477,7 @@ export function ChatThread({
       {turns.length > 1 && (
         <nav
           aria-label="轮次导航"
-          className="absolute top-1/2 right-3 z-10 hidden max-h-[60%] -translate-y-1/2 flex-col gap-1 overflow-y-auto rounded-md border border-border bg-card p-[5px] sm:flex"
+          className="absolute top-1/2 right-3 z-10 hidden max-h-[60%] -translate-y-1/2 flex-col gap-1 overflow-y-auto rounded-md border border-border bg-card p-[5px] shadow-card sm:flex"
         >
           {railIndexes.map((index) => {
             const turn = turns[index];
@@ -1507,9 +1487,10 @@ export function ChatThread({
                 key={turnKeyOf(turn, index)}
                 type="button"
                 className={cn(
-                  "h-[26px] w-7 shrink-0 rounded-md text-xs text-muted-foreground tabular-nums hover:bg-surface-well hover:text-foreground",
+                  /* 原型 .ch-rail button:5px 圆角;当前轮浅橙底深橙字 */
+                  "h-[26px] w-7 shrink-0 rounded-xs text-xs text-muted-foreground tabular-nums transition-colors hover:bg-surface-hover hover:text-foreground active:bg-surface-hover-strong",
                   index === currentTurn &&
-                    "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
+                    "bg-surface-selected font-semibold text-primary-hover hover:bg-surface-selected hover:text-primary-hover",
                 )}
                 title={`第 ${index + 1} 轮：${turn.prompt.slice(0, 40)}`}
                 aria-label={`跳到第 ${index + 1} 轮`}
@@ -1530,7 +1511,7 @@ export function ChatThread({
       {scrollMode !== "following" && (
         <button
           type="button"
-          className="absolute bottom-3 left-1/2 z-20 flex h-[34px] -translate-x-1/2 items-center gap-1.5 rounded-sm border border-border bg-card px-3.5 text-[13px] shadow-pop hover:bg-surface-selected"
+          className="absolute bottom-3 left-1/2 z-20 flex h-[34px] -translate-x-1/2 items-center gap-1.5 rounded-sm border border-border bg-card px-3.5 text-[13px] font-medium shadow-pop transition-[background-color,border-color,scale] hover:border-line-hover hover:bg-surface-muted active:scale-[0.97]"
           aria-label="回到最新消息"
           onClick={() => scrollToEnd(true)}
         >

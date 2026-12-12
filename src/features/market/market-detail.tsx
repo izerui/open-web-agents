@@ -5,6 +5,7 @@ import { BlurInText, useLongPage } from "@/components/motion/effects";
 import { AppShell } from "@/components/shell/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton as Bar } from "@/components/ui/skeleton";
 import { modelOf, useModelCatalog } from "@/features/builder/model-select";
 import { creditsText, perStandard } from "@/features/models/model-shared";
 import { errorText, fetchJson } from "@/lib/fetch-json";
@@ -15,11 +16,21 @@ import {
 } from "@/lib/modules/market/domain/catalog";
 import { formatPerRun, formatUseCount } from "@/lib/modules/market/domain/display";
 import { cn } from "@/lib/utils";
-import { Braces, ChevronLeft, ChevronRight, Copy, MessageSquare, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  Braces,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  MessageSquare,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MarketActions, useAgentActions } from "./market-actions";
+import { StateCard } from "./state-card";
 
 const CATEGORY_NAME = new Map<string, string>(MARKET_CATEGORIES.map((c) => [c.id, c.name]));
 
@@ -79,7 +90,7 @@ export function MarketDetail({ id }: { id: string }) {
       <div className="w-full px-10 pt-[22px] pb-16 max-md:px-5">
         <Link
           href="/"
-          className="-ml-2 inline-flex h-[34px] items-center gap-1.5 rounded-full pr-3 pl-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground max-md:h-11"
+          className="-ml-2 inline-flex h-[34px] items-center gap-1.5 rounded-sm pr-3 pl-2 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground max-md:h-11"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
           返回探索
@@ -87,13 +98,24 @@ export function MarketDetail({ id }: { id: string }) {
         {state.kind === "loading" ? (
           <Skeleton />
         ) : state.kind === "missing" ? (
-          <StateCard title="没有找到这个智能体" text="它可能已经下架，或者链接有误。">
+          <StateCard
+            icon={<Search />}
+            title="没有找到这个智能体"
+            text="它可能已经下架，或者链接有误。"
+            className="mt-6 py-14"
+          >
             <Button asChild className="max-md:h-11">
               <Link href="/">回到探索</Link>
             </Button>
           </StateCard>
         ) : state.kind === "error" ? (
-          <StateCard title="详情加载失败" text={state.message}>
+          <StateCard
+            icon={<AlertTriangle />}
+            tone="error"
+            title="详情加载失败"
+            text={state.message}
+            className="mt-6 py-14"
+          >
             <Button variant="outline" asChild className="max-md:h-11">
               <Link href="/">回到探索</Link>
             </Button>
@@ -110,48 +132,33 @@ export function MarketDetail({ id }: { id: string }) {
   );
 }
 
-function StateCard({
-  title,
-  text,
-  children,
-}: {
-  title: string;
-  text: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="mt-6 rounded-lg border border-line-soft bg-card shadow-card px-6 py-14 text-center">
-      <p className="mb-1.5 font-display text-[22px] font-semibold">{title}</p>
-      <p className="mb-[18px] text-[15px] text-muted-foreground">{text}</p>
-      <div className="flex flex-wrap justify-center gap-2">{children}</div>
-    </div>
-  );
-}
-
+/* 加载占位(原型 .md-skel):按真实版式画灰条,浅灰光带扫过 */
 function Skeleton() {
-  const bar = "animate-pulse rounded-md bg-muted";
   return (
     <div aria-busy="true">
       <div className="flex items-center gap-[26px] border-b border-border pt-[22px] pb-[30px]">
-        <div className={cn(bar, "size-28 shrink-0 rounded-full max-md:size-[72px]")} />
-        <div className="flex-1 space-y-3">
-          <div className={cn(bar, "h-9 w-72 max-w-full")} />
-          <div className={cn(bar, "h-4 w-52 max-w-full")} />
-          <div className={cn(bar, "h-[22px] w-80 max-w-full")} />
+        <Bar className="size-28 shrink-0 rounded-full max-md:size-[72px]" />
+        <div className="flex-1">
+          <Bar className="h-9 w-[280px] max-w-full" />
+          <Bar className="mt-3 h-4 w-[200px] max-w-full" />
+          <Bar className="mt-3.5 h-[22px] w-80 max-w-full" />
         </div>
       </div>
       {/* 与正文同样的两栏:左边几行说明和示例问题卡,右边价格卡 */}
       <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-10 pt-[30px] max-lg:grid-cols-1">
         <div>
-          <div className={cn(bar, "h-[18px] w-[90%]")} />
-          <div className={cn(bar, "mt-2.5 h-[18px] w-[80%]")} />
-          <div className={cn(bar, "mt-[30px] h-[52px] rounded-md")} />
-          <div className={cn(bar, "mt-2 h-[52px] rounded-md")} />
+          <Bar className="h-[18px] w-[90%]" />
+          <Bar className="mt-2.5 h-[18px] w-[80%]" />
+          <Bar className="mt-[30px] h-[52px]" />
+          <Bar className="mt-2 h-[52px]" />
         </div>
-        <div className={cn(bar, "h-[220px] rounded-lg")} />
+        <Bar className="h-[220px] rounded-lg" />
       </div>
-      <p className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-        <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-foreground" />
+      <p className="mt-6 flex items-center justify-center gap-2.5 text-sm text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className="size-4 animate-spin rounded-full border-2 border-border border-t-primary"
+        />
         正在加载…
       </p>
     </div>
@@ -169,10 +176,10 @@ function Detail({ agent }: { agent: MarketAgent }) {
 
   return (
     <>
-      <div className="flex items-center gap-[26px] border-b border-border pt-[22px] pb-[30px] max-md:flex-col max-md:items-start max-md:gap-4">
+      <div className="flex animate-[owa-rise_.3s_ease-out] items-center gap-[26px] border-b border-border pt-[22px] pb-[30px] max-md:flex-col max-md:items-start max-md:gap-4">
         <AgentAvatar id={agent.id} icon={agent.icon} size={112} className="max-md:size-[72px]" />
         <div className="min-w-0 flex-1">
-          <h1 className="mb-1.5 font-display text-[40px] leading-tight font-semibold break-words max-md:text-[28px]">
+          <h1 className="mb-1.5 font-display text-[40px] leading-[1.2] font-semibold break-words max-md:text-[28px]">
             <BlurInText>{agent.name}</BlurInText>
           </h1>
           <p className="text-[15px] text-muted-foreground">
@@ -234,11 +241,11 @@ function Detail({ agent }: { agent: MarketAgent }) {
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void start(agent.id, { question: text })}
-                      className="flex min-h-[52px] w-full items-center gap-3 rounded-md border border-border bg-card px-4 py-3 text-left text-[15px] hover:border-line-hover hover:shadow-card disabled:opacity-60"
+                      className="group flex w-full items-center gap-3 rounded-md border border-border bg-card px-4 py-3.5 text-left text-[15px] transition-[background-color,border-color,scale] duration-150 hover:border-line-hover hover:bg-surface-muted active:scale-[.99] disabled:opacity-60"
                     >
                       <MessageSquare className="size-[18px] shrink-0" aria-hidden="true" />
                       <span className="min-w-0 flex-1 break-words">{text}</span>
-                      <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground max-sm:hidden">
+                      <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground group-hover:text-primary max-sm:hidden">
                         直接开始对话
                         <ChevronRight className="size-3.5" aria-hidden="true" />
                       </span>
@@ -308,9 +315,9 @@ function VersionNotes({ agent, published }: { agent: MarketAgent; published: str
         },
       ];
   return (
-    <ol className="space-y-3">
+    <ol>
       {list.map((v) => (
-        <li key={v.version} className="border-b border-line-soft pb-3 last:border-b-0 last:pb-0">
+        <li key={v.version} className="border-b border-line-soft py-2.5 last:border-b-0">
           <div className="flex items-center gap-2 text-sm">
             <b className="font-display font-semibold text-base">v{v.version}</b>
             {v.date && <span className="text-muted-foreground">{v.date}</span>}
@@ -320,9 +327,16 @@ function VersionNotes({ agent, published }: { agent: MarketAgent; published: str
               </Badge>
             )}
           </div>
-          <p className="mt-1.5 text-sm break-words whitespace-pre-line text-ink-secondary">
-            {v.note || "作者没有写这一版的说明。"}
-          </p>
+          {/* 原型 .md-ver ul:每行一条,带圆点 */}
+          <ul className="mt-1.5 list-disc pl-[18px] text-sm break-words text-ink-secondary">
+            {(v.note || "作者没有写这一版的说明。")
+              .split(/\n+/)
+              .filter((line) => line.trim())
+              .map((line, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 同一版说明里的行,可能重复
+                <li key={i}>{line.replace(/^\s*[-*•]\s*/, "")}</li>
+              ))}
+          </ul>
         </li>
       ))}
     </ol>
@@ -424,7 +438,7 @@ function PriceCard({ agent, price }: { agent: MarketAgent; price: string | null 
       {balance !== null && <Kv label="你的余额">{balance} 积分</Kv>}
       <Link
         href="/account/prices"
-        className="mt-1 inline-block text-[13px] underline underline-offset-[3px] hover:decoration-current"
+        className="text-xs text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current"
       >
         查看全部模型价格
       </Link>

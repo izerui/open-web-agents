@@ -5,13 +5,15 @@ import { Marquee } from "@/components/motion/effects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MarketActions } from "@/features/market/market-actions";
+import { StateCard } from "@/features/market/state-card";
 import { ModelPrice } from "@/features/models/model-price";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { MARKET_CATEGORIES, type MarketAgent } from "@/lib/modules/market/domain/catalog";
 import { formatPerRun, formatUseCount } from "@/lib/modules/market/domain/display";
-import { Plus, RefreshCw, Search, Sparkles } from "lucide-react";
+import { AlertTriangle, Plus, RefreshCw, Search, Sparkles, Store } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -63,23 +65,31 @@ export function MarketSection() {
   return (
     <section
       data-reveal
-      className="px-20 pt-12 pb-16 max-lg:px-8 max-md:px-5 max-md:pt-9"
+      className="px-20 pt-12 pb-[60px] max-lg:px-8 max-md:px-5 max-md:pt-9"
       aria-labelledby="market-title"
     >
-      <h2 id="market-title" className="font-display text-4xl font-semibold max-md:text-[28px]">
+      <h2
+        id="market-title"
+        className="font-display text-4xl leading-[1.6] font-semibold max-md:text-[28px]"
+      >
         招募你的 AI 同事
       </h2>
-      <p className="mt-1.5 text-base text-muted-foreground">
+      <p className="mt-1.5 text-base leading-[1.6] text-muted-foreground">
         管理员上架的智能体，点开就能聊，也可以克隆一份改成自己的，或者用 API 接进你的系统。
       </p>
       {/* 市场正在被用(原型 #marquee):上架的智能体排成一行向左滚,悬停暂停,点开进详情 */}
       {items.length > 0 && (
         <Marquee>
           {items.map((m) => (
-            <Link key={m.id} href={`/market/${encodeURIComponent(m.id)}`} className="it">
+            <Link
+              key={m.id}
+              href={`/market/${encodeURIComponent(m.id)}`}
+              className="it transition-[border-color] duration-150"
+            >
               <AgentAvatar id={m.id} icon={m.icon} size={28} />
               <b>{m.name}</b>
-              {formatUseCount(m.useCount)}
+              {/* 原型跑马灯只写次数(「1.8 万次」),卡片标签才带「使用」 */}
+              {formatUseCount(m.useCount).replace(/使用$/, "")}
             </Link>
           ))}
         </Marquee>
@@ -139,7 +149,7 @@ export function MarketSection() {
           aria-label="刷新市场"
           disabled={loading}
           onClick={reload}
-          className="max-md:size-11"
+          className="size-[38px] font-normal text-ink-secondary hover:text-foreground max-md:size-11"
         >
           <RefreshCw />
         </Button>
@@ -147,8 +157,11 @@ export function MarketSection() {
 
       {loading ? (
         <>
-          <p className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-foreground" />
+          <p className="mb-3 flex items-center gap-2.5 text-sm text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className="size-4 animate-spin rounded-full border-2 border-border border-t-primary"
+            />
             正在加载…
           </p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))] gap-4">
@@ -157,22 +170,27 @@ export function MarketSection() {
                 key={key}
                 className="flex flex-col gap-3 rounded-lg border border-line-soft bg-card shadow-card p-5"
               >
-                <div className="flex items-center gap-3">
-                  <div className="size-12 animate-pulse rounded-full bg-muted" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-4 w-3/5 animate-pulse rounded-md bg-muted" />
-                    <div className="h-3 w-2/5 animate-pulse rounded-md bg-muted" />
+                <div className="flex items-center gap-2.5">
+                  <Skeleton className="size-12 rounded-full" />
+                  <div className="flex-1">
+                    <Skeleton className="h-4 w-3/5" />
+                    <Skeleton className="mt-2 h-3 w-2/5" />
                   </div>
                 </div>
-                <div className="h-3.5 animate-pulse rounded-md bg-muted" />
-                <div className="h-3.5 w-4/5 animate-pulse rounded-md bg-muted" />
-                <div className="h-[22px] w-3/4 animate-pulse rounded-md bg-muted" />
+                <Skeleton className="h-3.5" />
+                <Skeleton className="h-3.5 w-4/5" />
+                <Skeleton className="h-[22px] w-[70%]" />
               </div>
             ))}
           </div>
         </>
       ) : error ? (
-        <StateCard title="市场加载失败" text={`${error}。你的会话和智能体不受影响。`}>
+        <StateCard
+          icon={<AlertTriangle />}
+          tone="error"
+          title="市场加载失败"
+          text={`${error}。你的会话和智能体不受影响。`}
+        >
           <Button onClick={reload} className="max-md:h-11">
             <RefreshCw />
             重试
@@ -180,6 +198,7 @@ export function MarketSection() {
         </StateCard>
       ) : items.length === 0 ? (
         <StateCard
+          icon={<Store />}
           title="还没有上架的智能体"
           text="管理员还没有把智能体上架到市场。你可以先自己做一个。"
         >
@@ -195,6 +214,7 @@ export function MarketSection() {
         </StateCard>
       ) : visible.length === 0 ? (
         <StateCard
+          icon={<Search />}
           title="没有符合条件的智能体"
           text={`${q ? `「${q}」` : ""}${category ? `在「${CATEGORY_NAME.get(category)}」分类下` : ""}没有找到。换个关键词，或者让智能体设计器做一个。`}
         >
@@ -226,24 +246,6 @@ export function MarketSection() {
   );
 }
 
-function StateCard({
-  title,
-  text,
-  children,
-}: {
-  title: string;
-  text: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-lg border border-line-soft bg-card shadow-card px-6 py-12 text-center">
-      <p className="mb-1.5 font-display text-[22px] font-semibold">{title}</p>
-      <p className="mb-[18px] text-[15px] text-muted-foreground">{text}</p>
-      <div className="flex flex-wrap justify-center gap-2">{children}</div>
-    </div>
-  );
-}
-
 function MarketCard({ item, sort }: { item: MarketAgent; sort: MarketSort }) {
   const router = useRouter();
   const href = `/market/${encodeURIComponent(item.id)}`;
@@ -253,13 +255,13 @@ function MarketCard({ item, sort }: { item: MarketAgent; sort: MarketSort }) {
     // 整张卡可点进详情;卡里的按钮与链接各管各的
     // biome-ignore lint/a11y/useKeyWithClickEvents: 键盘用户经名称链接进入详情
     <li
-      className="owa-glow-card relative flex cursor-pointer flex-col gap-2.5 rounded-lg border border-line-soft bg-card p-5 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:border-line-hover hover:shadow-pop"
+      className="owa-glow-card owa-lift relative flex cursor-pointer flex-col gap-2.5 rounded-lg border border-line-soft bg-card p-5"
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("a,button,[role=dialog]")) return;
         router.push(href);
       }}
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2.5">
         <AgentAvatar id={item.id} icon={item.icon} size={48} />
         <div className="min-w-0">
           <h3 className="font-display text-lg leading-tight font-semibold break-words">
@@ -275,9 +277,16 @@ function MarketCard({ item, sort }: { item: MarketAgent; sort: MarketSort }) {
       </p>
       <div className="flex flex-wrap gap-1.5">
         <Badge>{CATEGORY_NAME.get(item.category) ?? "通用助手"}</Badge>
-        <Badge variant="outline">v{item.publishedVersion}</Badge>
-        {price && <Badge variant="outline">{price}</Badge>}
-        <Badge variant="outline">
+        {/* 原型 .mcard .meta .tag.line 字色是 ink-tag,比通用线框标签深一档 */}
+        <Badge variant="outline" className="text-ink-tag">
+          v{item.publishedVersion}
+        </Badge>
+        {price && (
+          <Badge variant="outline" className="text-ink-tag">
+            {price}
+          </Badge>
+        )}
+        <Badge variant="outline" className="text-ink-tag">
           {sort === "new" && published ? `${published} 发布` : formatUseCount(item.useCount)}
         </Badge>
       </div>

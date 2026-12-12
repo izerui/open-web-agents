@@ -64,10 +64,14 @@ export type DesignerMode = "normal" | "wide" | "sheet";
 
 const sectionTitle = (k: string) => SECTIONS.find((s) => s.key === k)?.title ?? k;
 
+/** 原型 .ibtn:32px 高、左右 10px、500 字重,悬停浅灰底,按下轻缩 */
+const IBTN =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-ink-secondary transition-[background-color,color,scale] duration-150 hover:bg-surface-hover hover:text-foreground enabled:active:scale-[0.97] disabled:opacity-50 max-md:h-11";
+
 const EXAMPLES = [
-  "把输出改成包含摘要和风险等级的 JSON",
-  "加一条规则：金额超过 2 万元要财务总监审批",
-  "开场建议写 3 条常见问题",
+  "餐饮费每人每餐不超过 150 元",
+  "输出加一个 risk_level 字段",
+  "超过 2 万元的要财务总监审批",
 ];
 
 function recordLabel(r: {
@@ -165,12 +169,14 @@ export function DesignerPanel({
       )}
     >
       <div className="flex shrink-0 items-center gap-2 bg-surface-dark py-3 pr-2 pl-3 text-on-dark-strong">
-        <span className="rounded-full shadow-[0_0_0_2px_var(--line-dark)]">
+        <span className="flex shrink-0 rounded-full shadow-[0_0_0_2px_var(--line-dark)]">
           <AgentAvatar id="agent-architect" size={34} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="font-display text-[17px] leading-tight font-semibold">智能体设计器</div>
-          <div className="truncate text-xs text-line-dashed">由 agent-architect 驱动</div>
+          <div className="font-display text-[17px] leading-tight font-[650]">智能体设计器</div>
+          <div className="truncate text-xs leading-[1.4] text-line-dashed">
+            由 agent-architect 驱动
+          </div>
         </div>
         <button
           type="button"
@@ -197,7 +203,7 @@ export function DesignerPanel({
             onClick={onToggleWide}
             aria-label={wide ? "收起设计器" : "展开设计器"}
             title={wide ? "收起设计器，回到档案编辑" : "展开设计器，放大对话"}
-            className="grid size-[30px] shrink-0 place-items-center rounded-sm text-on-dark hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
+            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark transition-colors hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
           >
             {wide ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </button>
@@ -208,7 +214,7 @@ export function DesignerPanel({
             onClick={onCollapse}
             aria-label="收起到侧边"
             title="收起到侧边"
-            className="grid size-[30px] shrink-0 place-items-center rounded-sm text-on-dark hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
+            className="grid size-[30px] shrink-0 place-items-center rounded-full text-on-dark transition-colors hover:bg-surface-dark-hover hover:text-on-dark-strong max-md:size-11"
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -216,7 +222,7 @@ export function DesignerPanel({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 border-b border-border bg-surface-muted px-3 py-2 max-md:flex-wrap">
-        <label htmlFor="designer-record" className="shrink-0 text-[13px] text-muted-foreground">
+        <label htmlFor="designer-record" className="shrink-0 text-xs text-muted-foreground">
           设计记录
         </label>
         <NativeSelect
@@ -241,12 +247,7 @@ export function DesignerPanel({
             </option>
           ))}
         </NativeSelect>
-        <button
-          type="button"
-          disabled={lock}
-          onClick={() => void g.create()}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-sm px-2 text-[13px] text-ink-secondary hover:bg-surface-hover disabled:opacity-50 max-md:h-11"
-        >
+        <button type="button" disabled={lock} onClick={() => void g.create()} className={IBTN}>
           <Plus className="size-3.5" />
           新建设计
         </button>
@@ -257,8 +258,9 @@ export function DesignerPanel({
           onClick={() => setFeedOpen(!feedOpen)}
           title="把试运行结果反馈给设计器"
           className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-sm px-2 text-[13px] text-ink-secondary hover:bg-surface-hover disabled:opacity-50 max-md:h-11",
-            feedOpen && "bg-accent font-medium",
+            IBTN,
+            feedOpen &&
+              "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground",
           )}
         >
           <RefreshCw className="size-3.5" />
@@ -330,17 +332,20 @@ export function DesignerPanel({
 
       <div className="relative flex min-h-[140px] flex-1 flex-col overflow-hidden">
         {!g.sessionId ? (
-          <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8 text-center">
+          // 原型 .b-dempty:贴着对话区顶部(上 36px),不垂直居中
+          <div className="flex flex-1 flex-col items-center overflow-y-auto px-7 pt-[52px] pb-[18px] text-center">
             <AgentAvatar id="agent-architect" size={56} />
-            <div className="mt-3 mb-1 font-display font-semibold text-xl">用对话设计一个智能体</div>
-            <p className="mt-0 mb-3.5 max-w-sm text-sm text-muted-foreground">
-              说清楚要它做什么、按什么规则、要接哪些系统。设计器边问边改，每处改动先给你看差异，确认后才写进草稿。
+            <div className="mt-3 mb-1 font-display text-xl leading-[1.6] font-semibold">
+              用对话设计一个智能体
+            </div>
+            <p className="mt-0 mb-3.5 text-sm leading-[1.6] text-muted-foreground">
+              说清楚要它做什么、按什么规则、要接哪些系统。设计器边问边改，每处改动先给你看差异。
             </p>
             <Button onClick={() => void g.create()} disabled={g.busy}>
               <Sparkles />
               开始新设计
             </Button>
-            <div className="mt-3.5 flex flex-wrap justify-center gap-1.5">
+            <div className="mt-3.5 flex flex-wrap justify-center gap-2">
               {EXAMPLES.map((x) => (
                 <button
                   key={x}
@@ -349,7 +354,7 @@ export function DesignerPanel({
                     g.setPrompt(x);
                     inputRef.current?.focus();
                   }}
-                  className="rounded-full border border-border bg-card px-3 py-1.5 text-[13px] hover:bg-surface-hover-strong"
+                  className="inline-flex h-[34px] items-center rounded-full border border-border bg-card px-3.5 text-[13px] text-ink-secondary transition-[border-color,scale] duration-150 hover:border-line-hover active:scale-[0.97]"
                 >
                   {x}
                 </button>
@@ -426,7 +431,7 @@ export function DesignerPanel({
         <ModelSetupNotice className="mx-3 mt-2" />
         <form
           className={cn(
-            "m-3 mt-1 rounded-lg border border-line-soft bg-card px-3 pt-2.5 pb-2 shadow-xs",
+            "mx-3 mt-2 mb-3 rounded-2xl border border-border bg-card pt-2.5 pr-2.5 pb-2 pl-3.5",
             v?.legacy && "opacity-60",
           )}
           onSubmit={(e) => {
@@ -492,9 +497,9 @@ export function DesignerPanel({
               }
             }}
             placeholder="继续交代，比如：餐饮费每人每餐不超过 150 元"
-            className="max-h-48 min-h-[52px] resize-none overflow-x-hidden overflow-y-auto [overflow-wrap:anywhere] border-0 bg-transparent px-1 py-1 shadow-none focus-visible:ring-0 max-md:text-base"
+            className="max-h-48 min-h-11 resize-none overflow-x-hidden overflow-y-auto [overflow-wrap:anywhere] rounded-none border-0 bg-transparent p-0.5 leading-[1.55] shadow-none focus-visible:ring-0 max-md:text-base"
           />
-          <div className="mt-1 flex items-center gap-2">
+          <div className="mt-1.5 flex items-center gap-1.5">
             <input
               ref={fileRef}
               type="file"
@@ -511,12 +516,15 @@ export function DesignerPanel({
               disabled={!canAttach || g.blocked}
               onClick={() => fileRef.current?.click()}
               title="添加业务文档，单个不超过 10MB，也可以直接拖进来"
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-sm px-2 text-[13px] text-ink-secondary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 max-md:size-11 max-md:justify-center max-md:px-0"
+              className={cn(
+                IBTN,
+                "disabled:cursor-not-allowed max-md:w-11 max-md:justify-center max-md:px-0",
+              )}
             >
               <Paperclip className="size-[15px]" />
-              <span className="max-md:sr-only">添加附件</span>
+              <span className="max-md:sr-only">附件</span>
             </button>
-            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+            <span className="min-w-0 flex-1 truncate text-xs leading-[1.6] text-muted-foreground">
               {g.pending.length
                 ? `发送前会保留待确认的 ${g.pending.length} 节改动`
                 : "改动先给你看差异，确认后写进草稿"}
@@ -528,7 +536,7 @@ export function DesignerPanel({
                 title="停止"
                 disabled={g.busy}
                 onClick={() => void g.stop()}
-                className="grid size-9 shrink-0 place-items-center rounded-md bg-primary shadow-xs hover:bg-primary-hover text-primary-foreground max-md:size-11"
+                className="grid size-[34px] shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-xs transition-[background-color,scale] duration-150 hover:bg-primary-hover enabled:active:scale-[0.97] max-md:size-11"
               >
                 <Square className="size-3.5 fill-current" />
               </button>
@@ -541,7 +549,7 @@ export function DesignerPanel({
                   (!g.prompt.trim() && !g.files.length && !g.carried.length) ||
                   v?.legacy
                 }
-                className="grid size-9 shrink-0 place-items-center rounded-md bg-primary shadow-xs hover:bg-primary-hover text-primary-foreground disabled:bg-primary-disabled disabled:text-primary-foreground max-md:size-11"
+                className="grid size-[34px] shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-xs transition-[background-color,scale] duration-150 hover:bg-primary-hover enabled:active:scale-[0.97] disabled:bg-primary-disabled disabled:text-primary-foreground max-md:size-11"
               >
                 <ArrowUp className="size-4" strokeWidth={2.4} />
               </button>
@@ -656,7 +664,7 @@ function StateBox({
     <div
       role={tone === "bad" ? "alert" : undefined}
       className={cn(
-        "mx-3 mt-2.5 flex shrink-0 items-start gap-2.5 rounded-md px-3 py-2.5 text-[13px]",
+        "mx-3 mt-2.5 flex shrink-0 items-start gap-2.5 rounded-lg px-3 py-2.5 text-[13px]",
         tone === "warn"
           ? "bg-warning-soft text-warning-text"
           : "bg-destructive-soft text-destructive",

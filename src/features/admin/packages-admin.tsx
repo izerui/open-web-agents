@@ -28,7 +28,7 @@ import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
 import type { CreditOrder, CreditPackage, OrderTotals } from "@/lib/modules/billing/package-ports";
 import { formatCredits, parseCredits } from "@/lib/modules/capabilities/domain/catalog";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Check, Pencil, Plus, RefreshCw, Search } from "lucide-react";
+import { AlertTriangle, Check, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -44,6 +44,7 @@ import {
   useTabParam,
 } from "./admin-ui";
 import { PaymentInstructionsEditor } from "./payment-instructions-editor";
+import { ProtoEdit, ProtoRefresh } from "./proto-icons";
 
 type Order = CreditOrder & { accountEmail?: string };
 type OrderPage = { items: Order[]; nextCursor?: string; stats: OrderTotals };
@@ -293,7 +294,7 @@ export function PackagesAdmin() {
   return (
     <AdminPage
       title="套餐与订单"
-      subtitle="固定积分包，长期有效。运行按实际用量扣积分；在线支付尚未开通，订单由管理员线下收款后人工确认。"
+      subtitle="固定积分包，长期有效。在线支付和自动扣费都没有启用，订单由管理员线下收款后人工确认。"
       tabs={
         <AdminTabs
           label="套餐与订单"
@@ -321,10 +322,6 @@ export function PackagesAdmin() {
             <p className="min-w-0 flex-1 text-sm text-muted-foreground">
               每次保存生成新版本；已有订单按下单时的版本结算，不受影响。
             </p>
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => void loadCatalog()}>
-              <RefreshCw />
-              刷新
-            </Button>
             <Button
               size="sm"
               onClick={() => {
@@ -332,7 +329,7 @@ export function PackagesAdmin() {
                 setActionError("");
               }}
             >
-              <Plus />
+              <Plus className="size-3.5" />
               添加套餐
             </Button>
           </div>
@@ -401,7 +398,7 @@ export function PackagesAdmin() {
                           disabled={busy}
                           onClick={() => edit(pack)}
                         >
-                          <Pencil className="size-3.5" />
+                          <ProtoEdit className="size-3.5" />
                           编辑
                         </Button>
                       </td>
@@ -412,10 +409,10 @@ export function PackagesAdmin() {
             )}
           </TableCard>
           <p className="mt-2.5 text-sm text-muted-foreground">
-            用户在「账户」的积分与套餐里只能看到上架中的套餐。
+            用户在「账户，积分与套餐」里只能看到上架中的套餐。
             <Link
               href="/account/billing?tab=packages"
-              className="ml-1 underline underline-offset-2"
+              className="text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current"
             >
               看用户视角
             </Link>
@@ -467,7 +464,7 @@ export function PackagesAdmin() {
               disabled={busy || loadingOrders}
               onClick={() => void loadOrders()}
             >
-              <RefreshCw className={cn(loadingOrders && "animate-spin")} />
+              <ProtoRefresh className={cn("size-3.5", loadingOrders && "animate-spin")} />
               刷新
             </Button>
           </div>
@@ -619,11 +616,11 @@ export function PackagesAdmin() {
               <div className="min-h-0 overflow-y-auto px-0.5">
                 <fieldset disabled={busy} className="grid gap-3.5">
                   <label
-                    className="grid gap-1.5 text-[13px] text-muted-foreground"
+                    className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
                     htmlFor="pack-id"
                   >
                     <span>
-                      标识 <span className="text-destructive">*</span>
+                      标识 <span className="font-medium text-destructive">*</span>
                     </span>
                     <Input
                       id="pack-id"
@@ -636,11 +633,11 @@ export function PackagesAdmin() {
                     />
                   </label>
                   <label
-                    className="grid gap-1.5 text-[13px] text-muted-foreground"
+                    className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
                     htmlFor="pack-name"
                   >
                     <span>
-                      名称 <span className="text-destructive">*</span>
+                      名称 <span className="font-medium text-destructive">*</span>
                     </span>
                     <Input
                       id="pack-name"
@@ -651,7 +648,7 @@ export function PackagesAdmin() {
                     />
                   </label>
                   <label
-                    className="grid gap-1.5 text-[13px] text-muted-foreground"
+                    className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
                     htmlFor="pack-description"
                   >
                     说明
@@ -664,11 +661,11 @@ export function PackagesAdmin() {
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <label
-                      className="grid gap-1.5 text-[13px] text-muted-foreground"
+                      className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
                       htmlFor="pack-credits"
                     >
                       <span>
-                        积分数量 <span className="text-destructive">*</span>
+                        积分数量 <span className="font-medium text-destructive">*</span>
                       </span>
                       <Input
                         id="pack-credits"
@@ -679,11 +676,11 @@ export function PackagesAdmin() {
                       />
                     </label>
                     <label
-                      className="grid gap-1.5 text-[13px] text-muted-foreground"
+                      className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
                       htmlFor="pack-price"
                     >
                       <span>
-                        价格 <span className="text-destructive">*</span>
+                        价格 <span className="font-medium text-destructive">*</span>
                       </span>
                       <Input
                         id="pack-price"
@@ -695,7 +692,7 @@ export function PackagesAdmin() {
                     </label>
                   </div>
                   <label
-                    className="grid gap-1.5 text-[13px] text-muted-foreground"
+                    className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
                     htmlFor="pack-currency"
                   >
                     币种
@@ -808,11 +805,11 @@ export function PackagesAdmin() {
             </dl>
           )}
           <label
-            className="grid gap-1.5 text-[13px] text-muted-foreground"
+            className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
             htmlFor="order-confirm-reason"
           >
             <span>
-              人工确认说明 <span className="text-destructive">*</span>
+              人工确认说明 <span className="font-medium text-destructive">*</span>
             </span>
             <Textarea
               id="order-confirm-reason"
@@ -864,11 +861,11 @@ export function PackagesAdmin() {
             }}
           >
             <label
-              className="grid gap-1.5 text-[13px] text-muted-foreground"
+              className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal"
               htmlFor="order-cancel-reason"
             >
               <span>
-                取消原因 <span className="text-destructive">*</span>
+                取消原因 <span className="font-medium text-destructive">*</span>
               </span>
               <Textarea
                 id="order-cancel-reason"

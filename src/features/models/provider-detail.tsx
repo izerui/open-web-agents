@@ -13,7 +13,8 @@ import type { CapabilityKind } from "@/lib/modules/capabilities/domain/catalog";
 import { formatMarkupPercent } from "@/lib/modules/capabilities/domain/pricing";
 import { ENDPOINT_PROTOCOLS } from "@/lib/modules/model-gateway/domain/provider";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Check, ChevronLeft, Cpu, KeyRound, Pencil, Play, Plus } from "lucide-react";
+import { AlertTriangle, Check, ChevronLeft, KeyRound, Play, Plus } from "lucide-react";
+import { ProtoCpu, ProtoEdit } from "@/features/admin/proto-icons";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -134,7 +135,7 @@ export function ProviderDetail({ id, initialTab }: { id: string; initialTab?: st
             aria-hidden
             className="grid size-[46px] shrink-0 place-items-center rounded-md bg-band text-ink-tag"
           >
-            <Cpu className="size-[22px]" />
+            <ProtoCpu className="size-[22px]" />
           </span>
           <span className="min-w-0 break-words">{provider.name}</span>
         </span>
@@ -454,7 +455,7 @@ function EndpointCard({
     <Card>
       <h2 className="mb-3 text-base font-semibold">{KIND_LABEL[kind]}接入地址</h2>
       <div className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
-        <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+        <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
           协议
           <NativeSelect
             value={protocol}
@@ -472,7 +473,7 @@ function EndpointCard({
             ))}
           </NativeSelect>
         </label>
-        <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+        <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
           地址
           <Input
             value={baseUrl}
@@ -503,7 +504,7 @@ function EndpointCard({
       {kind === "llm" ? (
         <div className="mt-4 border-t border-line-soft pt-4">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+            <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
               测试用模型标识
               <Input
                 value={testModel}
@@ -677,7 +678,7 @@ function ModelTable({
                         aria-label={`编辑 ${m.name}`}
                         onClick={() => onEdit(m)}
                       >
-                        <Pencil className="size-3.5" />
+                        <ProtoEdit className="size-3.5" />
                         编辑
                       </Button>
                     </td>

@@ -238,6 +238,24 @@ for (const file of walk(join(ROOT, "src"), /\.(tsx?|css)$/).filter(
       }
       if (!/^\s*(\/\/|\*|\/\*)/.test(line))
         for (const c of copyProblems(line)) problems.push(`${rel}:${i + 1} ${c}`);
+      // 动效：Tailwind v4 的 translate-/scale-/rotate- 改的是独立属性，不是 transform；
+      // 过渡列表只写了 transform（或 colors 之类）时，上浮、按下缩放、图标旋转会瞬间跳变，不丝滑
+      if (/\.tsx?$/.test(file)) {
+        const moves = [...line.matchAll(/:-?(translate|scale|rotate)-/g)].map((m) => m[1]);
+        const tr = line.match(
+          /(?<![\w-])transition(-[a-z]+|-\[[^\]]+\])?(?![\w-])|\[transition:[^\]]+\]/,
+        );
+        if (
+          moves.length &&
+          tr &&
+          !["transition", "transition-all", "transition-transform"].includes(tr[0])
+        )
+          for (const p of new Set(moves))
+            if (!tr[0].includes(p))
+              problems.push(
+                `${rel}:${i + 1} 用了 ${p}-* 但过渡 ${tr[0]} 不含 ${p}，动作会瞬间跳变（v4 里 ${p} 是独立属性，不是 transform）`,
+              );
+      }
       for (const [, size] of line.matchAll(/text-\[([\d.]+px)\]/g)) {
         if (!sizeSet.has(size))
           problems.push(`${rel}:${i + 1} 字号 ${size} 不在 DESIGN.md 的字号层级里`);

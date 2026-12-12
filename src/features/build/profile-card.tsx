@@ -5,6 +5,7 @@
 
 import { AgentAvatar } from "@/components/agent-avatar";
 import { type ConfirmRequest, useConfirm } from "@/components/confirm-dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,7 +65,7 @@ import {
   startersHint,
 } from "./profile-model";
 import { SkillItem } from "./skill-editor";
-import { Banner, Field, RadioRow, Seg, SubHead, Tag, TextButton, inputMono } from "./ui";
+import { Banner, Field, RadioRow, Seg, SubHead, Tag, TextButton, inputMono, linkCls } from "./ui";
 import type { Designer } from "./use-designer";
 
 const ICONS: Record<SectionKey, ReactNode> = {
@@ -173,14 +174,12 @@ export function ProfileCard(p: ProfileProps) {
           <div className="truncate font-display text-2xl leading-tight font-semibold">
             {d.name.trim() || "还没起名字"}
           </div>
-          <div className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
+          <div className="line-clamp-2 text-muted-foreground">
             {d.description.trim() ||
               "智能体设计器会根据你的描述写好这一页，也可以直接点开下面各节手动填"}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Tag line className={inputMono}>
-              {p.agentId ?? (d.id.trim() || "ID 待生成")}
-            </Tag>
+            <Tag line>{p.agentId ?? (d.id.trim() || "ID 待生成")}</Tag>
             <Tag>{p.publishedVersion ? `已发布 v${p.publishedVersion}` : "未发布"}</Tag>
             {p.publishedVersion !== null && (p.changeCount ?? 0) > 0 && (
               <Tag tone="warn">{p.changeCount} 处未发布修改</Tag>
@@ -191,8 +190,9 @@ export function ProfileCard(p: ProfileProps) {
             )}
           </div>
         </div>
+        {/* 宽屏的「全部展开」在档案栏顶部(原型 .rtop);窄屏那一行放不下,留在这里 */}
         <TextButton
-          className="self-start max-md:hidden"
+          className="self-start md:hidden"
           onClick={() => {
             for (const s of SECTIONS) p.onToggle(s.key, !allOpen);
           }}
@@ -209,7 +209,7 @@ export function ProfileCard(p: ProfileProps) {
             key={s.key}
             data-sec={s.key}
             className={cn(
-              "scroll-mt-3 rounded-md border-b border-line-soft transition-colors",
+              "scroll-mt-3 rounded-lg border-b border-line-soft transition-colors duration-300",
               isFresh && "bg-fresh",
             )}
           >
@@ -221,7 +221,7 @@ export function ProfileCard(p: ProfileProps) {
             >
               <span
                 className={cn(
-                  "grid size-[30px] shrink-0 place-items-center rounded-well bg-surface-well text-ink-tag [&_svg]:size-4",
+                  "grid size-[30px] shrink-0 place-items-center rounded-sm bg-surface-muted text-ink-tag [&_svg]:size-4",
                   empty && "border border-dashed border-line-dashed bg-card",
                 )}
               >
@@ -304,7 +304,7 @@ function IdentityBody({ draft: d, set, agentId, takenIds, onIdEditing }: Profile
   return (
     <>
       <Field label="头像" hint="市场、对话、工作室里用同一个头像">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {AVATAR_COLORS.map((c) => (
             <button
               key={c}
@@ -333,7 +333,7 @@ function IdentityBody({ draft: d, set, agentId, takenIds, onIdEditing }: Profile
               onClick={() => set({ icon: formatAvatarIcon({ color: style.color, eyes: e }) })}
               className={cn(
                 "rounded-full p-0.5",
-                style.eyes === e && "ring-2 ring-foreground ring-offset-2",
+                style.eyes === e && "ring-2 ring-primary ring-offset-2 ring-offset-card",
               )}
             >
               <AgentAvatar
@@ -389,7 +389,7 @@ function IdentityBody({ draft: d, set, agentId, takenIds, onIdEditing }: Profile
       >
         <Textarea
           aria-label="开场建议"
-          className="min-h-24 resize-y"
+          className="min-h-28 resize-y leading-[1.6]"
           value={d.startersText}
           onChange={(e) => set({ startersText: e.target.value })}
           placeholder={"审一下这份合同的付款条款\n把附件里的发票抽成表格"}
@@ -421,14 +421,14 @@ function PromptBody({ draft: d, set, agentId }: ProfileProps) {
       <Textarea
         ref={ref}
         aria-label="系统提示词"
-        className={cn("min-h-64 resize-y leading-relaxed", inputMono)}
+        className={cn("min-h-[291px] resize-y leading-[1.6]", inputMono)}
         value={d.systemPrompt}
         onChange={(e) => set({ systemPrompt: e.target.value })}
         placeholder={"# 角色\n你是……\n## 规则\n1. ……"}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[13px] text-muted-foreground">插入变量</span>
+          <span className="text-sm text-muted-foreground">插入变量</span>
           {vars.length ? (
             vars.map((v) => (
               <button
@@ -436,20 +436,20 @@ function PromptBody({ draft: d, set, agentId }: ProfileProps) {
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => insert(v.name)}
-                className="inline-flex h-7 items-center rounded-chip bg-surface-well px-2.5 font-mono text-xs text-ink-tag hover:bg-border"
+                className="inline-flex h-6 items-center rounded-lg bg-surface-well px-2 font-mono text-xs text-ink-tag transition-colors hover:bg-border"
               >
                 {`{{${v.name}}}`}
               </button>
             ))
           ) : (
-            <span className="text-[13px] text-muted-foreground">还没有非密钥变量</span>
+            <span className="text-sm text-muted-foreground">还没有非密钥变量</span>
           )}
         </div>
-        <span className="text-[13px] text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {d.systemPrompt.length.toLocaleString()} 字
         </span>
       </div>
-      <span className="text-[13px] text-muted-foreground">
+      <span className="text-sm text-muted-foreground">
         可用 {"{{变量名}}"} 引用变量；密钥类变量不会进提示词。
         {!d.systemPrompt.trim() &&
           (agentId === null ? (
@@ -653,7 +653,7 @@ function AbilityBody(p: ProfileProps & { ask: Ask }) {
           }
         };
         return (
-          <div key={m.uid} className="mb-2 rounded-md border border-border bg-card">
+          <div key={m.uid} className="mb-2 rounded-lg border border-border bg-card">
             <div className="flex min-h-12 flex-wrap items-center gap-2.5 px-3 py-2.5">
               <Layers className="size-4 shrink-0 text-muted-foreground" />
               <b className={cn("font-semibold", inputMono)}>{m.name || "未命名"}</b>
@@ -827,7 +827,7 @@ function AbilityBody(p: ProfileProps & { ask: Ask }) {
             subagents: x.subagents.map((r) => (r.uid === s.uid ? { ...r, ...next } : r)),
           }));
         return (
-          <div key={s.uid} className="mb-2 rounded-md border border-border bg-card">
+          <div key={s.uid} className="mb-2 rounded-lg border border-border bg-card">
             <div className="flex min-h-12 items-center gap-2.5 px-3 py-2.5">
               <AgentAvatar id={s.name || `sub-${i}`} size={22} />
               <b className={cn("shrink-0 font-semibold", inputMono)}>{s.name || "未命名"}</b>
@@ -1026,17 +1026,16 @@ function VarsBody({ draft: d, update, ask }: ProfileProps & { ask: Ask }) {
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => update((x) => ({ ...x, variables: [...x.variables, newVariable(uid())] }))}
-          className="inline-flex h-8 items-center gap-1 rounded-sm border border-border bg-card px-3.5 text-[13px] hover:bg-surface-muted hover:border-line-hover max-md:h-11"
+          className="max-md:h-11"
         >
-          <Plus className="size-3.5" />
+          <Plus className="size-[15px]" />
           添加变量
-        </button>
-        <span className="text-[13px] text-muted-foreground">
-          变量名自动转大写，只保留 A-Z、0-9、_
-        </span>
+        </Button>
+        <span className="text-sm text-muted-foreground">变量名自动转大写，只保留 A-Z、0-9、_</span>
       </div>
     </>
   );
@@ -1058,7 +1057,7 @@ function SchemaField({
   const r = parseSchemaText(value);
   return (
     <div className="mb-3.5 flex min-w-0 flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2.5 text-sm font-medium text-foreground">
         <span>{label}</span>
         <Tag tone={r.ok && r.empty ? "" : r.ok ? "ok" : "bad"}>
           {r.ok && r.empty ? "未填，文本" : r.ok ? "schema 合法" : "schema 有误"}
@@ -1067,7 +1066,7 @@ function SchemaField({
       </div>
       <Textarea
         aria-label={label}
-        className={cn("min-h-56 resize-y", inputMono)}
+        className={cn("min-h-[268px] resize-y leading-[1.6]", inputMono)}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -1099,10 +1098,10 @@ function ContractBody({ draft: d, set, goStage }: ProfileProps) {
           }
         />
       </div>
-      <p className="m-0 text-[13px] text-muted-foreground">
+      <p className="m-0 text-xs text-muted-foreground">
         填了 inputSchema 后，接口调用的入参不符合会返回 400；填了
         outputSchema，结果里会带结构化字段，留空仍可通过接口调用并返回文本。
-        <button type="button" className="ml-1 underline" onClick={() => goStage("access")}>
+        <button type="button" className={cn("ml-1", linkCls)} onClick={() => goStage("access")}>
           去接入看调用示例
         </button>
       </p>
@@ -1113,7 +1112,7 @@ function ContractBody({ draft: d, set, goStage }: ProfileProps) {
 function ApprovalBody({ draft: d, set }: ProfileProps) {
   return (
     <>
-      <SubHead>权限模式（按使用场景选，不是安全等级）</SubHead>
+      <SubHead className="mt-0">权限模式（按使用场景选，不是安全等级）</SubHead>
       <fieldset
         aria-label="权限模式"
         className="m-0 grid min-w-0 gap-x-3 gap-y-0.5 border-0 p-0 sm:grid-cols-2"
@@ -1133,13 +1132,14 @@ function ApprovalBody({ draft: d, set }: ProfileProps) {
           跳过权限检查时，子代理会一并继承该模式，无法单独收紧。
         </Banner>
       )}
-      <SubHead>
-        <span>
-          无人值守审批
-          <span className="ml-2 text-[13px] font-normal text-muted-foreground">
+      <SubHead
+        right={
+          <span className="text-xs text-muted-foreground">
             网页里始终等人审批；这里只管接口调用等没有审批人的入口
           </span>
-        </span>
+        }
+      >
+        无人值守审批
       </SubHead>
       <fieldset
         aria-label="无人值守审批"
@@ -1187,7 +1187,7 @@ function WebhookBody({ draft: d, set, canManageWebhook, goStage }: ProfileProps)
         <Field label="回调 URL">
           <Input aria-label="回调 URL" value="（已隐藏）" disabled />
         </Field>
-        <p className="m-0 text-[13px] text-muted-foreground">
+        <p className="m-0 text-xs text-muted-foreground">
           回调地址只有智能体所有者和管理员能看和改。
         </p>
       </>
@@ -1204,13 +1204,13 @@ function WebhookBody({ draft: d, set, canManageWebhook, goStage }: ProfileProps)
           placeholder="https://your-system/callback"
         />
       </Field>
-      <p className="m-0 text-[13px] text-muted-foreground">
+      <p className="m-0 text-xs text-muted-foreground">
         运行到终态（成功、失败、取消）时推送，用账号级签名密钥签名（
-        <Link href="/developer/keys" className="underline">
+        <Link href="/developer/keys" className={linkCls}>
           开发者，签名密钥
         </Link>
         ）。投递记录在
-        <button type="button" className="mx-1 underline" onClick={() => goStage("access")}>
+        <button type="button" className={cn("mx-1", linkCls)} onClick={() => goStage("access")}>
           接入
         </button>
         里看。

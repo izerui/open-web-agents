@@ -30,10 +30,10 @@ export function sessionMeta(s: { runCount?: number }): string {
   return s.runCount ? `${s.runCount} 轮` : "还没开始";
 }
 
-/** ⌘K 没输入时智能体组只列这么多条,其余去工作室看 */
-export const PALETTE_AGENT_LIMIT = 8;
+/** ⌘K 没输入时每组只列这么多条(原型 renderPal 的 slice(0, 6)),智能体其余去工作室看 */
+export const PALETTE_AGENT_LIMIT = 6;
 
-/** 智能体组要画哪些:没输入时截前 8 条(more = 还有更多);输入了搜索词时全部交给面板过滤 */
+/** 智能体组要画哪些:没输入时截前 6 条(more = 还有更多);输入了搜索词时全部交给面板过滤 */
 export function paletteAgents<T>(
   agents: readonly T[],
   query: string,

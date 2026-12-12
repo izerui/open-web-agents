@@ -231,7 +231,14 @@ export function AdminDrawer({
     <DockedPane label={label} onClose={onClose} testId={testId}>
       <div className="flex items-center gap-3 border-b border-line-soft pt-4 pr-4 pb-3.5 pl-5">
         <div className="min-w-0 flex-1">{head}</div>
-        <Button variant="ghost" size="icon" aria-label="关闭详情" onClick={onClose}>
+        {/* 原型 .xbtn:次要色、常规字重,悬停才变深 */}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="关闭详情"
+          className="font-normal text-muted-foreground"
+          onClick={onClose}
+        >
           <X />
         </Button>
       </div>
@@ -253,23 +260,37 @@ export function DrawerSection({
   tone?: "danger";
 }) {
   return (
-    <section className="rounded-md border border-line-soft px-4 py-3.5">
-      <h3 className={cn("text-sm font-semibold", tone === "danger" && "text-destructive")}>
+    <section className="rounded-xl border border-line-soft px-4 py-3.5">
+      {/* 原型 .dsec h4:14px 700;危险段落的标题不变红,红色只在按钮上 */}
+      <h3 className="mb-1 text-sm font-bold" data-tone={tone}>
         {title}
       </h3>
-      {desc && <p className="mt-1 mb-2 text-xs leading-relaxed text-muted-foreground">{desc}</p>}
+      {/* 原型 p.muted.small 在段落里是 14px(owa.css p.small) */}
+      {desc && <p className="mb-2 text-sm text-muted-foreground">{desc}</p>}
       {children}
     </section>
   );
 }
 
 /** 圆形首字母头像(原型 .aa-face) */
-export function Initial({ text, size = 28 }: { text: string; size?: number }) {
+export function Initial({
+  text,
+  size = 28,
+  muted = false,
+}: {
+  text: string;
+  size?: number;
+  /** 已停用的账号:头像底色变灰(原型 .aa-off .aa-face) */
+  muted?: boolean;
+}) {
   return (
     <span
       aria-hidden
       style={{ width: size, height: size, fontSize: size > 30 ? 16 : 12 }}
-      className="grid shrink-0 place-items-center rounded-full bg-face font-semibold text-ink-secondary"
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full font-semibold text-ink-secondary",
+        muted ? "bg-surface-hover" : "bg-face",
+      )}
     >
       {text.slice(0, 1).toUpperCase()}
     </span>

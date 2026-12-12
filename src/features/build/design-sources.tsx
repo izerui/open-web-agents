@@ -103,7 +103,7 @@ export function DesignSources({
           (r) => draft?.skillRefs.includes(r.ref) || draft?.mcpRefs.includes(r.ref),
         ).length;
         return (
-          <div key={id} className="mb-2 rounded-md border border-border bg-card">
+          <div key={id} className="mb-2 rounded-lg border border-border bg-card">
             <div className="flex min-h-12 flex-wrap items-center gap-2.5 px-3 py-2.5">
               <AgentAvatar
                 id={id}

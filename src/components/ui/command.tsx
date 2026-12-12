@@ -58,7 +58,8 @@ function CommandDialog({
         showCloseButton={showCloseButton}
         overlayClassName={overlayClassName}
       >
-        <Command className={cn("**:data-[slot=command-input-wrapper]:h-10 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-normal [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-1.5 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-4 [&_[cmdk-input-wrapper]_svg]:w-4 [&_[cmdk-input]]:h-10 [&_[cmdk-item]]:h-7 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-0 [&_[cmdk-item]_svg]:h-4 [&_[cmdk-item]_svg]:w-4", commandClassName)}>
+        {/* 尺寸全由 commandClassName 决定(只有两个 ⌘K 面板用,见 shell/palette-parts.tsx);不再叠 shadcn 的紧凑默认值,免得两层规则互相打架 */}
+        <Command className={commandClassName}>
           {children}
         </Command>
       </DialogContent>
@@ -77,7 +78,7 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex h-9 items-center gap-2 border-b border-line-soft px-3 text-muted-foreground"
+      className="flex h-9 shrink-0 items-center gap-2 border-b border-line-soft px-3 text-muted-foreground"
     >
       <SearchIcon className="size-[18px] shrink-0" />
       <CommandPrimitive.Input

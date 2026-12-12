@@ -22,7 +22,7 @@ import { formatTime } from "@/lib/format-time";
 import { MARKET_CATEGORIES, type MarketAgent } from "@/lib/modules/market/domain/catalog";
 import type { ListingRequest } from "@/lib/modules/market/listing-request-ports";
 import { cn } from "@/lib/utils";
-import { Check, ExternalLink, Info, RefreshCw, Search } from "lucide-react";
+import { Check, ExternalLink, Info, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -37,6 +37,7 @@ import {
   useTabParam,
 } from "./admin-ui";
 import { categoryLabel, reviewCategory } from "./listing-review";
+import { ProtoRefresh } from "./proto-icons";
 
 type ManagedAgent = MarketAgent & {
   ownerEmail?: string;
@@ -278,9 +279,9 @@ function AgentsTab({
       {confirm.dialog}
       <div className="mb-3.5 flex flex-wrap items-center gap-3">
         <label className="relative w-[280px] max-w-full">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground" />
           <Input
-            className="pl-9"
+            className="pl-[38px]"
             type="search"
             maxLength={200}
             placeholder="搜索名称、标识或所有者"
@@ -308,16 +309,6 @@ function AgentsTab({
             </option>
           ))}
         </NativeSelect>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={loading}
-          onClick={() => void reload()}
-          aria-label="刷新列表"
-        >
-          <RefreshCw className={cn(loading && "animate-spin")} />
-          刷新
-        </Button>
         <span className="ml-auto text-xs text-muted-foreground">
           显示 {visible.length + drafts.length} 个
         </span>
@@ -414,9 +405,10 @@ function AgentsTab({
                       )}
                   </td>
                   <td className={TD}>
+                    {/* 原型 .mk-cat:行内的类别选择比筛选条矮一号(34px、13px) */}
                     <NativeSelect
                       aria-label={`${item.name}的类别`}
-                      className="w-[132px]"
+                      className="h-[34px] w-[132px] text-[13px]"
                       value={item.category}
                       disabled={busy !== null}
                       onChange={(e) => void save(item, item.marketListed, e.target.value)}
@@ -470,29 +462,41 @@ function AgentsTab({
                 </tr>
               ))}
               {drafts.map((item) => (
-                <tr key={item.id} className="text-muted-foreground">
+                <tr key={item.id}>
                   <td className={TD}>
                     <div className="flex items-center gap-2.5">
                       <AgentAvatar id={item.id} icon={item.icon} size={30} />
                       <div className="min-w-0">
-                        <div className="font-semibold break-words text-foreground">{item.name}</div>
-                        <div className="font-mono text-xs break-all">{item.id}</div>
+                        <div className="font-semibold break-words">{item.name}</div>
+                        <div className="font-mono text-xs break-all text-muted-foreground">
+                          {item.id}
+                        </div>
                       </div>
                     </div>
                   </td>
-                  <td className={cn(TD, "break-all")}>{item.ownerEmail ?? "—"}</td>
-                  <td className={TD}>未发布</td>
-                  <td className={TD}>—</td>
+                  <td className={cn(TD, "break-all")}>{item.ownerEmail ?? "平台内置"}</td>
+                  <td className={cn(TD, "text-muted-foreground")}>未发布</td>
                   <td className={TD}>
-                    <Badge variant="warning">未发布</Badge>
+                    {/* 原型:未发布的类别选择禁用,显示「未分类」 */}
+                    <NativeSelect
+                      aria-label={`${item.name}的类别`}
+                      className="h-[34px] w-[132px] text-[13px]"
+                      disabled
+                      value=""
+                    >
+                      <option value="">未分类</option>
+                    </NativeSelect>
+                  </td>
+                  <td className={TD}>
+                    <Badge>未上架</Badge>
                   </td>
                   <td className={cn(TD, "text-right")}>
-                    <span className="inline-flex flex-col items-end gap-1">
-                      <Button size="sm" disabled title="先发布才能上架">
-                        上架
-                      </Button>
-                      <span className="text-xs">先发布才能上架</span>
-                    </span>
+                    <Button size="sm" disabled title="还没有发布版本，所有者发布后才能上架">
+                      上架
+                    </Button>
+                    <div className="mt-1 text-xs whitespace-nowrap text-muted-foreground">
+                      未发布，不能上架
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -558,8 +562,9 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
   return (
     <>
       {confirm.dialog}
-      <p className="mb-3.5 flex items-start gap-2.5 rounded-md bg-band px-4 py-3 text-sm text-ink-secondary">
-        <Info className="mt-0.5 size-4 shrink-0" />
+      {/* 原型 .banner.info:浅面板底、图标与文字垂直居中 */}
+      <p className="mb-4 flex items-center gap-3 rounded-md bg-surface-panel px-4 py-3 text-sm text-ink-secondary">
+        <Info className="size-4 shrink-0" />
         所有者在构建页「发布」阶段提交申请。通过后按所选类别上架到探索页；驳回时写明原因，所有者在构建页看得到，可以修改后重新申请。
       </p>
       <div className="mb-3.5 flex flex-wrap items-center gap-3">
@@ -570,7 +575,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
           onChange={setStatus}
         />
         <Button variant="outline" size="sm" disabled={loading} onClick={() => void load()}>
-          <RefreshCw className={cn(loading && "animate-spin")} />
+          <ProtoRefresh className={cn("size-3.5", loading && "animate-spin")} />
           刷新
         </Button>
       </div>
@@ -593,7 +598,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
               return (
                 <li
                   key={r.id}
-                  className="grid gap-4 border-t border-line-soft px-5 py-[18px] first:border-t-0 md:grid-cols-[minmax(0,1fr)_260px]"
+                  className="grid gap-4 border-t border-line-soft px-5 py-[18px] first:border-t-0 md:grid-cols-[minmax(0,1fr)_280px]"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">
@@ -612,13 +617,13 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
                       </div>
                     </div>
                     {r.note ? (
-                      <p className="mt-2.5 rounded-md bg-band px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap">
+                      <p className="mt-2.5 rounded-md bg-surface-muted px-3 py-2.5 text-sm break-words whitespace-pre-wrap text-ink-secondary">
                         {r.note}
                       </p>
                     ) : (
                       <p className="mt-2.5 text-sm text-muted-foreground">没有填写申请说明。</p>
                     )}
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <Badge variant="outline">{categoryLabel(r)}</Badge>
                       {r.publishedVersion !== undefined && r.publishedVersion !== r.version && (
                         <Badge variant="outline">当前发布版已是 v{r.publishedVersion}</Badge>
@@ -632,7 +637,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
                       {!r.deleted && (
                         <button
                           type="button"
-                          className="ml-1 min-h-8 text-xs underline underline-offset-2"
+                          className="ml-1 text-xs text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current"
                           onClick={() => setPreviewing(r)}
                         >
                           预览详情页
@@ -643,7 +648,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
                   <div className="flex flex-col justify-center gap-2">
                     {r.status === "pending" ? (
                       <>
-                        <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+                        <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
                           上架到类别
                           <NativeSelect
                             value={category}
@@ -834,9 +839,9 @@ function RejectDialog({
             await onSubmit(reason.trim());
           }}
         >
-          <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+          <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
             <span>
-              驳回原因 <span className="text-destructive">*</span>
+              驳回原因 <span className="font-medium text-destructive">*</span>
             </span>
             <Textarea
               rows={3}

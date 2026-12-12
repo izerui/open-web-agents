@@ -43,18 +43,24 @@ const BADGE_ICON: Partial<Record<BadgeKind, typeof Eye>> = {
   api: Braces,
 };
 
-export function AgentBadges({ agent }: { agent: StudioAgent }) {
+export function AgentBadges({
+  agent,
+  withSharer = false,
+}: { agent: StudioAgent; withSharer?: boolean }) {
+  const sharer = withSharer ? sharedByText(agent) : null;
   return (
     <div className="flex flex-wrap gap-1.5">
       {studioBadges(agent).map((b) => {
         const Icon = BADGE_ICON[b.kind];
         return (
           <Badge key={b.kind} variant={b.variant} title={b.title}>
-            {Icon && <Icon aria-hidden="true" />}
+            {Icon && <Icon className="size-[13px]!" aria-hidden="true" />}
             {b.label}
           </Badge>
         );
       })}
+      {/* 原型卡片:分享来的在徽标末尾多一个「X 分享」描边标签 */}
+      {sharer && <Badge variant="outline">{sharer}</Badge>}
     </div>
   );
 }
@@ -85,16 +91,19 @@ export function AgentMoreMenu({
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
+        {/* 原型 .st-more:34px 方块、无边框,灰色图标;悬停浅灰底、按下更深 */}
+        <button
+          type="button"
           aria-label={`${agent.name} 的更多操作`}
-          className={cn("relative z-10 text-muted-foreground max-md:size-11", className)}
+          className={cn(
+            "relative z-10 grid size-[34px] shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:bg-surface-hover-strong data-[state=open]:bg-surface-hover max-md:size-11",
+            className,
+          )}
         >
           <MoreHorizontal className="size-[18px]" />
-        </Button>
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" sideOffset={6} className="w-60">
         <DropdownMenuItem onSelect={() => void copyId(agent.id)}>
           <Copy />
           复制 ID
@@ -127,10 +136,10 @@ export function AgentMoreMenu({
         <DropdownMenuSeparator />
         {block ? (
           // 不用 disabled 的菜单项:它整体半透明,说明文字的对比度就不够了
-          <div className="flex flex-wrap items-center gap-x-2 px-3 py-2 text-sm text-muted-foreground">
+          <div className="flex min-h-[38px] cursor-not-allowed flex-wrap items-center gap-x-2.5 px-3 py-1.5 text-sm text-faint">
             <Trash2 className="size-4" aria-hidden="true" />
             删除
-            <span className="w-full pl-6 text-xs">{block}</span>
+            <span className="w-full pl-[26px] text-xs text-muted-foreground">{block}</span>
           </div>
         ) : (
           <DropdownMenuItem variant="destructive" onSelect={() => onDeleteAction(agent)}>
@@ -157,29 +166,30 @@ export function AgentCard({
   onDeleteAction: (agent: StudioAgent) => void;
 }) {
   return (
-    <article className="group relative flex flex-col gap-2.5 rounded-lg border border-line-soft bg-card px-5 pt-5 pb-4 transition-[box-shadow,transform] hover:-translate-y-0.5 hover:border-line-hover hover:shadow-pop focus-within:shadow-[0_10px_30px_rgba(60,50,30,0.08)]">
+    <article className="group relative flex flex-col gap-2.5 rounded-lg border border-line-soft bg-card px-5 pt-5 pb-4 owa-lift">
       <button
         type="button"
         className="absolute inset-0 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
         aria-label={`打开 ${agent.name}`}
         onClick={() => onOpenAction(agent)}
       />
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2.5">
         <AgentAvatar id={agent.id} icon={agent.icon} size={48} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-lg leading-snug font-semibold">{agent.name}</h2>
-          <p className="truncate text-xs text-muted-foreground">
-            <span className="font-mono">{agent.id}</span>
-            {sharedByText(agent) && `，${sharedByText(agent)}`}
+          <h2 className="truncate font-display text-lg leading-[1.3] font-[650] tracking-[-0.018em]">
+            {agent.name}
+          </h2>
+          <p className="truncate font-mono text-xs leading-[1.6] text-muted-foreground">
+            {agent.id}
           </p>
         </div>
-        <AgentMoreMenu agent={agent} onDeleteAction={onDeleteAction} className="-mt-1 -mr-1" />
+        <AgentMoreMenu agent={agent} onDeleteAction={onDeleteAction} />
       </div>
-      <p className="line-clamp-2 min-h-11 text-sm text-ink-tag max-md:text-base">
+      <p className="line-clamp-2 min-h-11 text-sm leading-[1.6] text-ink-tag max-md:text-base">
         {agent.description || <span className="text-muted-foreground">没有描述</span>}
       </p>
-      <AgentBadges agent={agent} />
-      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line-soft pt-3 text-[13px] text-muted-foreground">
+      <AgentBadges agent={agent} withSharer />
+      <div className="mt-0.5 flex flex-wrap items-center gap-2 border-t border-line-soft pt-3 text-[13px] text-muted-foreground">
         <span>
           近 7 天{" "}
           <b className="font-semibold text-foreground">{(agent.runs7d ?? 0).toLocaleString()}</b>{" "}
@@ -189,7 +199,7 @@ export function AgentCard({
         <span className="relative z-10 ml-auto flex gap-1.5">
           <Button asChild variant="outline" size="sm" className="max-md:h-11">
             <Link href={chatHref(agent.id)}>
-              <MessageSquare />
+              <MessageSquare className="size-3.5" />
               对话
             </Link>
           </Button>
@@ -233,7 +243,7 @@ export function AgentTable({
               <td className="px-4 py-3">
                 <button
                   type="button"
-                  className="flex w-full min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
+                  className="flex w-full min-w-0 items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
                   onClick={() => onOpenAction(a)}
                 >
                   <AgentAvatar id={a.id} icon={a.icon} size={32} />
@@ -257,7 +267,7 @@ export function AgentTable({
               </td>
               <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-1">
-                  <Button asChild variant="ghost" size="sm" className="max-md:h-11">
+                  <Button asChild variant="outline" size="sm" className="max-md:h-11">
                     <Link href={chatHref(a.id)}>对话</Link>
                   </Button>
                   <AgentMoreMenu agent={a} onDeleteAction={onDeleteAction} />

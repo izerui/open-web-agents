@@ -96,26 +96,29 @@ export function AskPanel() {
               void send(text);
             }
           }}
-          className="h-14 w-full resize-none bg-transparent text-[17px] leading-relaxed outline-none placeholder:text-muted-foreground max-md:text-base"
+          className="h-14 w-full resize-none bg-transparent p-0.5 text-[17px] leading-relaxed outline-none placeholder:text-muted-foreground max-md:text-base"
         />
         <div className="flex items-center gap-2">
-          {file && (
-            <span className="inline-flex h-[30px] min-w-0 items-center gap-1.5 rounded-full bg-surface-hover-strong pr-1 pl-2.5 text-[13px] text-ink-secondary">
-              <FileText className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="max-w-40 truncate">{file.name}</span>
-              <button
-                type="button"
-                aria-label="移除附件"
-                className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-disabled"
-                onClick={() => {
-                  setFile(null);
-                  if (fileRef.current) fileRef.current.value = "";
-                }}
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          )}
+          {/* 附件槽(原型 #ex-att):没有附件时也占一格,后面的按钮和提示因此和原型一样右移一个间距 */}
+          <span className="flex min-w-0">
+            {file && (
+              <span className="inline-flex h-[30px] min-w-0 items-center gap-1.5 rounded-full bg-surface-hover-strong pr-1 pl-2.5 text-[13px] text-ink-secondary">
+                <FileText className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="max-w-40 truncate">{file.name}</span>
+                <button
+                  type="button"
+                  aria-label="移除附件"
+                  className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-disabled"
+                  onClick={() => {
+                    setFile(null);
+                    if (fileRef.current) fileRef.current.value = "";
+                  }}
+                >
+                  <X className="size-3" />
+                </button>
+              </span>
+            )}
+          </span>
           <input
             ref={fileRef}
             type="file"
@@ -135,7 +138,7 @@ export function AskPanel() {
             type="button"
             variant="ghost"
             size="sm"
-            className="max-md:h-11"
+            className="text-[13px] text-ink-secondary hover:text-foreground max-md:h-11"
             onClick={() => fileRef.current?.click()}
           >
             <Paperclip />
@@ -149,7 +152,7 @@ export function AskPanel() {
             aria-label="发送"
             disabled={result.state === "loading"}
             onClick={() => void send(text)}
-            className="owa-sweep owa-cta-ring ml-auto grid size-10 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover disabled:opacity-60 max-md:size-11"
+            className="owa-sweep owa-cta-ring ml-auto grid size-10 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-xs transition-[background-color,scale] duration-150 hover:bg-primary-hover active:scale-[.97] disabled:opacity-60 max-md:size-11"
           >
             <ArrowUp className="size-[18px]" strokeWidth={2} />
           </button>
@@ -163,7 +166,7 @@ export function AskPanel() {
           <button
             key={t}
             type="button"
-            className="inline-flex min-h-[34px] items-center rounded-full border border-border bg-card px-3.5 text-[13px] text-ink-secondary hover:border-line-hover max-md:min-h-11 max-md:text-sm"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13px] text-ink-secondary transition-[background-color,border-color,color,scale] duration-150 hover:border-line-hover hover:bg-surface-muted active:scale-[.97] max-md:min-h-11 max-md:text-sm"
             onClick={() => {
               setText(t);
               void send(t);
@@ -207,12 +210,12 @@ function Suggestions({
     <section
       aria-label="推荐"
       aria-live="polite"
-      className="mt-3 w-full max-w-[780px] rounded-md border border-border bg-card p-2"
+      className="mt-3 w-full max-w-[780px] animate-[owa-rise_.3s_ease-out] rounded-md border border-border bg-card p-2"
     >
-      <div className="flex items-center gap-3.5 rounded-md border border-border bg-surface-selected px-4 py-3.5 max-sm:flex-wrap">
+      <div className="flex items-center gap-3.5 rounded-md border border-accent-line bg-accent-soft px-4 py-3.5 max-sm:flex-wrap">
         <AgentAvatar id="agent-architect" size={48} />
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[17px] font-semibold">让智能体设计器做一个专门的</p>
+          <p className="font-display text-[17px] font-[650]">让智能体设计器做一个专门的</p>
           <p className="mt-0.5 text-sm text-ink-tag">
             说清规则，设计器帮你配好模型、工具、知识和评测。这段描述{file ? "和附件" : ""}
             会直接带进去。
@@ -243,7 +246,7 @@ function Suggestions({
         </p>
       ) : (
         <>
-          <p className="px-3 pt-2 pb-0.5 text-[13px] text-muted-foreground">
+          <p className="px-3 pt-1.5 pb-0.5 text-[13px] text-muted-foreground">
             {result.error
               ? `推荐暂时不可用（${result.error}）`
               : result.items.length
@@ -259,12 +262,12 @@ function Suggestions({
           {result.items.map((a) => (
             <div
               key={a.id}
-              className="flex items-center gap-3 rounded-md px-3 py-2.5 hover:bg-surface-muted max-sm:flex-wrap"
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors duration-150 hover:bg-surface-muted max-sm:flex-wrap"
             >
               <AgentAvatar id={a.id} icon={a.icon} size={36} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">交给「{a.name}」</p>
-                <p className="line-clamp-2 text-[13px] text-muted-foreground">
+                <p className="line-clamp-2 text-xs leading-[1.6] text-muted-foreground">
                   {subline(a)}
                   {a.description ? `，${a.description}` : ""}
                 </p>

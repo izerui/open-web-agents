@@ -17,7 +17,13 @@ import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NavigationCommands } from "./nav-commands";
-import { agentStatusText, paletteAgents, sessionMeta, sessionTitle } from "./palette-logic";
+import {
+  agentStatusText,
+  PALETTE_AGENT_LIMIT,
+  paletteAgents,
+  sessionMeta,
+  sessionTitle,
+} from "./palette-logic";
 import {
   EnterHint,
   Highlight,
@@ -97,6 +103,7 @@ export function CommandPalette({
   };
   const agentName = (id: string) => agents.find((a) => a.id === id)?.name ?? id;
   const agentList = paletteAgents(agents, query);
+  const searching = query.trim() !== "";
 
   return (
     <CommandDialog
@@ -118,7 +125,18 @@ export function CommandPalette({
       />
       <CommandList>
         <CommandEmpty>没有匹配「{query}」的页面、智能体或会话</CommandEmpty>
-        <NavigationCommands query={query} onSelectedAction={() => onOpenChangeAction(false)} />
+        {!searching && (
+          <NavigationCommands
+            part="操作"
+            query={query}
+            onSelectedAction={() => onOpenChangeAction(false)}
+          />
+        )}
+        <NavigationCommands
+          part="页面"
+          query={query}
+          onSelectedAction={() => onOpenChangeAction(false)}
+        />
         {agents.length > 0 && (
           <>
             <CommandSeparator />
@@ -149,8 +167,8 @@ export function CommandPalette({
         {sessions.length > 0 && (
           <>
             <CommandSeparator />
-            <CommandGroup heading="最近会话">
-              {sessions.map((s) => (
+            <CommandGroup heading="会话">
+              {(searching ? sessions : sessions.slice(0, PALETTE_AGENT_LIMIT)).map((s) => (
                 <CommandItem
                   key={s.id}
                   value={`会话 ${sessionTitle(s)} ${agentName(s.agentId)} ${s.id}`}
@@ -164,6 +182,14 @@ export function CommandPalette({
               ))}
             </CommandGroup>
           </>
+        )}
+        {/* 输入了搜索词时「操作」排到最后(原型 renderPal 的分组顺序) */}
+        {searching && (
+          <NavigationCommands
+            part="操作"
+            query={query}
+            onSelectedAction={() => onOpenChangeAction(false)}
+          />
         )}
       </CommandList>
       <PaletteFooter />

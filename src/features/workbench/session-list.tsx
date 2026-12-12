@@ -2,6 +2,8 @@
 
 import { AgentAvatar } from "@/components/agent-avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { Archive, ArrowLeft, Plus, RefreshCw, Search } from "lucide-react";
 import { useMemo } from "react";
@@ -81,9 +83,9 @@ export function SessionList({
       <>
         <span className="block truncate text-sm leading-[1.35]">{sessionLabel(s)}</span>
         <span className="flex items-center gap-1.5 overflow-hidden text-xs leading-[1.4] whitespace-nowrap text-muted-foreground">
-          {busy && <Spin className="size-3.5 border-[1.5px]" />}
+          {busy && <Spin className="size-3.5" />}
           {waiting && (
-            <span className="shrink-0 rounded-chip bg-warning-soft px-1.5 leading-[18px] text-warning-text">
+            <span className="inline-flex h-[18px] shrink-0 items-center rounded-chip bg-warning-soft px-1.5 font-medium text-warning-text">
               {waiting === "approval" ? "待你确认" : "等你回答"}
             </span>
           )}
@@ -94,8 +96,9 @@ export function SessionList({
       </>
     );
     const rowClass = cn(
-      "group relative flex min-h-[46px] items-center gap-2 rounded-lg border border-transparent py-2 pr-2 pl-2.5 hover:bg-accent",
-      on && "border-transparent bg-card shadow-xs hover:bg-card",
+      /* 原型 .ch-row:8px 圆角,悬停浅底、按下更深;选中白底细阴影 */
+      "group relative flex min-h-[46px] items-center gap-2.5 rounded-sm border border-transparent py-2 pr-2 pl-2.5 transition-colors hover:bg-surface-hover active:bg-surface-hover-strong",
+      on && "border-transparent bg-card shadow-xs hover:bg-card active:bg-card",
     );
     const avatar = <AgentAvatar id={s.agentId} icon={agent?.icon} size={26} className="shrink-0" />;
     return (
@@ -108,7 +111,7 @@ export function SessionList({
             e.preventDefault();
             onOpenAction(s.id);
           }}
-          className="flex min-w-0 flex-1 items-center gap-2 outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-line-strong"
+          className="flex min-w-0 flex-1 items-center gap-2.5 outline-none after:absolute after:inset-0 after:rounded-sm focus-visible:after:ring-[3px] focus-visible:after:ring-line-strong"
         >
           {avatar}
           <span className="min-w-0 flex-1">{meta}</span>
@@ -116,7 +119,7 @@ export function SessionList({
         <span className="relative z-10 shrink-0">
           {view === "archived" ? (
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               className="max-md:h-11"
               onClick={() => onRestoreAction(s.id)}
@@ -152,20 +155,24 @@ export function SessionList({
       </div>
     );
   } else if (!loaded) {
+    // 原型首屏占位(owa-boot):按会话行的版式画灰条,读到后直接替换
     body = (
-      <p className="flex items-center justify-center gap-2 px-3.5 py-7 text-sm text-muted-foreground">
-        <Spin />
-        正在读取会话…
-      </p>
+      <ul aria-busy="true" aria-label="正在读取会话" className="pt-[30px]">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <li key={i} className="flex min-h-[46px] items-center py-2 pr-2 pl-3">
+            <Skeleton className="h-2.5 w-[62%]" />
+          </li>
+        ))}
+      </ul>
     );
   } else if (view === "archived") {
     body = (
       <>
         <p className="px-3 pt-3 pb-1 text-xs text-muted-foreground">
-          已归档（{archived.length}），恢复后回到会话列表
+          已归档（{archived.length}）· 恢复后回到会话列表
         </p>
         {visible.length > 0 ? (
-          <ul className="space-y-0.5">{visible.map(row)}</ul>
+          <ul>{visible.map(row)}</ul>
         ) : (
           <p className="px-3.5 py-7 text-center text-sm text-muted-foreground">
             {q ? `没有匹配「${q}」的归档会话` : "没有归档的会话"}
@@ -186,7 +193,7 @@ export function SessionList({
         <li
           key="draft"
           aria-current="page"
-          className="relative flex min-h-[46px] items-center gap-2 rounded-lg border border-border bg-card py-2 pr-2 pl-2.5 shadow-xs"
+          className="relative flex min-h-[46px] items-center gap-2.5 rounded-sm border border-transparent bg-card py-2 pr-2 pl-2.5 shadow-xs"
         >
           <AgentAvatar id={draft.agentId} icon={draft.icon} size={26} className="shrink-0" />
           <span className="min-w-0 flex-1">
@@ -203,13 +210,13 @@ export function SessionList({
         {draftRow && !hasToday && (
           <section aria-label="今天">
             <h2 className="px-3 pt-3 pb-1 text-xs font-normal text-muted-foreground">今天</h2>
-            <ul className="space-y-0.5">{draftRow}</ul>
+            <ul>{draftRow}</ul>
           </section>
         )}
         {groups.map((g) => (
           <section key={g.bucket} aria-label={g.bucket}>
             <h2 className="px-3 pt-3 pb-1 text-xs font-normal text-muted-foreground">{g.bucket}</h2>
-            <ul className="space-y-0.5">
+            <ul>
               {g.bucket === "今天" && draftRow}
               {g.sessions.map(row)}
             </ul>
@@ -224,16 +231,16 @@ export function SessionList({
       <div className="flex items-center gap-2 px-3 pt-3.5 pb-1.5">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <input
+          <Input
             type="search"
             value={query}
             onChange={(e) => onQueryChangeAction(e.target.value)}
             placeholder={view === "archived" ? "搜索已归档" : "搜索会话"}
             aria-label={view === "archived" ? "搜索已归档" : "搜索会话"}
-            className="h-9 w-full rounded-md border border-border bg-card pr-3 pl-8 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-focus-halo max-md:h-11 max-md:text-base"
+            className="pl-8 max-md:h-11 max-md:text-base"
           />
         </div>
-        <Button size="sm" onClick={onNewAction} className="max-md:h-11">
+        <Button size="sm" onClick={onNewAction} className="gap-2 max-md:h-11">
           <Plus strokeWidth={2} />
           新会话
         </Button>
@@ -243,7 +250,7 @@ export function SessionList({
         <button
           type="button"
           onClick={() => onViewChangeAction(view === "archived" ? "active" : "archived")}
-          className="flex h-9 w-full items-center gap-1.5 rounded-sm px-2.5 text-[13px] text-ink-secondary hover:bg-surface-hover max-md:h-11"
+          className="flex h-9 w-full items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-ink-secondary transition-[color,background-color,scale] hover:bg-surface-hover hover:text-foreground active:scale-[0.97] max-md:h-11"
         >
           {view === "archived" ? (
             <>

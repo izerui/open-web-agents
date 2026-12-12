@@ -67,11 +67,11 @@ export function KeyMonthlyLimit({
           </span>
           {share && (
             <span
-              className="mt-1 block h-[5px] w-[120px] overflow-hidden rounded-full bg-secondary"
+              className="mt-1 block h-[5px] w-[120px] overflow-hidden rounded-xxs bg-surface-muted"
               title={`本月已用 ${share.pct}%`}
             >
               <span
-                className={cn("block h-full", share.high ? "bg-warning" : "bg-success")}
+                className={cn("block h-full", share.high ? "bg-warning" : "bg-brand")}
                 style={{ width: `${share.pct}%` }}
               />
             </span>
@@ -123,13 +123,13 @@ export function KeyMonthlyLimit({
         <span className="text-xs text-muted-foreground">积分/月</span>
       </span>
       <span className="flex flex-wrap items-center gap-1">
-        <Button type="submit" size="xs" disabled={saving}>
+        <Button type="submit" size="sm" disabled={saving}>
           保存
         </Button>
         {limitMicro !== undefined && (
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="ghost"
             disabled={saving}
             onClick={() => void save(null)}
@@ -137,7 +137,7 @@ export function KeyMonthlyLimit({
             设为不限额
           </Button>
         )}
-        <Button type="button" size="xs" variant="ghost" onClick={() => setEditing(false)}>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
           取消
         </Button>
       </span>

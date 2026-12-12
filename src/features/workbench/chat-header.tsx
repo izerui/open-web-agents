@@ -48,7 +48,7 @@ export function ChatHeader({
       onClick={() => onToggleAction(tab)}
       className={cn(
         /* 面板开关(原型 .ch-tog):白底描边细阴影,打开时浅橙底深橙字 */
-        "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-sm border border-border bg-card px-3 text-[13px] font-medium whitespace-nowrap text-ink-secondary shadow-xs transition-colors hover:border-line-hover hover:bg-surface-muted hover:text-foreground active:scale-[0.97] max-md:size-11 max-md:justify-center max-md:px-0",
+        "inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-sm border border-border bg-card px-3 text-[13px] font-medium whitespace-nowrap text-ink-secondary shadow-xs transition-[color,background-color,border-color,scale] hover:border-line-hover hover:bg-surface-muted hover:text-foreground active:scale-[0.97] max-md:size-11 max-md:justify-center max-md:px-0",
         rightTab === tab &&
           "border-accent-line bg-surface-selected text-primary-hover shadow-none hover:bg-surface-selected",
       )}
@@ -91,13 +91,12 @@ export function ChatHeader({
             <span
               title={badge.title}
               className={cn(
-                "inline-flex h-5 shrink-0 items-center gap-1 rounded-chip px-2 text-xs whitespace-nowrap",
+                "inline-flex h-5 shrink-0 items-center gap-1 rounded-chip px-2 text-xs font-medium whitespace-nowrap",
                 TONE[badge.tone],
               )}
             >
               {badge.label === "运行中" && <Spin className="size-[11px] border-[1.5px]" />}
-              {/* 运行中的文字上一道扫光(原型 #shimmer) */}
-              <span className={cn(badge.label === "运行中" && "owa-shimmer")}>{badge.label}</span>
+              {badge.label}
             </span>
           )}
           <ModelPrice model={model} className="whitespace-nowrap max-md:hidden" />

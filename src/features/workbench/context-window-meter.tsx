@@ -49,7 +49,7 @@ export function ContextWindowMeter({
         */}
         <button
           type="button"
-          className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-sm px-1.5 text-[12.5px] whitespace-nowrap text-muted-foreground hover:bg-surface-well max-md:h-11"
+          className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-sm px-1.5 text-[12.5px] font-normal whitespace-nowrap text-muted-foreground transition-[color,background-color,scale] hover:bg-surface-hover hover:text-foreground active:scale-[0.97] max-md:h-11"
           aria-label={`上下文已用 ${percentageStr ?? formatContextWindowTokens(usedTokens)}${
             totalProcessed ? `，累计 ${formatContextWindowTokens(totalProcessed)} token` : ""
           }`}
@@ -78,8 +78,7 @@ export function ContextWindowMeter({
             />
           </svg>
           <span className="max-md:hidden">
-            上下文 {percentageStr ?? "0%"}
-            {totalProcessed ? `，累计 ${formatContextWindowTokens(totalProcessed)} token` : ""}
+            上下文 {percentageStr ?? "0%"}，累计 {formatContextWindowTokens(totalProcessed ?? 0)} token
           </span>
           <span className="md:hidden">{percentageStr ?? "0%"}</span>
         </button>

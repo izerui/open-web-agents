@@ -21,10 +21,10 @@ export function ThemeToggle({ className }: { className?: string }) {
         className,
       )}
     >
-      <span className="absolute inset-0 grid place-items-center transition-[transform,opacity] duration-300 ease-out-soft rotate-90 scale-40 opacity-0 dark:rotate-0 dark:scale-100 dark:opacity-100">
+      <span className="absolute inset-0 grid place-items-center [transition:rotate_.4s_var(--ease-out-soft),scale_.4s_var(--ease-out-soft),opacity_.3s] rotate-90 scale-40 opacity-0 dark:rotate-0 dark:scale-100 dark:opacity-100">
         <Sun className="size-[18px]" />
       </span>
-      <span className="absolute inset-0 grid place-items-center transition-[transform,opacity] duration-300 ease-out-soft dark:-rotate-90 dark:scale-40 dark:opacity-0">
+      <span className="absolute inset-0 grid place-items-center [transition:rotate_.4s_var(--ease-out-soft),scale_.4s_var(--ease-out-soft),opacity_.3s] dark:-rotate-90 dark:scale-40 dark:opacity-0">
         <Moon className="size-[17px]" />
       </span>
     </button>

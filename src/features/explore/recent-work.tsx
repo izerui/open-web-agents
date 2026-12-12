@@ -4,6 +4,8 @@ import { AgentAvatar } from "@/components/agent-avatar";
 import { MarkWord } from "@/components/motion/effects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateCard } from "@/features/market/state-card";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
 import type { WorkStatus, WorkStep } from "@/lib/modules/session/domain/recent-work";
@@ -88,10 +90,13 @@ export function RecentWork() {
     >
       <div className="flex items-end gap-4 max-md:flex-col max-md:items-start">
         <div className="min-w-0">
-          <h2 id="work-title" className="font-display text-4xl font-semibold max-md:text-[28px]">
+          <h2
+            id="work-title"
+            className="font-display text-4xl leading-[1.6] font-semibold max-md:text-[28px]"
+          >
             你的 AI 同事<MarkWord>正在工作</MarkWord>
           </h2>
-          <p className="mt-1.5 text-base text-muted-foreground">
+          <p className="mt-1.5 text-base leading-[1.6] text-muted-foreground">
             {count
               ? `最近交给它们的 ${count} 件事。点开看过程，或者到对话里接着交代下一项。`
               : "交给它们的事会出现在这里。"}
@@ -106,37 +111,37 @@ export function RecentWork() {
       </div>
 
       {error ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3 rounded-lg border border-line-soft bg-card shadow-card px-6 py-5 text-[15px]">
-          <AlertTriangle className="size-4 text-destructive" aria-hidden="true" />
-          <span className="min-w-0 flex-1">最近会话加载失败：{error}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            className="max-md:h-11"
-            onClick={() => setRefresh((v) => v + 1)}
-          >
+        <StateCard
+          icon={<AlertTriangle />}
+          tone="error"
+          title="最近会话加载失败"
+          text={error}
+          className="mt-6"
+        >
+          <Button className="max-md:h-11" onClick={() => setRefresh((v) => v + 1)}>
             <RefreshCw />
             重试
           </Button>
-        </div>
+        </StateCard>
       ) : items === null ? (
-        <div className="mt-6 grid min-h-[300px] grid-cols-[330px_1fr] rounded-lg border border-border bg-surface-panel max-md:grid-cols-1">
+        <div className="mt-6 grid min-h-[300px] grid-cols-[330px_1fr] rounded-md border border-border bg-surface-panel max-md:grid-cols-1">
           <div className="space-y-2 p-5">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 animate-pulse rounded-md bg-secondary" />
+              <Skeleton key={i} className="h-14 rounded-xl" />
             ))}
           </div>
           <div className="p-7 max-md:hidden">
-            <div className="h-full animate-pulse rounded-lg bg-secondary" />
+            <Skeleton className="h-full rounded-lg" />
           </div>
         </div>
       ) : items.length === 0 ? (
-        <div className="mt-6 rounded-lg border border-line-soft bg-card shadow-card px-6 py-10 text-center">
-          <p className="font-display text-[22px] font-semibold">还没有交给它们的事</p>
-          <p className="mt-1.5 text-[15px] text-muted-foreground">
-            在上面说一件事，或者从下面的市场里挑一个智能体开始。
-          </p>
-        </div>
+        // 空状态和市场区同一套(原型 .ex-state)
+        <StateCard
+          icon={<MessageSquare />}
+          title="还没有交给它们的事"
+          text="在上面说一件事，或者从下面的市场里挑一个智能体开始。"
+          className="mt-6"
+        />
       ) : (
         <WorkBoard
           items={items}
@@ -160,7 +165,7 @@ function WorkBoard({
   const s = items[picked] as RecentSession;
   const status = workStatusLabel(s.status);
   return (
-    <div className="mt-6 grid min-h-[420px] grid-cols-[330px_minmax(0,1fr)] max-md:min-h-0 rounded-lg border border-border bg-surface-panel max-lg:grid-cols-[280px_minmax(0,1fr)] max-md:grid-cols-1">
+    <div className="mt-6 grid min-h-[420px] grid-cols-[330px_minmax(0,1fr)] max-md:min-h-0 rounded-md border border-border bg-surface-panel max-lg:grid-cols-[280px_minmax(0,1fr)] max-md:grid-cols-1">
       <div className="border-r border-border px-5 py-[22px] max-md:border-r-0 max-md:border-b max-md:px-3 max-md:py-4">
         <p className="mb-2.5 ml-2.5 text-[13px] text-muted-foreground">
           最近 {items.length} 个会话
@@ -175,17 +180,29 @@ function WorkBoard({
                   aria-current={i === picked ? "true" : undefined}
                   onClick={() => onPickAction(i)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl border border-transparent p-2.5 text-left hover:bg-secondary",
-                    i === picked && "border-transparent bg-card shadow-xs hover:bg-card",
+                    "flex w-full items-center gap-3 rounded-xl border border-transparent p-2.5 text-left transition-[background-color,border-color,box-shadow] duration-150 hover:bg-secondary",
+                    // 原型 .witem.on:白底、浅阴影(边框透明)
+                    i === picked && "bg-card shadow-xs hover:bg-card",
                   )}
                 >
                   <AgentAvatar id={x.agent.id} icon={x.agent.icon} size={36} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{titleOf(x)}</span>
-                    <span className="flex min-w-0 items-center gap-1 text-xs">
+                    {/* 原型 .witem .s.run:运行中整行(连同智能体名和时间)用强调色并扫光 */}
+                    <span
+                      className={cn(
+                        "flex min-w-0 items-center gap-1 text-xs leading-[1.6]",
+                        x.status === "running" && "owa-shimmer text-warning-text",
+                      )}
+                    >
                       <StatusIcon status={x.status} />
                       <span className={cn("shrink-0", TONE_TEXT[label.tone])}>{label.label}</span>
-                      <span className="ml-1.5 truncate text-muted-foreground">
+                      <span
+                        className={cn(
+                          "ml-1.5 truncate",
+                          x.status !== "running" && "text-muted-foreground",
+                        )}
+                      >
                         {x.agent.name}，{formatTime(x.lastActiveAt)}
                       </span>
                     </span>
@@ -198,13 +215,21 @@ function WorkBoard({
       </div>
 
       <div className="p-7 max-md:p-3">
-        <article className="flex h-full flex-col rounded-lg border border-line-soft bg-card shadow-card">
-          <header className="flex items-center gap-2.5 border-b border-line-soft px-5 py-3.5 max-md:flex-wrap max-md:px-4">
+        {/* 正在跑步骤时边框上有两道橙光绕圈(原型 .wcard:has(.steps .spin) 的流光边框) */}
+        <article
+          className={cn(
+            "flex h-full flex-col rounded-lg border border-line-soft bg-card shadow-card",
+            s.status === "running" &&
+              s.lastRun?.steps?.some((x) => x.state === "running") &&
+              "owa-beam",
+          )}
+        >
+          <header className="flex items-center gap-2.5 border-b border-line-soft px-5 py-3.5 font-medium max-md:flex-wrap max-md:px-4">
             <AgentAvatar id={s.agent.id} icon={s.agent.icon} size={26} />
             <span className="min-w-0 flex-1 truncate font-medium">{titleOf(s)}</span>
             <div className="flex items-center gap-2.5 max-md:w-full max-md:justify-between">
               <Badge variant={BADGE[status.tone]}>{status.label}</Badge>
-              <Button size="sm" asChild className="max-md:h-11">
+              <Button size="sm" asChild className="ml-2 max-md:ml-0 max-md:h-11">
                 <Link href={chatHref(s.id)}>在对话里打开</Link>
               </Button>
             </div>
@@ -212,19 +237,21 @@ function WorkBoard({
           <div className="flex-1 px-[60px] py-5 max-lg:px-6 max-md:px-4">
             {s.lastRun ? (
               <>
-                <p className="ml-auto w-fit max-w-[440px] rounded-md bg-user-bubble px-4 py-2.5 text-[15px] break-words whitespace-pre-wrap">
+                <p className="ml-auto w-fit max-w-[440px] rounded-xl bg-user-bubble px-4 py-2.5 text-sm break-words whitespace-pre-wrap">
                   {s.lastRun.prompt}
                 </p>
                 <div className="mt-4 flex items-start gap-2.5">
                   <AgentAvatar id={s.agent.id} icon={s.agent.icon} size={28} />
                   <div className="min-w-0 flex-1">
-                    <p className="mb-0.5 text-xs text-muted-foreground">{s.agent.name}</p>
+                    <p className="mb-1 text-xs leading-[1.6] text-muted-foreground">
+                      {s.agent.name}
+                    </p>
                     <Reply s={s} />
                   </div>
                 </div>
               </>
             ) : (
-              <p className="text-[15px] text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 这个会话还没开始。到对话里交代第一件事。
               </p>
             )}
@@ -240,7 +267,7 @@ function StatusIcon({ status }: { status: WorkStatus }) {
     return (
       <span
         aria-hidden="true"
-        className="size-[11px] shrink-0 animate-spin rounded-full border-[1.5px] border-line-strong border-t-warning-text"
+        className="size-[11px] shrink-0 animate-[spin_.8s_linear_infinite] rounded-full border-[1.5px] border-border border-t-primary"
       />
     );
   }
@@ -273,13 +300,15 @@ function Steps({ steps }: { steps: WorkStep[] }) {
           className={cn(
             "flex items-center gap-2 text-[13px]",
             step.state === "done" ? "text-foreground" : "text-muted-foreground",
+            // 原型 .steps .s:not(.done):当前步骤扫光
+            step.state === "running" && "owa-shimmer",
             step.state === "error" && "text-destructive",
           )}
         >
           {step.state === "running" ? (
             <span
               aria-hidden="true"
-              className="size-3 shrink-0 animate-spin rounded-full border-[1.5px] border-line-strong border-t-foreground"
+              className="size-4 shrink-0 animate-[spin_.8s_linear_infinite] rounded-full border-2 border-border border-t-primary"
             />
           ) : step.state === "done" ? (
             <Check className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -302,7 +331,7 @@ function Steps({ steps }: { steps: WorkStep[] }) {
 function Reply({ s }: { s: RecentSession }) {
   const reply = s.lastRun?.reply;
   const text = reply ? (
-    <p className="line-clamp-6 text-[15px] break-words whitespace-pre-wrap">
+    <p className="line-clamp-6 text-sm break-words whitespace-pre-wrap">
       {reply}
       {reply.length >= 400 ? "…" : ""}
     </p>
@@ -311,7 +340,7 @@ function Reply({ s }: { s: RecentSession }) {
   if (s.status === "running") {
     return (
       <>
-        {text ?? <p className="text-[15px] text-muted-foreground">正在处理这件事…</p>}
+        {text ?? <p className="text-sm text-muted-foreground">正在处理这件事…</p>}
         {s.lastRun?.steps && s.lastRun.steps.length > 0 && <Steps steps={s.lastRun.steps} />}
         <div className="mt-3">
           <Button variant="outline" size="sm" asChild className="max-md:h-11">
@@ -354,7 +383,7 @@ function Reply({ s }: { s: RecentSession }) {
       <>
         <p
           className={cn(
-            "text-[15px]",
+            "text-sm",
             s.status === "failed" ? "text-destructive" : "text-muted-foreground",
           )}
         >
@@ -373,7 +402,7 @@ function Reply({ s }: { s: RecentSession }) {
   }
   return (
     <>
-      {text ?? <p className="text-[15px] text-muted-foreground">已回复。</p>}
+      {text ?? <p className="text-sm text-muted-foreground">已回复。</p>}
       <div className="mt-3">
         <Button variant="outline" size="sm" asChild className="max-md:h-11">
           <Link href={chatHref(s.id)}>

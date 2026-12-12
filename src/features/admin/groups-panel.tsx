@@ -263,7 +263,7 @@ function GroupDrawer({
       });
       setMembers(d.members);
       setEmail("");
-      toast.success(`已把 ${value} 加入「${group.name}」`);
+      toast.success(`已添加 ${value}`);
       await onChanged();
     } catch (e) {
       setAddError(errorText(e));
@@ -280,7 +280,7 @@ function GroupDrawer({
         { method: "DELETE" },
       );
       setMembers(d.members);
-      toast.success(`已移除 ${m.email}`);
+      toast.success("已移除");
       await onChanged();
     } catch (e) {
       toast.error(errorText(e));
@@ -311,8 +311,9 @@ function GroupDrawer({
         title="添加成员"
         desc="按邮箱添加已有账号；加入后立即获得这个组被授予的智能体权限。"
       >
+        {/* 原型 .drawer.docked .row 换行:输入框占满一行,「添加」落在下一行 */}
         <form
-          className="flex items-center gap-2"
+          className="flex flex-wrap items-center gap-x-2.5 gap-y-2"
           onSubmit={(e) => {
             e.preventDefault();
             void add();
@@ -320,7 +321,7 @@ function GroupDrawer({
         >
           <Input
             type="email"
-            className="flex-1"
+            className="w-full"
             placeholder="name@company.com"
             aria-label="成员邮箱"
             value={email}
@@ -333,11 +334,12 @@ function GroupDrawer({
             添加
           </Button>
         </form>
-        {addError && <p className="mt-1.5 text-xs text-destructive">{addError}</p>}
+        {addError && <p className="mt-1 text-xs text-destructive">{addError}</p>}
       </DrawerSection>
 
-      <section className="rounded-md border border-border px-2 py-3">
-        <h3 className="px-2 pb-1 text-sm font-semibold">成员（{members?.length ?? "…"}）</h3>
+      {/* 原型 .dsec(padding 8px 6px):成员一行一个,每行上面一条细线 */}
+      <section className="rounded-xl border border-line-soft px-1.5 py-2">
+        <h3 className="px-2.5 pt-1.5 pb-1 text-sm font-bold">成员（{members?.length ?? "…"}）</h3>
         {error ? (
           <LoadError
             compact
@@ -346,15 +348,15 @@ function GroupDrawer({
             onRetryAction={() => void loadMembers()}
           />
         ) : members === null ? (
-          <p className="px-2 py-3 text-sm text-muted-foreground">正在加载成员…</p>
+          <p className="px-2.5 pt-1 pb-2 text-sm text-muted-foreground">正在加载成员…</p>
         ) : members.length === 0 ? (
-          <p className="px-2 py-3 text-sm text-muted-foreground">还没有成员，在上面按邮箱添加。</p>
+          <p className="px-2.5 pt-1 pb-2 text-sm text-muted-foreground">还没有成员</p>
         ) : (
           <ul>
             {members.map((m) => (
               <li
                 key={m.userId}
-                className="flex items-center gap-2.5 border-t border-line-soft px-2 py-2 first:border-t-0"
+                className="flex items-center gap-2.5 border-t border-line-soft px-2.5 py-2"
               >
                 <Initial text={m.email} />
                 <span className="min-w-0 flex-1 break-all text-sm">{m.email}</span>
@@ -363,7 +365,15 @@ function GroupDrawer({
                   variant="outline"
                   disabled={busy}
                   aria-label={`把 ${m.email} 移出组`}
-                  onClick={() => void remove(m)}
+                  onClick={() =>
+                    confirm.ask({
+                      title: "移出组？",
+                      description: `${m.email} 会失去通过「${group.name}」获得的智能体权限。`,
+                      confirmLabel: "移除",
+                      destructive: true,
+                      onConfirm: () => remove(m),
+                    })
+                  }
                 >
                   移除
                 </Button>
@@ -377,8 +387,8 @@ function GroupDrawer({
         title="授权情况"
         desc={
           group.grantCount
-            ? `这个组用在 ${group.grantCount} 个智能体的定向分享上。授权由各智能体的所有者在构建页「发布」阶段的分享里管理。`
-            : "还没有智能体分享给这个组。所有者可以在构建页「发布」阶段的分享里选择这个组。"
+            ? `这个组用在 ${group.grantCount} 个智能体的定向分享上。授权由各智能体的所有者在构建页「发布，分享」里管理。`
+            : "还没有智能体分享给这个组。"
         }
       />
 
@@ -394,15 +404,13 @@ function GroupDrawer({
           onClick={() =>
             confirm.ask({
               title: `删除「${group.name}」？`,
-              description: `${members?.length ?? group.memberCount} 位成员会失去经由这个组获得的权限${
-                group.grantCount ? `（涉及 ${group.grantCount} 个智能体）` : ""
-              }。删除后不能撤销。`,
+              description: `${members?.length ?? group.memberCount} 位成员通过这个组获得的 ${group.grantCount} 项智能体授权会一并收回，无法撤销。成员账号本身不受影响。`,
               confirmLabel: "删除组",
               destructive: true,
               onConfirm: async () => {
                 try {
                   await fetchJson(base, { method: "DELETE" });
-                  toast.success(`已删除「${group.name}」`);
+                  toast.success("组已删除");
                   await onDeleted();
                 } catch (e) {
                   toast.error(errorText(e));
@@ -435,14 +443,19 @@ function CreateGroupDialog({
         <DialogHeader>
           <DialogTitle>新建用户组</DialogTitle>
           <DialogDescription>
-            建好后在组详情里按邮箱添加成员；所有者分享智能体时可以选这个组。
+            建好后在详情里按邮箱添加成员。
           </DialogDescription>
         </DialogHeader>
         <form
+          noValidate
           className="grid gap-3.5"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!name.trim() || saving) return;
+            if (saving) return;
+            if (!name.trim()) {
+              setError("请填写组名称");
+              return;
+            }
             setSaving(true);
             setError("");
             try {
@@ -454,7 +467,7 @@ function CreateGroupDialog({
                   description: description.trim() || undefined,
                 }),
               });
-              toast.success(`已建组「${name.trim()}」`);
+              toast.success(`已创建「${name.trim()}」`);
               onCreated(d.group.id);
             } catch (err) {
               setError(errorText(err));
@@ -462,20 +475,23 @@ function CreateGroupDialog({
             }
           }}
         >
-          <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+          <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
             <span>
-              名称 <span className="text-destructive">*</span>
+              组名称 <span className="font-medium text-destructive">*</span>
             </span>
             <Input
-              required
               autoFocus
               maxLength={255}
-              placeholder="如 财务部"
+              placeholder="例如 人力资源部"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              aria-invalid={error ? true : undefined}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError("");
+              }}
             />
           </label>
-          <label className="grid gap-1.5 text-[13px] text-muted-foreground">
+          <label className="grid gap-2 text-sm font-medium text-foreground [&>:not(span)]:font-normal">
             说明（可选）
             <Input
               maxLength={1024}
@@ -483,12 +499,12 @@ function CreateGroupDialog({
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p className="-mt-2 text-xs text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
               取消
             </Button>
-            <Button type="submit" disabled={saving || !name.trim()}>
+            <Button type="submit" disabled={saving}>
               {saving ? "创建中…" : "创建"}
             </Button>
           </DialogFooter>

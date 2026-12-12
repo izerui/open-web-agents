@@ -106,7 +106,7 @@ export function SessionActions({
             type="button"
             aria-label={`会话操作：${label}`}
             className={cn(
-              "flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-border hover:text-foreground data-[state=open]:bg-border max-md:size-11 [&_svg]:size-4",
+              "flex size-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-[color,background-color,opacity] hover:bg-surface-hover-strong hover:text-foreground data-[state=open]:bg-surface-hover-strong data-[state=open]:text-foreground max-md:size-11 [&_svg]:size-4",
               className,
             )}
           >
@@ -157,12 +157,12 @@ export function SessionActions({
               id={`rename-${session.id}`}
               autoFocus
               value={title}
-              maxLength={120}
+              maxLength={60}
               onChange={(e) => setTitle(e.target.value)}
               aria-label="会话标题"
             />
             <DialogFooter className="mt-4">
-              <Button type="button" variant="ghost" onClick={() => setDialog(null)}>
+              <Button type="button" variant="outline" onClick={() => setDialog(null)}>
                 取消
               </Button>
               <Button type="submit" disabled={busy || !title.trim()}>
@@ -186,8 +186,7 @@ export function SessionActions({
               <li>如果有运行中的任务，会先停止</li>
             )}
             <li>会话的工作目录和里面的文件会被删除</li>
-            <li>用量与计费记录保留，仍可在「积分与套餐」里查到</li>
-            <li>只想从列表里收起来的话，用「归档」</li>
+            <li>计费记录保留，仍可在「积分与套餐」里查到</li>
           </ul>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setDialog(null)}>

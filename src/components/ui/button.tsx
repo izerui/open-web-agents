@@ -5,7 +5,7 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /*
- * 按钮(原型 .btn / .ibtn,与 maas-api 原型逐项对齐):8px 圆角、500 字重、细阴影;按下轻缩到 0.98。
+ * 按钮(原型 .btn / .ibtn,与 maas-api 原型逐项对齐):8px 圆角、500 字重、细阴影;按下 0.1 秒轻缩到 0.97(原型算出来的值)。
  *   default     橙色主按钮(.btn),禁用是褪色橙 + 白字
  *   outline     白底描边次按钮(.btn.ghost),悬停加深底色和边框,禁用整体半透明
  *   destructive 白底红字红边(.btn.danger),悬停浅红底
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
  *   link        主色文字链接(.link)
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-sm border border-transparent text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out-soft outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:active:scale-[0.98] disabled:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-sm border border-transparent text-sm font-medium whitespace-nowrap [transition:background-color_.15s_var(--ease-out-soft),border-color_.15s_var(--ease-out-soft),color_.15s_var(--ease-out-soft),box-shadow_.15s_var(--ease-out-soft),scale_.1s_var(--ease-out-soft)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:active:scale-[0.97] disabled:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

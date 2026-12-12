@@ -1,13 +1,13 @@
 import { cn } from "@/lib/utils";
 import { Check, Minus, X } from "lucide-react";
 
-/** 原型里的细环转圈(运行中、读取中)。纯装饰,状态文字由旁边的字给出。 */
+/** 原型里的细环转圈(运行中、读取中,原型 .spin:浅色底环、主色转头)。纯装饰,状态文字由旁边的字给出。 */
 export function Spin({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-foreground motion-reduce:animate-none",
+        "inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none",
         className,
       )}
     />
@@ -21,7 +21,7 @@ export function CallStateIcon({ state }: { state: CallState }) {
   if (state === "ok") return <Check className="size-[15px] text-success" strokeWidth={2.2} />;
   if (state === "error")
     return <X className="size-[15px] text-destructive" strokeWidth={2.2} aria-label="失败" />;
-  if (state === "running") return <Spin className="size-3.5 border-[1.5px]" />;
+  if (state === "running") return <Spin className="size-3.5" />;
   return <Minus className="size-[15px] text-muted-foreground" aria-label="没有收到结果" />;
 }
 

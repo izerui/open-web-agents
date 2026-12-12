@@ -31,10 +31,10 @@ describe("⌘K 智能体右侧的发布状态", () => {
 
 describe("⌘K 智能体组的条数", () => {
   const list = Array.from({ length: 20 }, (_, i) => ({ id: `a${i}` }));
-  it("没输入时只列前 8 条,并提示还有更多", () => {
-    expect(PALETTE_AGENT_LIMIT).toBe(8);
+  it("没输入时只列前 6 条,并提示还有更多", () => {
+    expect(PALETTE_AGENT_LIMIT).toBe(6);
     const r = paletteAgents(list, "");
-    expect(r.shown.map((a) => a.id)).toEqual(list.slice(0, 8).map((a) => a.id));
+    expect(r.shown.map((a) => a.id)).toEqual(list.slice(0, 6).map((a) => a.id));
     expect(r.more).toBe(true);
   });
   it("输入了搜索词时全部交给面板过滤,不截断", () => {
@@ -42,7 +42,7 @@ describe("⌘K 智能体组的条数", () => {
     expect(r.shown).toHaveLength(20);
     expect(r.more).toBe(false);
   });
-  it("不够 8 条时没有「查看全部」", () => {
+  it("不够 6 条时没有「查看全部」", () => {
     expect(paletteAgents(list.slice(0, 5), "").more).toBe(false);
   });
 });

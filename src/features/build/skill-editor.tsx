@@ -42,7 +42,7 @@ export function SkillItem({
   }
 
   return (
-    <div className="mb-2 rounded-md border border-border bg-card">
+    <div className="mb-2 rounded-lg border border-border bg-card">
       <div className="flex min-h-12 items-center gap-2.5 px-3 py-2.5">
         <FileCode className="size-4 shrink-0 text-muted-foreground" />
         <b className={cn("shrink-0 font-semibold", inputMono)}>{skill.name || "未命名"}</b>

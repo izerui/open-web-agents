@@ -31,13 +31,16 @@ export function useConfirm() {
 
   const dialog = (
     <Dialog open={req !== null} onOpenChange={(o) => !o && !busy && setReq(null)}>
-      <DialogContent>
+      {/* 原型 confirmBox:460px 宽、没有右上角关闭;正文是正文色;底部 20px 外、描边「取消」+ 主按钮 */}
+      <DialogContent className="sm:max-w-[460px]" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{req?.title}</DialogTitle>
-          {req?.description && <DialogDescription>{req.description}</DialogDescription>}
+          {req?.description && (
+            <DialogDescription className="text-foreground">{req.description}</DialogDescription>
+          )}
         </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" disabled={busy} onClick={() => setReq(null)}>
+        <DialogFooter className="mt-1">
+          <Button variant="outline" disabled={busy} onClick={() => setReq(null)}>
             取消
           </Button>
           <Button
