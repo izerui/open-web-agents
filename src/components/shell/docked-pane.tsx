@@ -48,7 +48,7 @@ export function DockedPane({
       className={cn(
         "flex min-h-0 shrink-0 flex-col border-l border-line-soft bg-card outline-none",
         floating
-          ? "owa-drawer-in fixed top-14 right-0 bottom-0 z-30 w-(--dw) max-w-full shadow-pop"
+          ? "owa-drawer-in fixed top-[57px] right-0 bottom-0 z-30 w-(--dw) max-w-full shadow-pop"
           : "w-[min(var(--dw),380px)] min-[1680px]:w-(--dw)",
         "max-md:fixed max-md:inset-0 max-md:top-14 max-md:z-40 max-md:w-full max-md:border-l-0",
       )}

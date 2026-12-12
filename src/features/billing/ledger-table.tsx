@@ -19,13 +19,17 @@ export function LedgerTable({
   items,
   refs,
   compact = false,
+  personal = false,
 }: {
   items: LedgerEntry[];
   /** 流水用到的运行与订单名字,用来把「说明」写成可读的句子 */
   refs?: LedgerRefs;
   /** 概览里的「最近流水」:不显示冻结余额与流水号 */
   compact?: boolean;
+  /** 自己的积分页(原型 account-billing):数字用正文字体的等宽数字,不显示冻结余额与流水号 */
+  personal?: boolean;
 }) {
+  const brief = compact || personal;
   return (
     <div className={tb.wrap}>
       <table className={cn("owa-tb", tb.table, "min-w-[680px]")}>
@@ -65,7 +69,7 @@ export function LedgerTable({
                     tb.td,
                     tb.num,
                     tb.right,
-                    "font-mono",
+                    !personal && "font-mono",
                     k.sign === "+" && "text-success-text",
                   )}
                 >
@@ -74,11 +78,11 @@ export function LedgerTable({
                     {creditsAmount(entry.amountMicroCredits)}
                   </span>
                 </td>
-                <td className={cn(tb.td, tb.num, tb.right, "font-mono")}>
+                <td className={cn(tb.td, tb.num, tb.right, !personal && "font-mono")}>
                   <span title={`${creditsExact(entry.availableAfter)} 积分`}>
                     {creditsBalance(entry.availableAfter)}
                   </span>
-                  {!compact && (
+                  {!brief && (
                     <div
                       className="text-xs text-muted-foreground"
                       title={`${creditsExact(entry.reservedAfter)} 积分`}
@@ -89,7 +93,7 @@ export function LedgerTable({
                 </td>
                 <td className={cn(tb.td, tb.last, "min-w-48 break-words")}>
                   {ledgerNote(entry, refs)}
-                  {!compact && (
+                  {!brief && (
                     <div className="break-all text-xs text-muted-foreground">{entry.id}</div>
                   )}
                 </td>

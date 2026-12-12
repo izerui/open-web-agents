@@ -126,21 +126,21 @@ export function VariablePrompt({
           </span>
           <button
             type="button"
-            className="shrink-0 underline underline-offset-[3px] max-md:min-h-11"
+            className="shrink-0 text-primary underline decoration-accent-line underline-offset-[3px] transition-colors hover:text-primary-hover hover:decoration-current active:opacity-70 max-md:min-h-11"
             onClick={() => setOpen(true)}
           >
             填写变量
           </button>
         </div>
       ) : (
-        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-md bg-surface-selected px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
+        <div className="mx-5 mt-2.5 flex items-center gap-2 rounded-md bg-surface-muted px-3 py-2 text-sm text-ink-secondary max-md:mx-3">
           <KeyRound className="size-[15px] shrink-0" />
           <span className="min-w-0 flex-1 truncate">
             {filledSummary(state) || "这个智能体定义了变量，都是选填的"}
           </span>
           <button
             type="button"
-            className="shrink-0 underline underline-offset-[3px] max-md:min-h-11"
+            className="shrink-0 text-primary underline decoration-accent-line underline-offset-[3px] transition-colors hover:text-primary-hover hover:decoration-current active:opacity-70 max-md:min-h-11"
             onClick={() => setOpen(true)}
           >
             管理变量

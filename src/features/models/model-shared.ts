@@ -95,6 +95,9 @@ export function priceRows(m: Pick<Capability, "kind" | "rates" | "costRates">) {
     return {
       meter: s.meter,
       label: s.label,
+      /** 计量项名(如「输入」)与单位(如「百万 token」):原型 .am-cost 把两者分开排、单位用次要色 */
+      item: s.item,
+      unit: s.unit,
       costYuan: cost ? yuanText(cost.micro) : null,
       saleCredits: sale ? creditsText(sale.micro) : null,
       exact: (cost?.exact ?? true) && (sale?.exact ?? true),
