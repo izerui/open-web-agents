@@ -413,7 +413,7 @@ if (KEEP_LIST !== null) setTimeout(() => { const b = $(".blist"); if (b) b.scrol
 const meta = MY_AGENTS.find((a) => a.id === AID) || {};
 const S = {
   agent: AID, owner: !(meta.own === "shared-write" || meta.own === "shared-read"), ownerName: meta.by || "",
-  stage: RO ? "orch" : (STAGES.some(([k]) => k === H0) ? H0 : "orch"), rtab: "card", roTab: "json", chatCol: true,
+  stage: RO ? (H0 === "acc" ? "acc" : "orch") : (STAGES.some(([k]) => k === H0) ? H0 : "orch"), rtab: "card", roTab: "json", chatCol: true,
   busy: false, saving: false, savedAt: NEW ? "" : "14:32:08", blockMsg: "",
   data: null, sec: {}, open: {}, edit: {},
   chat: [], chat0: null, draft: "", trial: [], trialDraft: "", feedOpen: false, design: { rec: 0, state: "", issue: "", issues: [], loading: false }, stopTok: 0, wide: false, approval: null, busyText: "",
@@ -589,7 +589,7 @@ function stageInfo() {
     orch: RO ? ["只读", ""] : allFilled() ? ["完整", "ok"] : [filledN() + "/9 节", ""],
     eval: ev,
     pub: S.current ? (S.changes ? [`v${S.current}，${S.changes} 处修改`, "warn"] : [`v${S.current} 已发布`, "ok"]) : ["未发布", ""],
-    acc: S.keyIssued ? ["Key 已签发", "ok"] : ["未签 Key", ""],
+    acc: RO ? ["调用说明", ""] : S.keyIssued ? ["Key 已签发", "ok"] : ["未签 Key", ""],
     run: [(S.agent === "new" ? 0 : S.agent === "expense-reviewer" ? 214 : 31) + " 次", ""],
   };
 }
@@ -606,7 +606,7 @@ function saveLabel() {
 }
 function head() {
   const si = stageInfo();
-  const stg = RO ? STAGES.slice(0, 1) : STAGES;
+  const stg = RO ? STAGES.filter(([k]) => k === "orch" || k === "acc") : STAGES;
   return `<header class="bhead">
     <a class="xbtn" style="margin:0" href="studio.html" aria-label="返回工作室" title="返回工作室">${ic("back", 20)}</a>
     ${avatar(40)}
@@ -1102,7 +1102,7 @@ function exInput() {
 }
 function codeOf(tab) {
   const id = S.data.id || "your-agent", ex = exInput(), ver = S.current || null;
-  const body = JSON.stringify(Object.assign({ input: ex || "这张 6800 元的机票能报吗？" }, ver ? { version: ver } : {}));
+  const body = JSON.stringify(Object.assign({ input: ex || starterList()[0] || "这张 6800 元的机票能报吗？" }, ver ? { version: ver } : {}));
   const s = (x) => `<span class="s">${esc(x)}</span>`, c = (x) => `<span class="c">${esc(x)}</span>`, k = (x) => `<span class="k">${x}</span>`;
   if (tab === "curl") return `${c("# 1. 发起调用（异步），返回 runId 与 sessionId")}
 curl -X POST $OWA/api/agents/${id}/invoke \\
@@ -1179,6 +1179,11 @@ const ENDPOINTS = (id) => [
   ["get", "/api/sessions/{sessionId}/files/{path}", "下载单个文件"],
   ["post", "/api/runs/{runId}/cancel", "取消运行中的调用"],
 ];
+function accessCode() {
+  return `<div class="blk"><div class="row" style="margin-bottom:8px"><h3>${ic("terminal", 16)} 调用代码</h3><span class="tag ${exInput() ? "ok" : ""}" style="margin-left:auto">${exInput() ? ic("check", 12, 2) + "示例入参已通过 schema 校验" : "文本入参"}</span></div>
+      <div class="tabs" role="tablist">${["curl", "Python", "Node"].map((t) => `<button role="tab" aria-selected="${S.codeTab === t}" class="${S.codeTab === t ? "on" : ""}" data-a="code" data-v="${t}">${t}</button>`).join("")}<button class="ibtn" style="margin-left:auto" data-a="copy" data-t="代码已复制">${ic("copy", 14)}复制</button></div>
+      <pre class="code" style="max-height:300px">${codeOf(S.codeTab)}</pre></div>`;
+}
 function accView() {
   const id = S.data.id || "your-agent", a = parseObj(S.data.inSchema), b = parseObj(S.data.outSchema);
   const structIn = a.ok && !a.empty, structOut = b.ok && !b.empty;
@@ -1194,9 +1199,7 @@ function accView() {
         <div class="row"><button class="btn" data-a="issue">${ic("key", 16)}签发 Key（仅 ${esc(S.data.name || id)}）</button>${S.keys.length ? '<button class="btn ghost" data-a="key-form-x">取消</button>' : ""}<span class="muted small">月度积分上限可以在下面的列表里逐个设置</span></div>` : ""}
       ${S.keys.length ? `<table class="tb" style="margin-top:10px"><tr><th>备注</th><th>Key</th><th>过期</th><th>每分钟${codeHas()}</th><th>本月积分</th><th>最近使用</th><th></th></tr>${S.keys.map((k, i) => `<tr><td>${esc(k.n)}</td><td class="b-mono">${k.mask}</td><td>${k.exp}</td><td>${kRpmCell(k, i)}</td><td>${kCapCell(k, i)}</td><td class="muted">${k.last}</td><td style="white-space:nowrap"><button class="ibtn" data-a="rotate" data-i="${i}">轮换</button><button class="ibtn" style="color:var(--bad)" data-a="revoke" data-i="${i}">吊销</button></td></tr>`).join("")}</table>${S.keyForm === true || S.plain ? "" : `<button class="ibtn" style="margin-top:8px" data-a="key-form">${ic("plus", 14)}再签一个</button>`}` : ""}
     </div>
-    <div class="blk"><div class="row" style="margin-bottom:8px"><h3>${ic("terminal", 16)} 调用代码</h3><span class="tag ${exInput() ? "ok" : ""}" style="margin-left:auto">${exInput() ? ic("check", 12, 2) + "示例入参已通过 schema 校验" : "文本入参"}</span></div>
-      <div class="tabs" role="tablist">${["curl", "Python", "Node"].map((t) => `<button role="tab" aria-selected="${S.codeTab === t}" class="${S.codeTab === t ? "on" : ""}" data-a="code" data-v="${t}">${t}</button>`).join("")}<button class="ibtn" style="margin-left:auto" data-a="copy" data-t="代码已复制">${ic("copy", 14)}复制</button></div>
-      <pre class="code" style="max-height:300px">${codeOf(S.codeTab)}</pre></div>
+    ${accessCode()}
     <div class="blk"><div class="row" style="margin-bottom:10px"><h3>${ic("play", 15)} 在线试调${gap("A16")}</h3><span class="muted small" style="margin-left:auto">真实调用 invoke 并计费，记在你名下</span></div>
       <div class="grid2"><div><div class="row small muted" style="margin-bottom:6px;white-space:nowrap">请求体<select class="inp" id="b-tryver" style="width:160px;height:32px;margin-left:auto" aria-label="调用版本"><option ${S.tryVer === "最新发布版" ? "selected" : ""}>${S.current ? "最新发布版" : "草稿（未发布）"}</option>${S.versions.map((v) => `<option ${S.tryVer === "v" + v.v ? "selected" : ""}>v${v.v}</option>`).join("")}</select></div>
         <textarea class="ta b-taM" rows="9" id="b-trybody" aria-label="请求体">${esc(S.tryBody || JSON.stringify({ input: exInput() || "这张 6800 元的机票能报吗？" }, null, 2))}</textarea>
@@ -1240,6 +1243,18 @@ function runDrawer(i) {
 /* ================= 只读视图 ================= */
 function roView() {
   const d = S.data;
+  if (S.stage === "acc") {
+    const id = encodeURIComponent(d.id);
+    const url = `${location.origin === "null" ? "https://api.example.com" : location.origin}/api/agents/${id}/invoke`;
+    return `<div class="bcols"><section class="bright"><div class="rscroll" id="b-rs">
+      <div class="stage-h"><h2>接入${codeHas()}</h2><span class="tag">${esc(d.name)} · v${S.current}</span></div>
+      <div class="blk"><h3>调用地址</h3><div class="b-url"><span class="m">POST</span><span class="p">${esc(url)}</span><button class="ibtn" data-a="copy" data-t="调用地址已复制">${ic("copy", 14)}复制地址</button></div></div>
+      <div class="blk"><div class="row"><h3>签一个 API Key</h3><a class="btn sm" style="margin-left:auto" href="dev-keys.html?forAgent=${id}">${ic("key", 16)}去 API Key 页签发</a></div></div>
+      <div class="blk"><div class="row"><h3>入参与结果契约</h3><button class="ibtn" style="margin-left:auto" data-a="oa" aria-expanded="${S.oaOpen}">OpenAPI 文档${ic(S.oaOpen ? "down" : "chev", 14)}</button></div>
+        ${S.oaOpen ? `<div class="lst">${ENDPOINTS(id).map(([method, path, label]) => `<div class="b-ep"><span class="m ${method}">${method.toUpperCase()}</span><span class="p">${esc(path)}</span><span class="muted">${label}</span></div>`).join("")}</div>` : ""}
+        <div class="grid2">${[["入参 inputSchema", d.inSchema, "自由文本"], ["结果 outputSchema", d.outSchema, "文本结果"]].map(([label, schema, fallback]) => `<div class="b-sbox"><div class="hd">${label}</div>${schema ? `<pre class="code">${esc(schema)}</pre>` : `<div class="none">${fallback}</div>`}</div>`).join("")}</div>
+      </div>${accessCode()}</div></section></div>`;
+  }
   const cfg = { name: d.name, id: d.id, description: d.desc, starters: starterList(), model: d.model, maxTurns: d.turns, effort: d.effort, systemPrompt: d.prompt, tools: d.tools.split(",").map((x) => x.trim()).filter(Boolean), variables: d.vars.map((v) => ({ name: v.n, required: v.req, secret: v.sec })), permissionMode: d.perm, webhookUrl: "（已隐藏）" };
   return `<div class="bcols"><div class="b-roinfo">
       <div class="card"><div class="row">${avatar(48)}<div><div class="serif" style="font-size:20px">${esc(d.name)}</div><div class="muted small">${esc(S.ownerName)} 分享给你，只读</div></div></div>
@@ -1270,7 +1285,7 @@ function R(part = "hcr") {
     return;
   }
   if (part.includes("h")) { $("#b-head").innerHTML = head(); $("#b-list").innerHTML = list(); }
-  if (RO) { $(".bcols").outerHTML = roView(); return; }
+  if (RO) { $(".bcols").outerHTML = roView(); const next = $("#b-rs"); if (next && keepScroll) next.scrollTop = keep; keepScroll = true; return; }
   if (part.includes("c")) { $("#b-chat").innerHTML = chatCol(); scrollChat(); }
   if (part.includes("r")) { $("#b-right").classList.toggle("b-narrow", S.stage === "orch" && S.wide && S.chatCol); $("#b-right").innerHTML = right(); bindDrop(); const n = $("#b-rs"); if (n && keepScroll) n.scrollTop = keep; const t = $("#b-tmsgs"); if (t) t.scrollTop = t.scrollHeight; }
   keepScroll = true;
@@ -1278,7 +1293,7 @@ function R(part = "hcr") {
 function scrollChat() { const m = $("#b-msgs"); if (m) { m.scrollTop = m.scrollHeight; requestAnimationFrame(() => (m.scrollTop = m.scrollHeight)); } }
 const say = (m) => S.chat.push(Object.assign({ who: "bot" }, m));
 function setStage(v) {
-  if (RO && v !== "orch") return;
+  if (RO && v !== "orch" && v !== "acc") return;
   if (v !== "orch") S.wide = false;
   S.stage = v; keepScroll = false; closeDrawer();
   history.replaceState(null, "", location.pathname + location.search + "#" + v);

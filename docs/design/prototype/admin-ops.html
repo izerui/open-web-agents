@@ -34,7 +34,14 @@ table.tb th.op-num{text-align:right}
 /* 刷新时图标转圈、按钮禁用（代码 animate-spin：1s 匀速） */
 .op-spin svg{animation:sp 1s linear infinite}
 /* 按天柱子：悬停或键盘聚焦立即出提示（原生 title 要停一会儿才出），柱子变浅 */
-.op-days .d{position:relative;outline:none}
+.op-days .d{position:relative;outline:none;cursor:help;min-width:0}
+.op-days.dense{gap:1px}
+.op-days.dense .b{max-width:100%}
+.op-days .b{--bar-height:0px;--fail-height:0px;height:var(--bar-height)}
+.op-days .b i{height:var(--fail-height)}
+.op-days .d:first-child .tip,.op-days.dense .d:nth-child(-n+15) .tip{left:0;transform:none}
+.op-days .d:last-child .tip,.op-days.dense .d:nth-last-child(-n+15) .tip{left:auto;right:0;transform:none}
+.op-days .d:only-child .tip{left:50%;right:auto;transform:translateX(-50%)}
 .op-days .d:hover .b,.op-days .d:focus-visible .b{opacity:.8}
 .op-days .d .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--c-primary);color:var(--c-on-primary);font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap;z-index:2}
 .op-days .d:hover .tip,.op-days .d:focus-visible .tip{display:block}
@@ -117,9 +124,20 @@ function render() {
 }
 
 /* ---------- 平台用量 ---------- */
+function usageDays(count) {
+  // 演示数据以 11-11 为截止日，切换范围时保留相同日期的数值。
+  return Array.from({ length: count }, (_, i) => {
+    const back = count - 1 - i;
+    const sample = DAYS[DAYS.length - 1 - back % DAYS.length];
+    if (back < DAYS.length) return sample;
+    const date = new Date(Date.UTC(2026, 10, 11 - back)).toISOString().slice(5, 10);
+    return [date, sample[1] + (back * 71) % 307, sample[2] + back % 5];
+  });
+}
 function usage() {
   const f = WF[S.win], tot = BYAGENT.reduce((s, r) => s + r[1], 0), fail = BYAGENT.reduce((s, r) => s + r[2], 0);
-  const mx = Math.max(...DAYS.map((d) => d[1]));
+  const days = usageDays(parseInt(S.win, 10)), dense = days.length > 7;
+  const mx = Math.max(...days.map((d) => d[1]));
   return `<div class="op-bar"><div class="seg" aria-label="时间窗">${Object.keys(WF).map((w) => `<button data-a="op-win" data-v="${w}" class="${w === S.win ? "on" : ""}">最近 ${w}</button>`).join("")}</div>
       ${refreshBtn()}
       <span class="muted small" style="margin-left:auto">花费按模型价目估算，实际扣费以 <a class="link" href="admin-billing.html">计费</a> 为准</span></div>
@@ -134,8 +152,16 @@ function usage() {
       <div class="card" style="overflow:hidden"><h3 class="op-h">按智能体</h3><table class="tb"><thead><tr><th>智能体</th><th class="op-num">运行</th><th class="op-num">失败</th><th class="op-num">失败率</th></tr></thead><tbody>
         ${BYAGENT.map((r) => `<tr><td>${r[0]}</td><td class="op-num">${Math.round(r[1] * f).toLocaleString()}</td><td class="op-num" ${r[2] / r[1] > 0.02 ? 'style="color:var(--bad)"' : ""}>${Math.round(r[2] * f)}</td><td class="op-num">${((r[2] / r[1]) * 100).toFixed(1)}%</td></tr>`).join("")}</tbody></table></div>
       <div class="card" style="overflow:hidden"><h3 class="op-h">按天（北京时间）<span class="muted small" style="font-weight:400;margin-left:8px">红色为失败</span>${gap("B", "悬停即出提示")}</h3>
-        <div class="op-days">${DAYS.map((d) => `<div class="d" tabindex="0" aria-label="${d[0]}：${d[1]} 次，失败 ${d[2]}"><span class="tip" aria-hidden="true">${d[0]}：${d[1].toLocaleString()} 次，失败 ${d[2]}</span><span class="small muted">${d[1].toLocaleString()}</span><div class="b" style="height:${(d[1] / mx) * 100}px"><i style="height:${Math.max(2, (d[2] / mx) * 100 * 4)}px"></i></div><span class="l">${d[0]}</span></div>`).join("")}</div>
-        <table class="tb" style="margin-top:8px"><thead><tr><th>日期</th><th class="op-num">运行</th><th class="op-num">失败</th></tr></thead><tbody>${DAYS.slice().reverse().slice(0, 4).map((d) => `<tr><td>${d[0]}</td><td class="op-num">${d[1].toLocaleString()}</td><td class="op-num">${d[2]}</td></tr>`).join("")}</tbody></table></div></div>
+        <div class="op-days${dense ? " dense" : ""}">${days.map(([date, runs, failures]) => {
+          const height = runs / mx * 100, failed = Math.max(2, failures / mx * 400);
+          return `<div class="d" tabindex="0" aria-label="${date}：${runs} 次，失败 ${failures}">
+            <span class="tip" aria-hidden="true">${date}：${runs.toLocaleString()} 次，失败 ${failures}</span>
+            ${dense ? "" : `<span class="small muted">${runs.toLocaleString()}</span>`}
+            <div class="b" style="--bar-height:${height}px;--fail-height:${failed}px"><i></i></div>
+            ${dense ? "" : `<span class="l">${date}</span>`}</div>`;
+        }).join("")}</div>
+        ${dense ? `<div class="row small muted" style="justify-content:space-between;padding:0 16px"><span>${days[0][0]}</span><span>${days.at(-1)[0]}</span></div>` : ""}
+        <table class="tb" style="margin-top:8px"><thead><tr><th>日期</th><th class="op-num">运行</th><th class="op-num">失败</th></tr></thead><tbody>${days.slice(-4).reverse().map((d) => `<tr><td>${d[0]}</td><td class="op-num">${d[1].toLocaleString()}</td><td class="op-num">${d[2]}</td></tr>`).join("")}</tbody></table></div></div>
     <div class="card" style="overflow:hidden"><h3 class="op-h">运行明细 <span class="muted small" style="font-weight:400;margin-left:8px">点一行展开每个模型的 tokens</span></h3><table class="tb"><thead><tr><th>时间</th><th>账号</th><th>智能体</th><th class="op-num">输入</th><th class="op-num">输出</th><th class="op-num">花费</th><th></th></tr></thead><tbody>
       ${RUNS.filter((r) => r.tok !== "—").slice(0, 6).map((r, i) => `<tr class="click" data-a="op-exp" data-i="${i}" tabindex="0" aria-expanded="${S.exp === i}"><td class="muted">${r.at}</td><td>${r.who}</td><td>${r.ag} <span class="muted small">${r.v}</span></td><td class="op-num">${r.tok}</td><td class="op-num">${(parseFloat(r.tok) * 0.18).toFixed(1)}k</td><td class="op-num">$ ${(parseFloat(r.tok) * 0.0061).toFixed(3)}${r.tok.includes("部分") ? ' <span class="tag warn">部分</span>' : ""}</td><td style="color:var(--sub);text-align:right">${ic(S.exp === i ? "down" : "chev", 15)}</td></tr>
         ${S.exp === i ? `<tr class="op-exp"><td colspan="7"><table class="tb" style="background:var(--c-surface);border:1px solid var(--line2);border-radius:10px"><thead><tr><th>模型</th><th class="op-num">输入</th><th class="op-num">输出</th><th class="op-num">缓存读取</th><th class="op-num">缓存写入</th><th class="op-num">积分估算${gap("B")}</th></tr></thead><tbody>

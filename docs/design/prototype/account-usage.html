@@ -20,7 +20,7 @@
 .au-track .bad{background:var(--bad)}
 .au-hb .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .au-days{display:flex;align-items:flex-end;gap:4px;height:170px;margin-top:14px;padding-bottom:2px;border-bottom:1px solid var(--line)}
-.au-day{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;cursor:default}
+.au-day{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;cursor:help}
 .au-day i{display:block;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface));min-height:2px}
 .au-day i.f{background:var(--bad);border-radius:0}
 .au-day:hover i{opacity:.8}
@@ -29,6 +29,10 @@
 .owa-reveal .au-track{transform-origin:left;animation:owa-grow-x .35s var(--ease) backwards}
 .au-day .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--c-primary);color:var(--c-on-primary);font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap;z-index:2}
 .au-day:hover .tip{display:block}
+.au-day:only-child{max-width:34px;margin:auto}
+.au-day:nth-child(-n+15):not(:only-child) .tip{left:0;transform:none}
+.au-day:nth-last-child(-n+15):not(:only-child) .tip{left:auto;right:0;transform:none}
+.au-day:nth-child(-n+7):nth-last-child(-n+7) .tip{left:50%;right:auto;transform:translateX(-50%)}
 .au-xl{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:6px}
 .au-num{font-variant-numeric:tabular-nums;white-space:nowrap}
 table.tb th.au-r,.au-r{text-align:right}
@@ -96,7 +100,7 @@ function render() {
   }
   const agents = BY_AGENT.map(([k, n, r, f]) => [k, n, Math.max(1, Math.round(r * w.k)), Math.round(f * w.k)]);
   const maxA = Math.max(...agents.map((a) => a[2]));
-  const nDays = win === 1 ? 2 : win;
+  const nDays = win;
   const days = Array.from({ length: nDays }, (_, i) => {
     const wk = new Date(Date.UTC(2026, 10, 11 - (nDays - 1 - i)));
     const weekend = [0, 6].includes(wk.getUTCDay());
@@ -117,7 +121,7 @@ function render() {
       </section>
       <section class="card au-card"><div class="row"><h3>按天（北京时间）</h3><div class="au-leg" style="margin-left:auto"><span><i style="background:color-mix(in srgb,var(--c-brand) 62%,var(--c-surface))"></i>运行</span><span><i style="background:var(--bad)"></i>其中失败</span></div></div>
         <div class="au-days" style="gap:${nDays > 40 ? 1 : 3}px" role="img" aria-label="最近 ${win} 天每天运行次数">${days.map((x) => `<div class="au-day" tabindex="0" aria-label="${x.d}：${x.runs} 次，失败 ${x.fail}"><span class="tip" aria-hidden="true">${x.d}：${x.runs} 次，失败 ${x.fail}</span><i style="height:${((x.runs - x.fail) / maxD) * 100}%"></i><i class="f" style="height:${(x.fail / maxD) * 100}%;order:-1;border-radius:3px 3px 0 0"></i></div>`).join("")}</div>
-        <div class="au-xl"><span>${days[0].d}</span>${nDays > 6 ? `<span>${days[Math.floor(nDays / 2)].d}</span>` : ""}<span>${days[nDays - 1].d}（今天）</span></div>
+        <div class="au-xl">${nDays === 1 ? `<span style="margin:auto">${days[0].d}（今天）</span>` : `<span>${days[0].d}</span><span>${days[Math.floor(nDays / 2)].d}</span><span>${days[nDays - 1].d}（今天）</span>`}</div>
       </section>
     </div>
     <section class="card"><div class="row" style="padding:18px 22px 10px"><h3 style="margin:0;font-size:16px">运行明细</h3><span class="muted small">点一行展开每个模型的 tokens</span></div>

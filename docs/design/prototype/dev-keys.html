@@ -44,7 +44,8 @@
 "use strict";
 /* 开发者，API Key 与签名密钥（原 /settings/keys 的账号级部分；单智能体的调用文档、Webhook 地址与投递记录在构建页，接入） */
 const DEF_RPM = 60, AGENT_RPM = 300;
-const BINDABLE = MY_AGENTS.filter((a) => a.own === "mine" || a.own === "shared-write" || a.own === "builtin");
+const BINDABLE = MY_AGENTS;
+const forAgent = new URLSearchParams(location.search).get("forAgent");
 const agentName = (id) => (MY_AGENTS.find((a) => a.id === id) || {}).n || id;
 
 let keys = [
@@ -85,7 +86,7 @@ function renderIssue() {
         <div class="fld"><label for="f-name">用途备注</label><input class="inp" id="f-name" placeholder="例如：报销系统对接（生产）"></div>
         <div class="fld"><label for="f-rpm">每分钟上限</label><input class="inp" id="f-rpm" type="number" min="1" placeholder="默认 ${DEF_RPM}"></div>
         <div class="fld"><label for="f-exp">有效期</label><select class="inp" id="f-exp"><option value="never">不过期</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option></select></div>
-        <div class="fld"><label for="f-agent">限定智能体</label><select class="inp" id="f-agent"><option value="">不限（可调用我能用的全部智能体）</option>${BINDABLE.map((a) => `<option value="${a.id}">仅 ${esc(a.n)}</option>`).join("")}</select></div>
+        <div class="fld"><label for="f-agent">限定智能体</label><select class="inp" id="f-agent"><option value="">不限（可调用我能用的全部智能体）</option>${BINDABLE.map((a) => `<option value="${a.id}" ${a.id === forAgent ? "selected" : ""}>仅 ${esc(a.n)}</option>`).join("")}</select></div>
         <button class="btn" data-a="issue">${ic("key", 16)}签发 Key</button>
       </div>
       <div class="dk-err" id="f-err"></div>
@@ -94,7 +95,7 @@ function renderIssue() {
       <div class="row" style="gap:8px;color:var(--c-success-text);font-weight:600">${ic("check", 18, 2)}已签发「${esc(issued.name)}」</div>
       <div class="muted" style="margin-top:4px">这是唯一一次显示完整 Key。复制后放进你的服务端配置，关掉后只能看到末尾 4 位。</div>
       <div class="keybox"><code id="dk-plain">${issued.plain}</code><button class="btn sm ghost" data-a="copy-plain">${ic("copy", 15)}复制</button></div>
-      <div class="row"><button class="btn sm" data-a="saved">我已保存</button>${issued.agent ? `<a class="link small" href="build.html#acc">去「${esc(agentName(issued.agent))}」的接入页试调</a>` : ""}</div>
+      <div class="row"><button class="btn sm" data-a="saved">我已保存</button>${issued.agent ? `<a class="link small" href="build.html?id=${encodeURIComponent(issued.agent)}#acc">查看「${esc(agentName(issued.agent))}」的接入页</a>` : ""}</div>
     </div>` : ""}`;
 }
 OWA.on("issue", async (btn) => {
@@ -274,13 +275,13 @@ OWA.on("sec-hide", () => { sec.revealed = null; renderSecret(); });
 
 /* ---------- 按智能体查看调用文档 ---------- */
 function renderDocs() {
-  const list = MY_AGENTS.filter((a) => a.own !== "shared-read");
+  const list = MY_AGENTS;
   const ver = OWA.st.get("version");
   $("#dk-docs").innerHTML = `<div class="dk-sech"><h3>按智能体查看调用文档</h3></div>
     <div style="padding:0 22px 12px"><p class="muted" style="margin:0 0 6px">调用代码（curl / Python / Node）、OpenAPI、在线试调和 Webhook 投递记录都在各自的「接入」阶段。</p>
     ${list.map((a) => {
       const st = a.id === "expense-reviewer" ? `已发布 v${ver}${OWA.st.get("changes") ? "，草稿有未发布修改（不影响调用方）" : ""}` : /草稿/.test(a.st) && !/v\d/.test(a.st) ? "未发布，调用使用草稿" : a.st;
-      return `<a class="dk-agent" href="build.html#acc">${av(a.k, 34)}<div style="min-width:0"><div style="font-weight:600">${esc(a.n)}</div><div class="small muted">${esc(st)}</div></div><span class="dk-go">接入${ic("chev", 15)}</span></a>`;
+      return `<a class="dk-agent" href="build.html?id=${encodeURIComponent(a.id)}#acc">${av(a.k, 34)}<div style="min-width:0"><div style="font-weight:600">${esc(a.n)}</div><div class="small muted">${esc(st)}</div></div><span class="dk-go">接入${ic("chev", 15)}</span></a>`;
     }).join("")}</div>`;
 }
 
