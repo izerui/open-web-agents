@@ -1726,7 +1726,6 @@ export function Workbench() {
                 {/* 尺寸必须带单位:v4 把裸数字当像素 */}
                 <ResizablePanel
                   id="chat"
-                  defaultSize="66%"
                   minSize="40%"
                   className={cn(
                     "flex min-w-0 flex-col py-4 pl-4",
@@ -1740,7 +1739,8 @@ export function Workbench() {
                     <ResizableHandle className="w-4 bg-transparent before:absolute before:top-[40%] before:left-[7px] before:h-[20%] before:w-[3px] before:rounded-full before:bg-line-strong before:transition-colors hover:before:bg-faint focus-visible:before:bg-faint data-[separator=active]:before:bg-faint" />
                     <ResizablePanel
                       id="side"
-                      defaultSize="34%"
+                      // 右侧面板默认宽(原型 .cside clamp(400px,23vw,600px)):屏越宽越宽,最多 600;可拖动
+                      defaultSize={`${typeof window === "undefined" ? 400 : Math.round(Math.min(600, Math.max(400, window.innerWidth * 0.23)))}px`}
                       minSize="16%"
                       maxSize="45%"
                       className="flex min-w-0 flex-col py-4 pr-4"

@@ -3,12 +3,12 @@
 import { AgentAvatar } from "@/components/agent-avatar";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { useConfirm } from "@/components/confirm-dialog";
+import { DockedPane } from "@/components/shell/docked-pane";
 import { SpaceShell } from "@/components/space-shell";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { filterParam } from "@/features/admin/account-links";
 import { AccountPicker, useAccountEmail } from "@/features/admin/account-picker";
@@ -310,6 +310,16 @@ export function RunsPanel({
       detailSeqRef.current++;
     };
   }, [load]);
+
+  // 列表第一次到了默认看第一条(详情栏常驻,maas 调用日志同款);之后由用户选或收起
+  const autoOpened = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在列表第一次有数据时打开一次
+  useEffect(() => {
+    // 构建页「运行」阶段仍是抽屉(原型),不自动打开
+    if (inAgent || autoOpened.current || !items[0]) return;
+    autoOpened.current = true;
+    void openDetail(items[0].id);
+  }, [items]);
 
   async function openDetail(id: string) {
     const seq = ++detailSeqRef.current;
@@ -712,177 +722,175 @@ export function RunsPanel({
         </>
       )}
 
-      <Sheet open={detail !== null} onOpenChange={(o) => !o && setDetail(null)}>
-        <SheetContent showCloseButton={false} className="w-full gap-0 p-0 sm:max-w-[520px]">
-          {detail && (
-            <>
-              <div className="flex items-center gap-3 border-b border-line-soft px-[22px] py-[18px]">
-                <AgentAvatar id={detail.agentId} icon={detailAgent?.icon} size={36} />
-                <div className="min-w-0 flex-1">
-                  <SheetTitle className="flex flex-wrap items-center gap-2 text-base font-semibold">
-                    <span className="truncate">{detail.agentName ?? detail.agentId}</span>
-                    <VersionBadge version={detail.agentVersion} />
-                  </SheetTitle>
-                  <SheetDescription className="text-xs">
-                    {platform && detail.account
-                      ? `${detail.account.email ?? detail.account.id}，`
-                      : ""}
-                    {formatTime(detail.createdAt)}，{SOURCE_LABEL[detail.source]}，
-                    {formatDuration(detail.durationMs)}
-                  </SheetDescription>
-                </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label="关闭"
-                  className="max-md:size-11"
-                  onClick={() => setDetail(null)}
-                >
-                  <X />
-                </Button>
+      {/* 运行详情:常驻在列表右侧(原型 .drawer.docked,maas 调用日志右栏同款),不盖住列表 */}
+      {detail && (
+        <DockedPane label="运行详情" width={520} floating={inAgent} onClose={() => setDetail(null)}>
+          <>
+            <div className="flex items-center gap-3 border-b border-line-soft px-[22px] py-[18px]">
+              <AgentAvatar id={detail.agentId} icon={detailAgent?.icon} size={36} />
+              <div className="min-w-0 flex-1">
+                <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                  <span className="truncate">{detail.agentName ?? detail.agentId}</span>
+                  <VersionBadge version={detail.agentVersion} />
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {platform && detail.account
+                    ? `${detail.account.email ?? detail.account.id}，`
+                    : ""}
+                  {formatTime(detail.createdAt)}，{SOURCE_LABEL[detail.source]}，
+                  {formatDuration(detail.durationMs)}
+                </p>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto px-[22px] py-[18px] text-sm">
-                <div className="mb-3.5 flex flex-wrap items-center gap-2">
-                  <StatusBadge status={detail.status} />
-                  <span className="text-xs text-muted-foreground">
-                    {tokensText(detail.cost) ?? "没有用量记录"}
-                    {runCreditsText(detail.credits, detail.status)
-                      ? `，${runCreditsText(detail.credits, detail.status)}`
-                      : ""}
-                    {detail.cost?.partial ? "（部分，统计不完整）" : ""}
-                  </span>
-                  {canCancelRun(detail.status) && (
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      className="ml-auto"
-                      disabled={cancelling}
-                      onClick={() =>
-                        confirm.ask({
-                          title: "取消这次运行？",
-                          description:
-                            detail.status === "pending"
-                              ? `「${detail.agentName ?? detail.agentId}」会立即停止，排队中的运行不会产生费用。`
-                              : `「${detail.agentName ?? detail.agentId}」会立即停止，已经消耗的 tokens 照常计费，冻结的多余积分会退回。`,
-                          confirmLabel: "取消运行",
-                          destructive: true,
-                          onConfirm: () => cancelRun(detail),
-                        })
-                      }
-                    >
-                      <Square className="size-3.5" />
-                      {cancelling ? "取消中…" : "取消运行"}
-                    </Button>
-                  )}
-                </div>
-                <DetailSection title="输入">
-                  {looksLikeJson(detail.prompt) ? (
-                    <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
-                      {prettyInput(detail.prompt)}
-                    </pre>
-                  ) : (
-                    <p className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words">
-                      {detail.prompt}
-                    </p>
-                  )}
-                </DetailSection>
-                {detail.error?.message && (
-                  <DetailSection title="错误">
-                    <div className="mt-1.5 rounded-md border border-error-line bg-destructive-soft px-3 py-2.5 text-diff-del-text">
-                      {detail.error.kind && (
-                        <div className="mb-0.5 font-mono text-xs">kind: {detail.error.kind}</div>
-                      )}
-                      {detail.error.message}
-                    </div>
-                  </DetailSection>
-                )}
-                {detail.structured !== undefined && (
-                  <DetailSection title="结构化结果">
-                    <pre className="mt-1.5 max-h-72 overflow-auto rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
-                      {JSON.stringify(detail.structured, null, 2)}
-                    </pre>
-                  </DetailSection>
-                )}
-                {detail.finalText ? (
-                  <DetailSection title="最终回答">
-                    <div className="mt-1">
-                      <MessageResponse>{detail.finalText}</MessageResponse>
-                    </div>
-                  </DetailSection>
-                ) : canCancelRun(detail.status) ? (
-                  <DetailSection title="最终回答">
-                    <p className="mt-1 text-muted-foreground">
-                      {detail.status === "pending" ? "还在排队，" : ""}运行结束后显示。
-                    </p>
-                  </DetailSection>
-                ) : detail.status === "cancelled" ? (
-                  <DetailSection title="最终回答">
-                    <p className="mt-1 text-muted-foreground">
-                      运行在完成前被取消，没有最终回答。已消耗的 tokens 照常计费。
-                    </p>
-                  </DetailSection>
-                ) : null}
-                <DetailSection>
-                  <dl className="grid grid-cols-[84px_1fr] items-center gap-x-3 gap-y-1.5">
-                    <dt className="text-muted-foreground">taskId</dt>
-                    <dd className="flex min-w-0 items-center gap-1 font-mono text-[13px] break-all">
-                      {detail.id}
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label="复制 taskId"
-                        onClick={() => void copy(detail.id)}
-                      >
-                        <Copy className="size-3.5" />
-                      </Button>
-                    </dd>
-                    <dt className="text-muted-foreground">会话</dt>
-                    <dd className="font-mono text-[13px] break-all">{detail.sessionId}</dd>
-                  </dl>
-                </DetailSection>
-                {platform && detail.account && (
-                  <DetailSection title="账号">
-                    <p className="mt-1 break-all">{detail.account.email ?? detail.account.id}</p>
-                  </DetailSection>
-                )}
-                {!hasChatTranscript(detail.source) ? (
-                  <p className="text-xs text-muted-foreground">
-                    接口调用和评测不产生可查看的对话；完整过程可用{" "}
-                    <code className="font-mono">GET /api/sessions/{"{id}"}/events</code>{" "}
-                    读取事件流。
-                  </p>
-                ) : platform && detail.canOpenSession === false ? (
-                  // 平台运行:别人的会话是私有的,管理员也打不开 —— 按钮留着但禁用,说明原因
-                  <div className="space-y-1.5">
-                    <Button variant="outline" className="w-full" disabled>
-                      <MessageSquare />
-                      在对话里查看完整过程
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      会话是私有的，管理员也不能查看别人的对话过程。
-                      {detail.account?.email
-                        ? `需要排查时，请联系 ${detail.account.email} 本人分享。`
-                        : ""}
-                    </p>
-                  </div>
-                ) : (
-                  <Button variant="outline" className="w-full" asChild>
-                    <a
-                      href={`/chat?session=${encodeURIComponent(detail.sessionId)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <MessageSquare />
-                      在对话里查看完整过程
-                      <ExternalLink className="size-3.5" />
-                    </a>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="关闭"
+                className="max-md:size-11"
+                onClick={() => setDetail(null)}
+              >
+                <X />
+              </Button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-[22px] py-[18px] text-sm">
+              <div className="mb-3.5 flex flex-wrap items-center gap-2">
+                <StatusBadge status={detail.status} />
+                <span className="text-xs text-muted-foreground">
+                  {tokensText(detail.cost) ?? "没有用量记录"}
+                  {runCreditsText(detail.credits, detail.status)
+                    ? `，${runCreditsText(detail.credits, detail.status)}`
+                    : ""}
+                  {detail.cost?.partial ? "（部分，统计不完整）" : ""}
+                </span>
+                {canCancelRun(detail.status) && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    className="ml-auto"
+                    disabled={cancelling}
+                    onClick={() =>
+                      confirm.ask({
+                        title: "取消这次运行？",
+                        description:
+                          detail.status === "pending"
+                            ? `「${detail.agentName ?? detail.agentId}」会立即停止，排队中的运行不会产生费用。`
+                            : `「${detail.agentName ?? detail.agentId}」会立即停止，已经消耗的 tokens 照常计费，冻结的多余积分会退回。`,
+                        confirmLabel: "取消运行",
+                        destructive: true,
+                        onConfirm: () => cancelRun(detail),
+                      })
+                    }
+                  >
+                    <Square className="size-3.5" />
+                    {cancelling ? "取消中…" : "取消运行"}
                   </Button>
                 )}
               </div>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
+              <DetailSection title="输入">
+                {looksLikeJson(detail.prompt) ? (
+                  <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
+                    {prettyInput(detail.prompt)}
+                  </pre>
+                ) : (
+                  <p className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words">
+                    {detail.prompt}
+                  </p>
+                )}
+              </DetailSection>
+              {detail.error?.message && (
+                <DetailSection title="错误">
+                  <div className="mt-1.5 rounded-md border border-error-line bg-destructive-soft px-3 py-2.5 text-diff-del-text">
+                    {detail.error.kind && (
+                      <div className="mb-0.5 font-mono text-xs">kind: {detail.error.kind}</div>
+                    )}
+                    {detail.error.message}
+                  </div>
+                </DetailSection>
+              )}
+              {detail.structured !== undefined && (
+                <DetailSection title="结构化结果">
+                  <pre className="mt-1.5 max-h-72 overflow-auto rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
+                    {JSON.stringify(detail.structured, null, 2)}
+                  </pre>
+                </DetailSection>
+              )}
+              {detail.finalText ? (
+                <DetailSection title="最终回答">
+                  <div className="mt-1">
+                    <MessageResponse>{detail.finalText}</MessageResponse>
+                  </div>
+                </DetailSection>
+              ) : canCancelRun(detail.status) ? (
+                <DetailSection title="最终回答">
+                  <p className="mt-1 text-muted-foreground">
+                    {detail.status === "pending" ? "还在排队，" : ""}运行结束后显示。
+                  </p>
+                </DetailSection>
+              ) : detail.status === "cancelled" ? (
+                <DetailSection title="最终回答">
+                  <p className="mt-1 text-muted-foreground">
+                    运行在完成前被取消，没有最终回答。已消耗的 tokens 照常计费。
+                  </p>
+                </DetailSection>
+              ) : null}
+              <DetailSection>
+                <dl className="grid grid-cols-[84px_1fr] items-center gap-x-3 gap-y-1.5">
+                  <dt className="text-muted-foreground">taskId</dt>
+                  <dd className="flex min-w-0 items-center gap-1 font-mono text-[13px] break-all">
+                    {detail.id}
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="复制 taskId"
+                      onClick={() => void copy(detail.id)}
+                    >
+                      <Copy className="size-3.5" />
+                    </Button>
+                  </dd>
+                  <dt className="text-muted-foreground">会话</dt>
+                  <dd className="font-mono text-[13px] break-all">{detail.sessionId}</dd>
+                </dl>
+              </DetailSection>
+              {platform && detail.account && (
+                <DetailSection title="账号">
+                  <p className="mt-1 break-all">{detail.account.email ?? detail.account.id}</p>
+                </DetailSection>
+              )}
+              {!hasChatTranscript(detail.source) ? (
+                <p className="text-xs text-muted-foreground">
+                  接口调用和评测不产生可查看的对话；完整过程可用{" "}
+                  <code className="font-mono">GET /api/sessions/{"{id}"}/events</code> 读取事件流。
+                </p>
+              ) : platform && detail.canOpenSession === false ? (
+                // 平台运行:别人的会话是私有的,管理员也打不开 —— 按钮留着但禁用,说明原因
+                <div className="space-y-1.5">
+                  <Button variant="outline" className="w-full" disabled>
+                    <MessageSquare />
+                    在对话里查看完整过程
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    会话是私有的，管理员也不能查看别人的对话过程。
+                    {detail.account?.email
+                      ? `需要排查时，请联系 ${detail.account.email} 本人分享。`
+                      : ""}
+                  </p>
+                </div>
+              ) : (
+                <Button variant="outline" className="w-full" asChild>
+                  <a
+                    href={`/chat?session=${encodeURIComponent(detail.sessionId)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MessageSquare />
+                    在对话里查看完整过程
+                    <ExternalLink className="size-3.5" />
+                  </a>
+                </Button>
+              )}
+            </div>
+          </>
+        </DockedPane>
+      )}
       {confirm.dialog}
     </>
   );

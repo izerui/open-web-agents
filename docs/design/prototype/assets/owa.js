@@ -342,7 +342,8 @@ function openDrawer(html, w = 440) {
     /* 抽屉已经开着：原地换内容（换一条记录时内容淡入一次，不再整块滑入） */
     const keep = cur.querySelector(".db")?.scrollTop || 0;
     const same = cur.dataset.head === headKey(html);
-    cur.style.width = w + "px";
+    if (cur.classList.contains("docked")) cur.style.setProperty("--dw", w + "px");
+    else cur.style.width = w + "px";
     cur.innerHTML = html;
     cur.dataset.head = headKey(html);
     if (same) { const db = cur.querySelector(".db"); if (db) db.scrollTop = keep; } else OWA.motion.once(cur, "swap", 200);
@@ -350,12 +351,16 @@ function openDrawer(html, w = 440) {
   }
   cur?.remove();
   const d = document.createElement("aside");
-  d.className = "drawer";
+  /* 列表 + 详情页（页面设 OWA.dockDrawer = true）：详情栏常驻在主区右侧，和列表并排、把主区挤窄，不盖住列表（maas 调用日志、令牌同款）；
+     其他地方仍是从右侧滑出、盖在内容上的抽屉 */
+  const host = OWA.dockDrawer && $("#app .bwrap");
+  d.className = host ? "drawer docked" : "drawer";
   d.id = "owa-drawer";
-  d.style.width = w + "px";
+  if (host) d.style.setProperty("--dw", w + "px");
+  else d.style.width = w + "px";
   d.innerHTML = html;
   d.dataset.head = headKey(html);
-  $("#app").appendChild(d);
+  (host || $("#app")).appendChild(d);
   OWA.motion.once(d, "opening", 420);
 }
 function headKey(html) { const m = /class="dh"[\s\S]*?<\/div>/.exec(html); return m ? m[0].replace(/<[^>]+>/g, "").slice(0, 80) : ""; }

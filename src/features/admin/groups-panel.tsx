@@ -76,7 +76,11 @@ export function GroupsPanel({
   const [groups, setGroups] = useState<GroupRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // undefined = 还没选过:列表到了默认看第一个(右侧详情栏常驻);点 × 收起后是 null
+  const [selectedId, setSelectedId] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (selectedId === undefined && groups[0]) setSelectedId(groups[0].id);
+  }, [selectedId, groups]);
 
   const load = useCallback(async () => {
     setLoading(true);

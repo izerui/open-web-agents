@@ -2,6 +2,7 @@
 
 import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { AppShell } from "@/components/shell/app-shell";
+import { DockedPane } from "@/components/shell/docked-pane";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
@@ -210,8 +211,8 @@ export function Stat({
 }
 
 /**
- * 右侧详情抽屉(原型 .drawer):顶栏下方贴右,不遮住左侧列表 —— 选另一行时抽屉内容直接切换。
- * Esc 关闭;打开时把焦点移进抽屉。
+ * 右侧详情栏(原型 .drawer.docked,maas 列表页右栏同款):常驻在列表右边、和列表并排,不盖住列表 ——
+ * 选另一行时内容直接切换。Esc 或 × 收起。
  */
 export function AdminDrawer({
   label,
@@ -226,23 +227,8 @@ export function AdminDrawer({
   onClose: () => void;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
   return (
-    <aside
-      ref={ref}
-      tabIndex={-1}
-      aria-label={label}
-      data-testid={testId}
-      className="owa-drawer-in fixed top-14 right-0 bottom-0 z-30 flex w-[440px] max-w-full flex-col border-l border-line-soft bg-card shadow-pop outline-none"
-    >
+    <DockedPane label={label} onClose={onClose} testId={testId}>
       <div className="flex items-center gap-3 border-b border-line-soft pt-4 pr-4 pb-3.5 pl-5">
         <div className="min-w-0 flex-1">{head}</div>
         <Button variant="ghost" size="icon" aria-label="关闭详情" onClick={onClose}>
@@ -250,7 +236,7 @@ export function AdminDrawer({
         </Button>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pt-4 pb-6">{children}</div>
-    </aside>
+    </DockedPane>
   );
 }
 

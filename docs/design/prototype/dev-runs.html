@@ -55,6 +55,7 @@ const more = [
 const f = { agent: new URLSearchParams(location.search).get("agent") || "", st: "", src: "" };
 let loading = false, moreLoaded = false;
 
+OWA.dockDrawer = true; // 详情栏常驻在列表右侧，进来默认看第一条（maas 调用日志同款）
 OWA.mount({
   nav: "dev",
   body: `<div class="bwrap">${sideNav("dev")}
@@ -137,6 +138,7 @@ OWA.on("cancel", (el) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("tr[data-a=open]")) e.target.click(); });
 render();
+if (!$("#owa-drawer") && runs[0]) drawer(runs[0]);
 </script>
 </body>
 </html>

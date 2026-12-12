@@ -134,7 +134,7 @@ function overview() {
       <div class="stat"><div class="l">本月已用 / 月度上限</div><div class="n">1,862 <span style="font-size:16px;color:var(--sub);font-family:var(--sans);font-weight:400">/ ${CAP.toLocaleString()}</span></div>
         <div class="ab-bar"><i style="width:${pct}%"></i></div><div class="small muted" style="margin-top:6px">已用 ${pct}%，上限由管理员设置，超过后新运行会被拒绝</div></div>
     </div>
-    <div class="grid2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start">
+    <div class="grid2" style="grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start">
       <section class="card"><div class="ab-sech"><h3>最近流水</h3><button class="link small" style="margin-left:auto" data-a="tab" data-t="ledger">查看全部流水</button></div>${ledgerTable(ledger.slice(0, 5))}<div style="height:6px"></div></section>
       <section class="card" style="padding:20px 22px">
         <h3 style="margin:0 0 4px;font-size:16px">本月花在哪</h3><p class="muted small" style="margin:0 0 12px">按来源，实际扣除</p>

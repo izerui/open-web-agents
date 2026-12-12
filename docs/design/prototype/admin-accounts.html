@@ -56,7 +56,7 @@ const ACC = [
   legacy: u === "weiran", // 旧上限仍按美元计，未按积分重设
 }));
 const ME = 0;
-const S = { tab: location.hash === "#groups" ? "groups" : "acc", q: "", role: "全部", sel: null, pw: "", loading: false, gsel: null };
+const S = { tab: location.hash === "#groups" ? "groups" : "acc", q: "", role: "全部", sel: 0, pw: "", loading: false, gsel: undefined }; // gsel 没选过是 undefined：进用户组默认看第一个；点 × 收起后是 null
 /* 用户组（API 已有 /api/groups、/api/groups/[id]/members）：用于把智能体定向分享给一组人 */
 const GROUPS = [
   { id: "g1", n: "财务部", created: "2025-06-02", by: "zhoulan", members: ["linzhou", "wanglei", "qianxiao", "chenxi", "weiran", "kongwei"], grants: 3 },
@@ -65,6 +65,7 @@ const GROUPS = [
   { id: "g4", n: "市场与品牌", created: "2025-09-12", by: "zhoulan", members: ["chenyifan", "songdi", "tangyue", "luyao", "baijing"], grants: 2 },
 ].map((g) => ({ ...g, members: g.members.map((u) => u + "@xinghe.example") }));
 
+OWA.dockDrawer = true; // 账号、用户组：详情栏常驻在列表右侧，进来默认看第一个
 OWA.mount({
   nav: "admin",
   body: `<div class="bwrap">${sideNav("admin")}<main class="main" id="aa-main"></main></div>`,
@@ -183,6 +184,7 @@ OWA.on("aa-create-ok", () => {
 });
 /* ---------- 用户组 ---------- */
 function renderGroups() {
+  if (S.gsel === undefined) S.gsel = GROUPS[0]?.id ?? null;
   $("#aa-main").innerHTML = `<div class="ph"><div><h1>账号</h1><p class="muted" style="margin:6px 0 0">${GROUPS.length} 个用户组，所有者可以把智能体定向分享给整个组（只读或可编辑）</p></div>
       <button class="btn" style="margin-left:auto" data-a="gr-new">${ic("plus", 16, 2)}新建组</button></div>
     ${tabs()}
@@ -208,7 +210,7 @@ function groupDrawer() {
     </div>`, 440);
   if (had) $("#owa-drawer").style.animation = "none";
 }
-OWA.on("aa-tab", (t) => { S.tab = t.dataset.v; S.sel = null; S.gsel = null; S.pw = ""; history.replaceState(null, "", S.tab === "groups" ? "#groups" : location.pathname); render(); });
+OWA.on("aa-tab", (t) => { S.tab = t.dataset.v; S.sel = S.tab === "acc" ? 0 : null; S.gsel = undefined; S.pw = ""; history.replaceState(null, "", S.tab === "groups" ? "#groups" : location.pathname); render(); });
 OWA.on("gr-sel", (t) => { S.gsel = t.dataset.id; render(); });
 OWA.on("gr-new", () => {
   openModal(`<h3>新建用户组</h3><p class="muted" style="margin:0 0 16px">建好后在详情里按邮箱添加成员。</p>

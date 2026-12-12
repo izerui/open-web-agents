@@ -197,7 +197,7 @@ select.inp{appearance:none;background:var(--c-surface) url("data:image/svg+xml,%
 .stg .st.warn{background:var(--warnbg);color:var(--warnt)}
 .stg .st.bad{background:var(--badbg);color:var(--bad)}
 .bcols{flex:1;min-height:0;display:flex;padding:16px;gap:16px}
-.bchat{width:428px;flex:none;display:flex;flex-direction:column;background:var(--c-surface-panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.bchat{width:clamp(428px,23.5vw,600px);flex:none;display:flex;flex-direction:column;background:var(--c-surface-panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .bchat .ch{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .msgs{flex:1;overflow:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:14px}
 .m-me{align-self:flex-end;background:var(--c-user-bubble);border-radius:14px 14px 4px 14px;padding:9px 14px;max-width:84%}
@@ -1000,3 +1000,14 @@ table.tb tbody tr:has(input[type=checkbox]:checked):hover td{background:var(--c-
 table.tb tbody tr.sel td{background:var(--c-accent)}
 table.tb tbody tr.sel:hover td{background:color-mix(in srgb,var(--c-accent) 80%,var(--c-accent-line))}
 table.tb tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--c-primary)}
+
+/* 常驻详情栏（maas .split 右栏同款）：列表在左、详情在右并排，从顶栏下通到底，左侧一条细线分开；不盖内容、不带浮层阴影。
+   1680 宽以下 380px（maas 344），更宽时用页面给的宽度；进页面默认选中第一行 */
+.drawer.docked{position:relative;top:auto;right:auto;bottom:auto;flex:none;width:min(var(--dw,440px),380px);height:auto;align-self:stretch;z-index:auto;box-shadow:none;border-left:1px solid var(--c-line-soft);background:var(--c-surface);animation:none}
+@media (min-width:1680px){.drawer.docked{width:var(--dw,440px)}}
+.drawer.docked.opening .db > *{animation:none}
+.drawer.docked.closing{animation:none;display:none}
+/* 单元格不折行（maas .ltable td 同款）：主区被详情栏挤窄时表格在卡片里横向滚动，不把字挤成竖排 */
+table.tb td{white-space:nowrap}
+:is(.card,.tcard):has(> table.tb){overflow-x:auto}
+.drawer.docked .db .row{flex-wrap:wrap;row-gap:8px}

@@ -76,6 +76,7 @@ const AUDIT = [
 const PEOPLE = ["zhoulan", "linzhou", "xumu", "heqing", "chenxi", "tangyue", "luojing", "songdi"];
 const S = { tab: "usage", win: "7 天", queued: 14, running: 6, exp: null, f: { ag: "全部智能体", st: "全部状态", src: "全部来源", who: "全部账号" }, moreRuns: false, sel: null, at: "全部操作", aw: "全部操作者", moreAudit: false, loading: false };
 
+OWA.dockDrawer = true; // 平台运行：详情栏常驻在列表右侧，进来默认看第一条
 OWA.mount({ nav: "admin", body: `<div class="bwrap">${sideNav("admin")}<main class="main" id="op-main"></main></div>` });
 
 function render() {
@@ -159,7 +160,7 @@ function audit() {
     <div style="text-align:center;margin-top:12px">${S.moreAudit ? '<span class="muted small">没有更早的记录了</span>' : '<button class="btn ghost sm" data-a="op-more-audit">加载更多</button>'}</div>`;
 }
 
-OWA.on("op-tab", (t) => { S.tab = t.dataset.v; S.sel = null; render(); });
+OWA.on("op-tab", (t) => { S.tab = t.dataset.v; S.sel = S.tab === "runs" ? RUNS[0]?.id ?? null : null; render(); });
 OWA.on("op-win", (t) => { S.win = t.dataset.v; render(); });
 OWA.on("op-exp", (t) => { const i = +t.dataset.i; S.exp = S.exp === i ? null : i; render(); });
 OWA.on("op-refresh", () => { S.loading = true; render(); setTimeout(() => { S.loading = false; S.queued = Math.max(3, S.queued - 5); S.running = 8; render(); toast("已刷新"); }, 600); });

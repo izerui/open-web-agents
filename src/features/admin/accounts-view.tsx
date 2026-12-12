@@ -243,7 +243,8 @@ function AccountsPanel({
   onSecret: (s: { title: string; value: string }) => void;
 }) {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // undefined = 还没选过:列表到了默认看第一个(右侧详情栏常驻,maas 列表页同款);点 × 收起后是 null
+  const [selectedId, setSelectedId] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [quotaDraft, setQuotaDraft] = useState<Record<string, string>>({});
   const confirm = useConfirm();
@@ -302,6 +303,9 @@ function AccountsPanel({
 
   // 邮箱已经由服务端筛过;角色在本页筛
   const shown = accounts.filter((a) => roleFilter === "all" || a.role === roleFilter);
+  useEffect(() => {
+    if (selectedId === undefined && shown[0]) setSelectedId(shown[0].id);
+  }, [selectedId, shown]);
   const selected = accounts.find((a) => a.id === selectedId) ?? null;
 
   return (
@@ -610,8 +614,10 @@ function AccountDrawer({
         <div className="flex items-center gap-3">
           <Initial text={a.email} size={44} />
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-base font-semibold">
-              <span className="break-all">{a.email}</span>
+            <div className="flex items-center gap-2 text-base font-semibold">
+              <span className="min-w-0 truncate" title={a.email}>
+                {a.email}
+              </span>
               {isSelf && <Badge variant="outline">你自己</Badge>}
             </div>
             <div className="text-xs text-muted-foreground">

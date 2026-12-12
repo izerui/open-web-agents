@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CommandPalette } from "./command-palette";
+import { DOCK_SLOT_ID } from "./docked-pane";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { type SideKind, SideNav } from "./side-nav";
 import { TopNav } from "./top-nav";
@@ -81,6 +82,8 @@ export function AppShell({
         >
           {children}
         </main>
+        {/* 常驻详情栏的位置(DockedPane 渲染到这里):和主区并排,把主区挤窄 */}
+        <div id={DOCK_SLOT_ID} className="contents" />
       </div>
       <MobileTabBar pathname={pathname} />
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>

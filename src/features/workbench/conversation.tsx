@@ -1441,7 +1441,8 @@ export function ChatThread({
         )}
       >
         <div
-          className="relative mx-auto w-full max-w-[780px]"
+          // 对话正文:1440 下 780,屏越宽越宽,最多 960(原型 .ch-inner)
+          className="relative mx-auto w-full max-w-[clamp(780px,46vw,960px)]"
           style={{ height: `${virtualizer.getTotalSize()}px` }}
         >
           {virtualItems.map((virtualRow) => {

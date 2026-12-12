@@ -159,7 +159,8 @@ export function DesignerPanel({
       className={cn(
         "relative flex min-h-0 flex-col overflow-hidden bg-surface-panel",
         mode === "sheet" ? "h-full" : "rounded-md border border-line-strong shadow-card",
-        mode === "normal" && "w-[428px] shrink-0 2xl:w-[460px]",
+        // 设计器栏:1440 下 428,屏越宽越宽,最多 600(原型 .bchat)
+        mode === "normal" && "w-[clamp(428px,23.5vw,600px)] shrink-0",
         wide && "min-w-0 flex-1",
       )}
     >

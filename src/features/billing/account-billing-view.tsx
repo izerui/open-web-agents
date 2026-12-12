@@ -308,7 +308,7 @@ function Overview({
           )}
         </StatCard>
       </dl>
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section
           aria-label="最近流水"
           className="rounded-lg border border-line-soft bg-card shadow-card pb-1.5"

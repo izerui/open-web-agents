@@ -1639,6 +1639,8 @@
 .owa-tb td {
   height: 42px;
   padding: 8px;
+  /* 不折行（maas .ltable td 同款）：主区变窄时表格在外框里横向滚动，不把字挤成竖排 */
+  white-space: nowrap;
   border-top: 0;
   border-bottom: 1px solid var(--line-soft);
   transition: background-color 0.1s;
