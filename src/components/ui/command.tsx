@@ -70,15 +70,21 @@ function CommandDialog({
 function CommandInput({
   className,
   trailing,
+  wrapperClassName,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input> & {
   /** 输入框右侧的东西(⌘K 面板的 Esc 键帽) */
   trailing?: React.ReactNode
+  /** 搜索行外框(高度等):账号选择器是 42px(原型 admin-ops .op-pm .pin) */
+  wrapperClassName?: string
 }) {
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex h-9 shrink-0 items-center gap-2 border-b border-line-soft px-3 text-muted-foreground"
+      className={cn(
+        "flex h-9 shrink-0 items-center gap-2 border-b border-line-soft px-3 text-muted-foreground",
+        wrapperClassName
+      )}
     >
       <SearchIcon className="size-[18px] shrink-0" />
       <CommandPrimitive.Input

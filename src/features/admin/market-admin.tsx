@@ -592,7 +592,7 @@ function RequestsTab({ onChanged }: { onChanged: () => Promise<void> }) {
               return (
                 <li
                   key={r.id}
-                  className="grid gap-4 border-t border-line-soft px-5 py-[18px] first:border-t-0 md:grid-cols-[minmax(0,1fr)_280px]"
+                  className="grid gap-4 border-t border-line-soft px-5 py-[18px] first:border-t-0 md:grid-cols-[minmax(0,1fr)_280px] md:gap-5"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">

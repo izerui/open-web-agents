@@ -656,7 +656,7 @@ export function BuildPage({
               <MoreHorizontal className="size-[18px]" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48">
+          <DropdownMenuContent align="end">
             {currentId && (
               <DropdownMenuItem asChild>
                 <Link href={`/chat?agent=${encodeURIComponent(currentId)}`}>
@@ -1114,7 +1114,8 @@ export function BuildPage({
           ) : (
             <div
               key={stage}
-              className="min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-7 max-md:px-3.5"
+              // 原型 tabIn:换阶段后这块新露出来的内容整块淡入一次(0.16 秒)
+              className="min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-7 motion-safe:animate-[owa-fade_.16s_ease-out] max-md:px-3.5"
             >
               {stageBody}
             </div>

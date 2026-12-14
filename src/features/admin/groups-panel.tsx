@@ -288,6 +288,7 @@ function GroupDrawer({
 
   return (
     <AdminDrawer
+      swapKey={group.id}
       label={`用户组 ${group.name} 的详情`}
       onClose={onClose}
       head={

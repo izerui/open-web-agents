@@ -41,7 +41,6 @@ table.tb th.op-num{text-align:right}
 .op-days .b i{height:var(--fail-height)}
 .op-days .d:first-child .tip,.op-days.dense .d:nth-child(-n+15) .tip{left:0;transform:none}
 .op-days .d:last-child .tip,.op-days.dense .d:nth-last-child(-n+15) .tip{left:auto;right:0;transform:none}
-.op-days .d:only-child .tip{left:50%;right:auto;transform:translateX(-50%)}
 .op-days .d:hover .b,.op-days .d:focus-visible .b{opacity:.8}
 .op-days .d .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--c-primary);color:var(--c-on-primary);font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap;z-index:2}
 .op-days .d:hover .tip,.op-days .d:focus-visible .tip{display:block}
@@ -136,7 +135,7 @@ function usageDays(count) {
 }
 function usage() {
   const f = WF[S.win], tot = BYAGENT.reduce((s, r) => s + r[1], 0), fail = BYAGENT.reduce((s, r) => s + r[2], 0);
-  const days = usageDays(parseInt(S.win, 10)), dense = days.length > 7;
+  const days = usageDays(Math.max(2, parseInt(S.win, 10))), dense = days.length > 7;
   const mx = Math.max(...days.map((d) => d[1]));
   return `<div class="op-bar"><div class="seg" aria-label="时间窗">${Object.keys(WF).map((w) => `<button data-a="op-win" data-v="${w}" class="${w === S.win ? "on" : ""}">最近 ${w}</button>`).join("")}</div>
       ${refreshBtn()}

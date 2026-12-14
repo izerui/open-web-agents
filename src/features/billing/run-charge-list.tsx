@@ -74,7 +74,7 @@ export function RunChargeList({
     [accountId, drill],
   );
   useEffect(() => {
-    setItems([]);
+    // 换筛选条件:旧结果留着,新结果到了直接替换,不先清空闪成占位(原型、motion.md「筛选、搜索、翻页」)
     void load();
   }, [load]);
 

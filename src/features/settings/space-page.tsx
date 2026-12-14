@@ -85,14 +85,15 @@ export function Banner({
   return (
     <div
       className={cn(
-        "mb-4 flex items-start gap-3 rounded-md px-4 py-3 text-sm leading-relaxed max-md:text-base",
+        // 原型 .banner:图标和文字垂直居中(align-items:center)
+        "mb-4 flex items-center gap-3 rounded-md px-4 py-3 text-sm leading-relaxed max-md:text-base",
         tone === "info" && "bg-surface-panel text-ink-secondary",
         tone === "warn" && "bg-warning-soft text-warning-text",
         tone === "ok" && "bg-success-soft text-success-text",
         className,
       )}
     >
-      {icon && <span className="mt-0.5 shrink-0 [&>svg]:size-[18px]">{icon}</span>}
+      {icon && <span className="shrink-0 [&>svg]:size-[18px]">{icon}</span>}
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
@@ -105,25 +106,34 @@ export function StatCard({
   hint,
   children,
   testId,
+  compact = false,
 }: {
   label: React.ReactNode;
   value: React.ReactNode;
   hint?: React.ReactNode;
   children?: React.ReactNode;
   testId?: string;
+  /**
+   * 平台页一排五张时小一号(原型 admin-ops .op-stats:标签 12px、数字 24px、说明在数字下 2px);
+   * 默认是个人页的样子(原型 account-usage / account-billing:标签 13px、数字 26px,上 4px 下 2px)
+   */
+  compact?: boolean;
 }) {
   return (
     // 统计格(原型 .stat):几张挨着放时连成一条读数带(globals.css .owa-stat,PawMaaS .readout)
     <div className="owa-stat min-w-0 rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card">
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dt className={cn("text-muted-foreground", compact ? "text-xs" : "text-[13px]")}>{label}</dt>
       <dd
         data-testid={testId}
-        className="mt-1 mb-0.5 break-all text-[26px] leading-[1.35] font-semibold tabular-nums"
+        className={cn(
+          "break-all leading-[1.35] font-semibold tabular-nums",
+          compact ? "mt-0.5 text-2xl" : "mt-1 mb-0.5 text-[26px]",
+        )}
       >
         {value}
       </dd>
       {children}
-      {hint && <dd className="text-xs text-muted-foreground">{hint}</dd>}
+      {hint && <dd className={cn("text-xs text-muted-foreground", compact && "mt-0.5")}>{hint}</dd>}
     </div>
   );
 }

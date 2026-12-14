@@ -140,7 +140,7 @@ export function ReadonlyAccess({ agent }: { agent: BuildAgent }) {
             <Tag tone={snippets.sample.valid ? "ok" : "warn"}>
               {inputSchema
                 ? snippets.sample.valid
-                  ? "示例入参按 inputSchema 生成，已通过校验"
+                  ? "示例入参按 inputSchema 生成，已通过 schema 校验"
                   : "示例入参需要按实际填写"
                 : "文本入参"}
             </Tag>

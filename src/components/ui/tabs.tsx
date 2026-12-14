@@ -87,7 +87,11 @@ function TabsContent({
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
+      // 原型 tabIn(.owa-tabin):切到这个页签时这块内容整块淡入一次 0.16 秒;forceMount 的面板从隐藏变成显示时同样会播
+      className={cn(
+        "flex-1 outline-none data-[state=active]:motion-safe:animate-[owa-fade_.16s_ease-out]",
+        className
+      )}
       {...props}
     />
   )

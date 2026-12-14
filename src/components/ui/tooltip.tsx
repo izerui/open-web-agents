@@ -50,7 +50,7 @@ function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "owa-tip z-50 w-fit origin-(--radix-tooltip-content-transform-origin) rounded-xs border border-border bg-popover px-2.5 py-1.5 text-xs text-balance text-popover-foreground shadow-pop",
+          "owa-tip z-50 w-fit max-w-[280px] origin-(--radix-tooltip-content-transform-origin) rounded-xs border border-border bg-popover px-2.5 py-1.5 text-xs leading-[1.6] text-balance text-popover-foreground shadow-pop",
           className
         )}
         {...props}

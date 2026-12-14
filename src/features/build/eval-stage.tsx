@@ -456,7 +456,7 @@ export function EvalStage({
 
       {editing === "new" && (
         <CaseForm
-          className="mb-3 rounded-lg border-line-soft bg-card p-4 shadow-card"
+          className="rise-in mb-3 rounded-lg border-line-soft bg-card p-4 shadow-card"
           agentId={agentId}
           hasInputSchema={hasInputSchema}
           initial={newForm}
@@ -477,7 +477,7 @@ export function EvalStage({
           return (
             <CaseForm
               key={c.id}
-              className="mb-2 rounded-lg border-line-soft bg-card p-4 shadow-card"
+              className="rise-in mb-2 rounded-lg border-line-soft bg-card p-4 shadow-card"
               agentId={agentId}
               caseId={c.id}
               hasInputSchema={hasInputSchema}

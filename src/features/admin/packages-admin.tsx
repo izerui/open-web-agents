@@ -27,6 +27,7 @@ import { formatTime } from "@/lib/format-time";
 import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
 import type { CreditOrder, CreditPackage, OrderTotals } from "@/lib/modules/billing/package-ports";
 import { formatCredits, parseCredits } from "@/lib/modules/capabilities/domain/catalog";
+import { useRefresh } from "@/lib/use-refresh";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Check, Plus, Search } from "lucide-react";
 import Link from "next/link";
@@ -190,12 +191,14 @@ export function PackagesAdmin() {
     };
   }, [loadCatalog]);
   useEffect(() => {
-    setOrders(null);
+    // 换筛选条件:旧结果留着,新结果到了直接替换,不先清空闪成占位(原型、motion.md「筛选、搜索、翻页」)
     void loadOrders();
     return () => {
       orderSeq.current++;
     };
   }, [loadOrders]);
+  /** 刷新订单:表格原地变成占位,结果到了直接出现,提示「已刷新」 */
+  const { refreshing, refresh } = useRefresh(() => loadOrders());
 
   async function act(fn: () => Promise<void>) {
     if (pending.current) return;
@@ -468,13 +471,13 @@ export function PackagesAdmin() {
               size="sm"
               className="ml-auto"
               disabled={busy || loadingOrders}
-              onClick={() => void loadOrders().then((ok) => ok && toast.success("已刷新"))}
+              onClick={() => void refresh()}
             >
               <ProtoRefresh className={cn("size-3.5", loadingOrders && "animate-spin")} />
               刷新
             </Button>
           </div>
-          <TableCard>
+          <TableCard refreshing={refreshing}>
             {ordersError ? (
               <LoadError
                 what="订单"

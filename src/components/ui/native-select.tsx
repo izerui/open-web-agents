@@ -21,7 +21,7 @@ const NativeSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSele
       <select
         className={cn(
           /* 下拉(原型 select.inp):和输入框同一套——36px、8px 圆角、细阴影、悬停加深、聚焦橙边光圈 */
-          "flex h-9 w-full appearance-none items-center rounded-sm border border-border bg-card bg-no-repeat py-1 pl-3 pr-8 text-sm text-foreground shadow-xs transition-[border-color,box-shadow] duration-150",
+          "flex h-9 w-full appearance-none items-center rounded-sm border border-control-border bg-card bg-no-repeat py-1 pl-3 pr-8 text-sm text-foreground shadow-xs transition-[border-color,box-shadow] duration-150",
           "hover:border-line-hover focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-ring/45",
           "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted-foreground",
           // 展开后的选项列表也归我们管,否则又是一整块白

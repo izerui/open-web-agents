@@ -26,6 +26,7 @@ import { SkeletonTable } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatMarkupPercent } from "@/lib/modules/capabilities/domain/pricing";
 import { MODEL_ALIASES } from "@/lib/shared";
+import { useRefresh } from "@/lib/use-refresh";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
@@ -95,6 +96,8 @@ export function ModelsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+  /** 刷新:提供者表原地变成占位,结果到了直接出现,提示「已刷新」 */
+  const { refreshing, refresh } = useRefresh(load);
 
   const enabledModels = models.filter((m) => m.enabled).length;
 
@@ -134,7 +137,8 @@ export function ModelsPage() {
               providers={providers}
               aliases={aliases}
               loading={loading}
-              onReload={() => void load().then((ok) => ok && toast.success("已刷新"))}
+              refreshing={refreshing}
+              onReload={() => void refresh()}
               onCreate={() => setCreating(true)}
             />
           )}
@@ -164,12 +168,14 @@ function ProvidersTab({
   providers,
   aliases,
   loading,
+  refreshing,
   onReload,
   onCreate,
 }: {
   providers: ProviderView[];
   aliases: AliasMapView | null;
   loading: boolean;
+  refreshing: boolean;
   onReload: () => void;
   onCreate: () => void;
 }) {
@@ -189,7 +195,7 @@ function ProvidersTab({
           添加提供者
         </Button>
       </div>
-      <TableCard>
+      <TableCard refreshing={refreshing}>
         {providers.length === 0 ? (
           <EmptyState
             title="还没有模型提供者"

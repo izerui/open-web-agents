@@ -42,14 +42,15 @@ const STEPS = ["填写", "预览", "结果"] as const;
 
 function Steps({ step }: { step: number }) {
   return (
-    <ol className="mb-1 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+    // 原型 .ab-steps:说明下 14px、下面内容上 16px;箭头两侧各 8px
+    <ol className="-mt-0.5 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
       {STEPS.map((t, i) => (
         <li
           key={t}
           className={cn("flex items-center gap-1.5", step === i && "font-semibold text-foreground")}
           aria-current={step === i ? "step" : undefined}
         >
-          {i > 0 && <ChevronRight className="size-3.5" aria-hidden />}
+          {i > 0 && <ChevronRight className="mr-0.5 size-3.5" aria-hidden />}
           <span
             className={cn(
               "inline-grid size-[22px] place-items-center rounded-full bg-secondary text-xs text-ink-tag",

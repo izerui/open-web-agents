@@ -226,7 +226,7 @@ export function AccessStage({
           )}
         </p>
         {oaOpen && (
-          <div className="mt-2.5">
+          <div className="rise-in mt-2.5">
             <div className="overflow-hidden rounded-md border border-border">
               {endpoints === null ? (
                 <div className="px-3 py-2.5 text-sm text-muted-foreground">载入中…</div>

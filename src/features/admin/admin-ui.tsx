@@ -144,9 +144,19 @@ export function Segmented<T extends string>({
 }
 
 /** 表格外框:白卡片(12px 圆角、浅边、卡片阴影),窄屏时表格在卡片内部横向滚动(页面本身不溢出) */
-export function TableCard({ children, className }: { children: ReactNode; className?: string }) {
+export function TableCard({
+  children,
+  className,
+  refreshing,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** 页内刷新中:表格原地变成占位(globals.css [data-refreshing]) */
+  refreshing?: boolean;
+}) {
   return (
     <div
+      data-refreshing={refreshing || undefined}
       className={cn(
         "relative overflow-hidden rounded-lg border border-line-soft bg-card shadow-card",
         className,
@@ -224,7 +234,7 @@ export function Stat({
 
 /**
  * 右侧详情栏(原型 .drawer.docked,maas 列表页右栏同款):常驻在列表右边、和列表并排,不盖住列表 ——
- * 选另一行时内容直接切换。Esc 或 × 收起。
+ * 选另一行时正文淡入一次(传 swapKey)。Esc 或 × 收起。
  */
 export function AdminDrawer({
   label,
@@ -232,15 +242,18 @@ export function AdminDrawer({
   onClose,
   children,
   testId,
+  swapKey,
 }: {
   testId?: string;
+  /** 当前记录(账号、用户组)的 id:换记录时正文淡入一次 */
+  swapKey?: string;
   label: string;
   head: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
   return (
-    <DockedPane label={label} onClose={onClose} testId={testId}>
+    <DockedPane label={label} onClose={onClose} testId={testId} swapKey={swapKey}>
       <div className="flex items-center gap-3 border-b border-line-soft pt-4 pr-4 pb-3.5 pl-5">
         <div className="min-w-0 flex-1">{head}</div>
         {/* 原型 .xbtn:次要色、常规字重,悬停才变深 */}

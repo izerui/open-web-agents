@@ -98,11 +98,17 @@ export function AccountPicker({
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[--radix-popover-trigger-width] min-w-80 p-0">
+      {/* 原型 admin-ops .menu.op-pm:最窄 300px;搜索行 42px;列表最高 280px、四周 4px */}
+      <PopoverContent align="start" className="w-[--radix-popover-trigger-width] min-w-[300px] p-0">
         {/* 服务端已按邮箱筛过,不再用 cmdk 自带的本地过滤 */}
         <Command shouldFilter={false}>
-          <CommandInput placeholder="输入邮箱查找" value={q} onValueChange={setQ} />
-          <CommandList>
+          <CommandInput
+            wrapperClassName="h-[42px]"
+            placeholder="输入邮箱查找"
+            value={q}
+            onValueChange={setQ}
+          />
+          <CommandList className="max-h-[280px] p-1">
             {error ? (
               <p className="px-3 py-4 text-sm text-destructive">{error}</p>
             ) : items === null ? (

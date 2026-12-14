@@ -242,7 +242,7 @@ async function send(text) {
 function cloneAgent(m) {
   confirmBox({
     title: `克隆「${m.n}」`,
-    body: `<p style="margin:0 0 8px">把发布版 v${m.v} 的配置复制成你名下的新草稿，ID 为 <code>${m.id}-copy</code>。</p><p class="muted" style="margin:0">提示词、能力、契约一并复制；原作者之后的更新不会同步过来。克隆后进入编排，可以直接改。</p>`,
+    body: `<p style="margin:0 0 8px">把发布版 v${m.v} 复制成你名下的新草稿「${m.n}（副本）」，ID 由系统新生成。</p><ul class="muted" style="margin:0;padding-left:20px"><li>提示词、能力、契约和知识一并复制。</li><li>密钥类变量不会复制，需要的话在新草稿里重新填写。</li><li>原作者之后的更新不会同步过来。克隆后进入编排，可以直接改。</li></ul>`,
     ok: "克隆并编辑",
     onOk: async () => { toast(`已克隆「${m.n}」到我的智能体`); await later(900); location.href = "build.html"; },
   });

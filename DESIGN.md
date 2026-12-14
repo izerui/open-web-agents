@@ -899,7 +899,7 @@ components:
 | `line-strong` | #D9D5CB | 开关关闭态轨道、思考块左线、加载圈底圈、设计器卡边 |
 | `line-dashed` | #C9C4B8 | 虚线占位、等待中的勾选圈、链接下划线、柱状图次要柱 |
 | `line-hover` | #BDB8AC | 卡片、选项、chip 悬停时加深的边框 |
-| `control-border` | #B5B0A4 | 单选圆点未选中边框、「需后端」虚线小标 |
+| `control-border` | #D2CDC8 | 输入框、多行输入框、下拉框的边框；单选圆点未选中边框、「需后端」虚线小标 |
 | `ring` | #9C978B | 输入框聚焦边框 |
 
 ### 文字

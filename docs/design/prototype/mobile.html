@@ -518,7 +518,7 @@ function vPrices() {
 }
 function vSecurity(s) {
   return `${hd("me", "账号安全", USER.email)}
-  <div class="mo-body"><div class="mo-list" style="padding:16px 14px"><div style="font-weight:600;margin-bottom:4px">修改密码</div><p class="small muted" style="margin:0 0 14px">修改后其他设备上的登录会失效。</p>
+  <div class="mo-body"><div class="mo-list" style="padding:16px 14px"><div style="font-weight:600;margin-bottom:4px">修改密码</div><p class="small muted" style="margin:0 0 14px">至少 8 位。管理员给你的初始密码请尽快在这里改掉。</p>
     <div class="mo-field"><label>当前密码</label><input type="password" id="sec0-${s.i}" autocomplete="current-password"></div>
     <div class="mo-field"><label>新密码</label><input type="password" id="sec1-${s.i}" placeholder="至少 8 位" autocomplete="new-password"></div>
     <div class="mo-field"><label>再次输入新密码</label><input type="password" id="sec2-${s.i}" autocomplete="new-password"><span class="mo-err" id="secerr-${s.i}"></span></div>

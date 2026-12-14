@@ -25,7 +25,7 @@ OWA.mount({
       <div class="ph"><div><h1>账号安全</h1><p class="muted" style="margin:6px 0 0">${OWA.me().email}，${OWA.me().role}</p></div></div>
       <div class="card" style="padding:24px 26px;max-width:520px">
         <h3 style="margin:0 0 4px;font-size:16px">修改密码</h3>
-        <p class="muted" style="margin:0 0 18px">修改后其他设备上的登录会失效。</p>
+        <p class="muted" style="margin:0 0 18px">至少 8 位。管理员给你的初始密码请尽快在这里改掉。</p>
         <form id="pw-form" novalidate>
         <div class="fld"><label for="pw0">当前密码</label><input class="inp" id="pw0" type="password" autocomplete="current-password"><span class="pw-e" id="e-pw0"></span></div>
         <div class="fld"><label for="pw1">新密码${gap("B", "边输边校验")}</label><input class="inp" id="pw1" type="password" autocomplete="new-password" placeholder="至少 8 位"><span class="pw-e" id="e-pw1"></span></div>

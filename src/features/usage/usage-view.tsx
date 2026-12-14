@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { ChevronRight, Info, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   barWidths,
   compactCount,
@@ -152,8 +153,21 @@ function UsageContent({
   const [loading, setLoading] = useState(true);
   /** 快速切换时间窗口时,慢的旧响应不能覆盖新窗口的数据 */
   const seqRef = useRef(0);
+  /**
+   * 原型 .owa-reveal:第一次拿到数据时柱子从底部、用量条从左边长出一次(0.35 秒);
+   * 之后切换时间窗口、刷新、重试都直接出现(docs/design/spec/motion.md「第一次打开工作页」)。
+   */
+  const [grow, setGrow] = useState(false);
+  const grownRef = useRef(false);
+  useEffect(() => {
+    if (!data || grownRef.current) return;
+    grownRef.current = true;
+    setGrow(true);
+    const t = window.setTimeout(() => setGrow(false), 420);
+    return () => window.clearTimeout(t);
+  }, [data]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     const seq = ++seqRef.current;
     setError(null);
     setLoading(true);
@@ -161,17 +175,34 @@ function UsageContent({
       const res = await fetch(`/api/usage?days=${days}&scope=${scope}`);
       const d = (await res.json()) as UsageData & { error?: string };
       if (!res.ok) throw new Error(d.error ?? `HTTP ${res.status}`);
-      if (seq === seqRef.current) setData(d);
+      if (seq !== seqRef.current) return false;
+      setData(d);
+      return true;
     } catch (e) {
       if (seq === seqRef.current) setError(e instanceof Error ? e.message : String(e));
+      return false;
     } finally {
       if (seq === seqRef.current) setLoading(false);
     }
   }, [days, scope]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: nonce 只用来触发重新取数
+  /**
+   * 「刷新」(nonce 变了,原型 admin-ops op-refresh):统计、图表、表格原地变灰(data-refreshing),
+   * 结果到了直接出现,提示「已刷新」;切时间窗口是筛选,结果直接替换,不变灰
+   */
+  const [refreshing, setRefreshing] = useState(false);
+  const nonceRef = useRef(nonce);
   useEffect(() => {
-    void load();
+    if (nonce === nonceRef.current) {
+      void load();
+      return;
+    }
+    nonceRef.current = nonce;
+    setRefreshing(true);
+    void load().then((ok) => {
+      setRefreshing(false);
+      if (ok) toast.success("已刷新");
+    });
   }, [load, nonce]);
 
   const t = data?.totals;
@@ -179,7 +210,7 @@ function UsageContent({
   const shown = data?.days ?? days;
 
   return (
-    <div aria-busy={loading}>
+    <div aria-busy={loading} data-refreshing={refreshing || undefined}>
       {toolbar}
       {!toolbar && (
         <Banner icon={<Info />}>
@@ -222,11 +253,13 @@ function UsageContent({
             )}
           >
             <StatCard
+              compact={scope === "all"}
               label="总花费（估算）"
               value={formatUsd(t.costMicroUsd)}
               hint="按模型价目估算，不含积分加价"
             />
             <StatCard
+              compact={scope === "all"}
               label="运行次数"
               value={t.runs.toLocaleString()}
               hint={
@@ -246,6 +279,7 @@ function UsageContent({
               }
             />
             <StatCard
+              compact={scope === "all"}
               label="输入 tokens"
               value={
                 <span title={t.inputTokens.toLocaleString()}>{compactCount(t.inputTokens)}</span>
@@ -253,6 +287,7 @@ function UsageContent({
               hint="含缓存读写，明细见下表"
             />
             <StatCard
+              compact={scope === "all"}
               label="输出 tokens"
               value={
                 <span title={t.outputTokens.toLocaleString()}>{compactCount(t.outputTokens)}</span>
@@ -262,16 +297,24 @@ function UsageContent({
             {scope === "all" && <QueueCard queue={data.queue} />}
           </dl>
 
-          <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+          {/* 原型 account-usage .au-cols 左窄右宽;admin-ops .op-two 两栏等宽 */}
+          <div
+            className={cn(
+              "mb-4 grid grid-cols-1 items-start gap-4",
+              scope === "all"
+                ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+                : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]",
+            )}
+          >
             {scope === "all" ? (
               <>
                 <AdminByAgent buckets={data.byAgent} />
-                <ByDay buckets={data.byDay} days={shown} recentTable />
+                <AdminByDay buckets={data.byDay} days={shown} />
               </>
             ) : (
               <>
-                <ByAgent buckets={data.byAgent} />
-                <ByDay buckets={data.byDay} days={shown} />
+                <ByAgent buckets={data.byAgent} grow={grow} />
+                <ByDay buckets={data.byDay} days={shown} grow={grow} />
               </>
             )}
           </div>
@@ -295,13 +338,14 @@ function QueueCard({ queue }: { queue: { pending: number; running: number } }) {
       )}
     >
       <dt className="text-xs text-muted-foreground">队列（实时）</dt>
-      <dd className="mt-0.5 mb-0.5 text-[26px] leading-[1.35] font-semibold tabular-nums">
+      {/* 只在平台用量出现(原型 admin-ops .op-stats .stat .n 24px,说明 .s 在数字下 2px) */}
+      <dd className="mt-0.5 text-2xl leading-[1.35] font-semibold tabular-nums">
         {queue.pending}{" "}
         <span className="font-sans text-sm font-normal text-muted-foreground">排队</span>，
         {queue.running}{" "}
         <span className="font-sans text-sm font-normal text-muted-foreground">在跑</span>
       </dd>
-      <dd className={cn("mt-1 text-xs", st.warn ? "text-warning-text" : "text-muted-foreground")}>
+      <dd className={cn("mt-0.5 text-xs", st.warn ? "text-warning-text" : "text-muted-foreground")}>
         {st.text}
       </dd>
     </div>
@@ -325,7 +369,7 @@ function Legend({ items }: { items: [string, string][] }) {
 const OK_COLOR = "color-mix(in srgb, var(--brand) 62%, var(--card))";
 const BAD_COLOR = "var(--destructive)";
 
-function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
+function ByAgent({ buckets, grow }: { buckets: UsageBucket[]; grow?: boolean }) {
   const max = Math.max(0, ...buckets.map((b) => b.runs));
   return (
     <section
@@ -364,7 +408,10 @@ function ByAgent({ buckets }: { buckets: UsageBucket[] }) {
                   title={`${b.label}：${b.runs} 次，失败 ${b.failed} 次`}
                 >
                   <span
-                    className="flex h-full overflow-hidden rounded-xxs bg-surface-well"
+                    className={cn(
+                      "flex h-full overflow-hidden rounded-xxs bg-surface-well",
+                      grow && "owa-grow-x",
+                    )}
                     style={{ width: `${w.total}%` }}
                   >
                     <span className="h-full" style={{ width: `${w.ok}%`, background: OK_COLOR }} />
@@ -436,16 +483,41 @@ function AdminByAgent({ buckets }: { buckets: UsageBucket[] }) {
   );
 }
 
-function ByDay({
-  buckets,
-  days,
-  recentTable,
-}: {
-  buckets: UsageBucket[];
-  days: number;
-  /** 平台用量:图下面再列最近 4 天的运行与失败(原型 admin-ops) */
-  recentTable?: boolean;
-}) {
+/**
+ * 提示框贴哪边(原型 .au-day / .op-days 的 :nth-child 规则):柱子少时居中;
+ * 柱子多时前 15 根左对齐、后 15 根右对齐,免得靠边那几根的提示被卡片裁掉。
+ */
+function tipSide(i: number, n: number, edgeOnly: boolean): "left" | "right" | "center" {
+  if (edgeOnly) return i === 0 ? "left" : i === n - 1 ? "right" : "center";
+  if (n <= 7) return "center";
+  if (i < 15) return "left";
+  if (i >= n - 15) return "right";
+  return "center";
+}
+
+const TIP_SIDE = {
+  left: "left-0",
+  right: "right-0",
+  center: "left-1/2 -translate-x-1/2",
+} as const;
+
+/** 悬停或聚焦立即出现的提示(原生 title 要停一会儿才出) */
+function DayTip({ side, children }: { side: keyof typeof TIP_SIDE; children: React.ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute bottom-full z-10 mb-1.5 hidden whitespace-nowrap rounded-sm bg-primary px-[9px] py-[5px] text-xs text-primary-foreground group-hover:block group-focus-visible:block",
+        TIP_SIDE[side],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** 个人用量的「按天」(原型 account-usage .au-days):柱子铺满,横轴只标首、中、末 */
+function ByDay({ buckets, days, grow }: { buckets: UsageBucket[]; days: number; grow?: boolean }) {
   const series = fillDays(buckets, days, Date.now());
   const max = Math.max(1, ...series.map((d) => d.runs));
   const ticks = dayTicks(series.map((d) => d.key));
@@ -471,25 +543,26 @@ function ByDay({
           <figure
             className={cn(
               "mt-3.5 flex h-[170px] items-end border-b border-border pb-0.5",
-              series.length > 40 ? "gap-px" : "gap-1",
+              series.length > 40 ? "gap-px" : "gap-[3px]",
             )}
             aria-label={`最近 ${days} 天每天运行次数`}
           >
-            {series.map((d) => (
+            {series.map((d, i) => (
               <div
                 key={d.key}
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: 键盘聚焦也能看到当天的数字
                 tabIndex={0}
                 aria-label={`${d.key}：${d.runs} 次，失败 ${d.failed}`}
-                className="group relative flex h-full min-w-0 flex-1 flex-col justify-end outline-none"
+                className={cn(
+                  "group relative flex h-full min-w-0 flex-1 cursor-help flex-col justify-end outline-none",
+                  grow && "owa-grow-y",
+                )}
+                // 原型:第 10 根起晚 40ms、第 20 根起晚 80ms,整排像从左往右涨起来
+                style={grow && i >= 9 ? { animationDelay: i >= 19 ? "80ms" : "40ms" } : undefined}
               >
-                {/* 悬停或聚焦立即出现的提示(原生 title 要停一会儿才出) */}
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-sm bg-primary px-[9px] py-[5px] text-xs text-primary-foreground group-hover:block group-focus-visible:block"
-                >
+                <DayTip side={tipSide(i, series.length, false)}>
                   {d.key.slice(5)}：{d.runs} 次，失败 {d.failed}
-                </span>
+                </DayTip>
                 <i
                   className="block rounded-t-xxs group-hover:opacity-80"
                   style={{ height: `${(d.failed / max) * 100}%`, background: BAD_COLOR }}
@@ -512,35 +585,113 @@ function ByDay({
               </span>
             ))}
           </div>
-          {recentTable && (
-            <table className="owa-tb -mx-[22px] mt-2 -mb-5 w-[calc(100%+44px)] border-collapse max-md:-mx-4 max-md:w-[calc(100%+32px)]">
-              <thead>
-                <tr>
-                  <th scope="col" className="text-left">
-                    日期
-                  </th>
-                  <th scope="col" className="text-right">
-                    运行
-                  </th>
-                  <th scope="col" className="text-right">
-                    失败
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {series
-                  .slice(-4)
-                  .reverse()
-                  .map((d) => (
-                    <tr key={d.key}>
-                      <td>{d.key.slice(5)}</td>
-                      <td className="text-right tabular-nums">{d.runs.toLocaleString()}</td>
-                      <td className="text-right tabular-nums">{d.failed.toLocaleString()}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * 平台用量的「按天」(原型 admin-ops .op-days):不超过 7 天时每根柱子顶上标次数、底下标日期,
+ * 柱宽最多 34px;更长的窗口柱子挤成细条,去掉逐根标注,只在下面标首末日期。
+ * 失败段压在柱子底部,高度放大 4 倍(最少 2px)好让少量失败也看得见,但不超过柱子本身。
+ * 图下面再列最近 4 天的运行与失败。
+ */
+function AdminByDay({ buckets, days }: { buckets: UsageBucket[]; days: number }) {
+  const series = fillDays(buckets, days, Date.now());
+  const max = Math.max(1, ...series.map((d) => d.runs));
+  const dense = series.length > 7;
+  const empty = buckets.length === 0;
+  return (
+    <section
+      aria-label="按天"
+      className="min-w-0 overflow-hidden rounded-lg border border-line-soft bg-card shadow-card"
+    >
+      <h2 className="px-4 pt-3.5 pb-1.5 text-[15px] font-semibold">
+        按天（北京时间）
+        <span className="ml-2 text-xs font-normal text-muted-foreground">红色为失败</span>
+      </h2>
+      {empty ? (
+        <p className="px-4 pb-4 text-sm text-muted-foreground">窗口内没有运行记录</p>
+      ) : (
+        <>
+          <figure
+            className={cn("flex h-[150px] items-end px-4 pt-2.5", dense ? "gap-px" : "gap-1.5")}
+            aria-label={`最近 ${days} 天每天运行次数`}
+          >
+            {series.map((d, i) => {
+              const h = (d.runs / max) * 100;
+              const fail = d.failed > 0 ? Math.min(h, Math.max(2, (d.failed / max) * 400)) : 0;
+              return (
+                <div
+                  key={d.key}
+                  // biome-ignore lint/a11y/noNoninteractiveTabindex: 键盘聚焦也能看到当天的数字
+                  tabIndex={0}
+                  aria-label={`${d.key}：${d.runs} 次，失败 ${d.failed}`}
+                  className="group relative flex h-full min-w-0 flex-1 cursor-help flex-col items-center justify-end gap-1 outline-none"
+                >
+                  <DayTip side={tipSide(i, series.length, !dense)}>
+                    {d.key.slice(5)}：{d.runs.toLocaleString()} 次，失败 {d.failed}
+                  </DayTip>
+                  {!dense && (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {d.runs.toLocaleString()}
+                    </span>
+                  )}
+                  <div
+                    className={cn(
+                      "relative w-full shrink-0 rounded-t-xs rounded-b-xxs group-hover:opacity-80 group-focus-visible:opacity-80",
+                      !dense && "max-w-[34px]",
+                    )}
+                    style={{ height: `${h}px`, background: OK_COLOR }}
+                  >
+                    {fail > 0 && (
+                      <i
+                        className="absolute inset-x-0 bottom-0 rounded-b-xxs opacity-75"
+                        style={{ height: `${fail}px`, background: BAD_COLOR }}
+                      />
+                    )}
+                  </div>
+                  {!dense && (
+                    <span className="text-xs text-muted-foreground">{d.key.slice(5)}</span>
+                  )}
+                </div>
+              );
+            })}
+          </figure>
+          {dense && (
+            <div className="flex justify-between px-4 text-xs text-muted-foreground">
+              <span>{series[0]?.key.slice(5)}</span>
+              <span>{series.at(-1)?.key.slice(5)}</span>
+            </div>
           )}
+          <table className="owa-tb mt-2 w-full border-collapse">
+            <thead>
+              <tr>
+                <th scope="col" className="text-left">
+                  日期
+                </th>
+                <th scope="col" className="text-right">
+                  运行
+                </th>
+                <th scope="col" className="text-right">
+                  失败
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {series
+                .slice(-4)
+                .reverse()
+                .map((d) => (
+                  <tr key={d.key}>
+                    <td>{d.key.slice(5)}</td>
+                    <td className="text-right tabular-nums">{d.runs.toLocaleString()}</td>
+                    <td className="text-right tabular-nums">{d.failed.toLocaleString()}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
         </>
       )}
     </section>

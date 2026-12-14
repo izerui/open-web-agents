@@ -4,12 +4,12 @@ import { useEffect, useRef } from "react";
 
 /**
  * 顶部细进度条(原型 .owa-prog,PawMaaS 同款):页面上只要有加载占位
- * (灰条 data-slot="skeleton",或 aria-busy="true" 的区域)就出现 —— 往前走到约 75% 停住等数据,
+ * (灰条 data-slot="skeleton",aria-busy="true" 的区域,或正在页内刷新的 data-refreshing 区域)就出现 —— 往前走到约 75% 停住等数据,
  * 占位消失时补满再淡出。告诉用户「在取数据」,不是卡住了。
  *
  * 挂在根布局一次,按页面上有没有占位自动开关,页面不用自己写。
  */
-const BUSY = '[data-slot="skeleton"], [aria-busy="true"]';
+const BUSY = '[data-slot="skeleton"], [aria-busy="true"], [data-refreshing]';
 
 export function LoadProgress() {
   const ref = useRef<HTMLDivElement>(null);
@@ -48,7 +48,7 @@ export function LoadProgress() {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["aria-busy", "data-slot"],
+      attributeFilter: ["aria-busy", "data-slot", "data-refreshing"],
     });
     return () => {
       mo.disconnect();

@@ -419,6 +419,7 @@ export function DesignerPanel({
 
         <div className={cn("shrink-0", wide && "mx-auto w-full max-w-[784px]")}>
           <ApprovalBar
+            riseIn
             key={g.sessionId || "none"}
             sessionId={g.sessionId || null}
             running={g.running}
@@ -864,7 +865,7 @@ function TrialFeedback({
   }, [g.loadTrialRuns]);
   const label = (s: string) => (s === "success" ? "成功" : s === "failed" ? "失败" : "已取消");
   return (
-    <div className="max-h-72 overflow-auto rounded-md border border-border bg-card px-3 py-2.5 shadow-pop">
+    <div className="rise-in max-h-[260px] overflow-auto rounded-md border border-border bg-card px-3 py-2.5 shadow-card">
       <div className="mb-1 flex items-center gap-2">
         <b className="text-[13px]">从试运行结果反馈</b>
         <span className="text-xs text-muted-foreground">选一条交给设计器</span>

@@ -76,14 +76,99 @@ export function GlobalEffects() {
     document.addEventListener("pointerdown", down);
     document.addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
+    const stopCount = watchStatCountUp();
     return () => {
       document.removeEventListener("pointerdown", down);
       document.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);
       cancelAnimationFrame(raf);
+      stopCount();
     };
   }, []);
   return null;
+}
+
+/**
+ * 数字滚动(原型 owa.js countUp):每个页面第一次出现统计格(.owa-stat,第二个子元素是数字)时,
+ * 数字从 0 滚到当前值,0.7 秒、缓出,保留千分位、小数和前后缀。
+ * 只在「第一次打开」那一批:之后刷新、重试、切页签再出现的统计格直接显示(motion.md)。
+ * 换了地址算新页面,重新允许一次。React 在滚动途中改了数字就停手,不覆盖新值。
+ */
+function watchStatCountUp(): () => void {
+  let path = "";
+  let armed = false;
+  let closing = 0;
+  let giveUp = 0;
+  const run = () => {
+    if (location.pathname !== path) {
+      path = location.pathname;
+      armed = true;
+      window.clearTimeout(closing);
+      closing = 0;
+      // 没有统计格的页面(如对话)不一直盯着:进页 10 秒后数据还没到,也就不算「第一次打开」了
+      window.clearTimeout(giveUp);
+      giveUp = window.setTimeout(() => {
+        armed = false;
+      }, 10_000);
+    }
+    if (!armed) return;
+    const values = [...document.querySelectorAll<HTMLElement>(".owa-stat > :nth-child(2)")];
+    let started = false;
+    for (const el of values) {
+      if (el.dataset.counted) continue;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode() as Text | null;
+      while (node && !/\d/.test(node.data)) node = walker.nextNode() as Text | null;
+      if (!node) continue;
+      el.dataset.counted = "1";
+      started = true;
+      if (!reduce()) countUp(node);
+    }
+    // 同一批里的统计格可能分几帧挂上来,留 150ms 收齐,之后这一页不再滚
+    if (started && !closing)
+      closing = window.setTimeout(() => {
+        armed = false;
+      }, 150);
+  };
+  const mo = new MutationObserver(run);
+  mo.observe(document.body, { childList: true, subtree: true });
+  run();
+  return () => {
+    mo.disconnect();
+    window.clearTimeout(closing);
+    window.clearTimeout(giveUp);
+  };
+}
+
+function countUp(node: Text, ms = 700) {
+  const txt = node.data;
+  const m = /-?[\d,]*\.?\d+/.exec(txt);
+  if (!m) return;
+  const raw = m[0];
+  const to = Number(raw.replace(/,/g, ""));
+  if (!Number.isFinite(to) || to === 0) return;
+  const dec = (raw.split(".")[1] ?? "").length;
+  const comma = raw.includes(",");
+  const fmt = (v: number) =>
+    comma
+      ? v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec })
+      : v.toFixed(dec);
+  const head = txt.slice(0, m.index);
+  const tail = txt.slice(m.index + raw.length);
+  const t0 = performance.now();
+  let wrote = txt;
+  const step = (t: number) => {
+    // React 换了内容(数据刷新了),以它为准
+    if (node.data !== wrote) return;
+    const k = Math.min(1, (t - t0) / ms);
+    const e = 1 - (1 - k) ** 3;
+    wrote = k < 1 ? head + fmt(to * e) + tail : txt;
+    node.data = wrote;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  wrote = head + fmt(0) + tail;
+  node.data = wrote;
+  requestAnimationFrame(step);
 }
 
 /** 可变字重的文字(#varfont):每个字母单独一格,鼠标靠近变粗 */

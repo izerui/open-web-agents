@@ -37,7 +37,7 @@ export function WebhookDeliveries({
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(
-    async (more?: string) => {
+    async (more?: string): Promise<boolean> => {
       try {
         const q = new URLSearchParams({ limit: "20" });
         if (more) q.set("cursor", more);
@@ -46,9 +46,11 @@ export function WebhookDeliveries({
         );
         setItems((cur) => (more && cur ? [...cur, ...d.items] : d.items));
         setCursor(d.nextCursor);
+        return true;
       } catch (e) {
         setItems([]);
         toast.error(`投递记录加载失败：${errorText(e)}`);
+        return false;
       }
     },
     [agentId],
@@ -99,7 +101,12 @@ export function WebhookDeliveries({
           {webhookUrl ? "地址在构建器里配置；签名密钥见下方" : "未配置回调地址"}
         </span>
         <div className="ml-auto flex gap-1">
-          <Button size="sm" variant="ghost" className="h-8" onClick={() => void load()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8"
+            onClick={() => void load().then((ok) => ok && toast.success("投递记录已刷新"))}
+          >
             <RefreshCw className="size-3.5" />
             刷新
           </Button>

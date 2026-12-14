@@ -3,6 +3,7 @@
 import { SpaceShell } from "@/components/space-shell";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
 import { filterParam } from "@/features/admin/account-links";
 import { AccountPicker, useAccountEmail } from "@/features/admin/account-picker";
 import {
@@ -18,6 +19,7 @@ import { EmptyState, SkeletonTable, SpacePage, tb } from "@/features/settings/sp
 import { shortTime } from "@/features/settings/time-format";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
+import { useRefresh } from "@/lib/use-refresh";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -101,7 +103,7 @@ function AuditContent({ platform }: { platform: boolean }) {
   const seqRef = useRef(0);
 
   const load = useCallback(
-    async (append?: string) => {
+    async (append?: string): Promise<boolean> => {
       const seq = ++seqRef.current;
       setLoading(true);
       setError(null);
@@ -112,11 +114,13 @@ function AuditContent({ platform }: { platform: boolean }) {
       if (append) q.set("cursor", append);
       try {
         const d = await fetchJson<{ items: AuditItem[]; nextCursor?: string }>(`/api/audit?${q}`);
-        if (seq !== seqRef.current) return;
+        if (seq !== seqRef.current) return false;
         setItems((cur) => (append ? [...cur, ...d.items] : d.items));
         setCursor(d.nextCursor);
+        return true;
       } catch (e) {
         if (seq === seqRef.current) setError(errorText(e));
+        return false;
       } finally {
         if (seq === seqRef.current) setLoading(false);
       }
@@ -129,6 +133,9 @@ function AuditContent({ platform }: { platform: boolean }) {
   }, [load]);
 
   const label = action ? (ACTION_LABEL as Record<string, string>)[action] : "";
+
+  /** 刷新 / 重试:表格原地变成占位(表头、行数不变),结果到了直接出现 */
+  const { refreshing, refresh } = useRefresh(() => load());
 
   return (
     <>
@@ -172,7 +179,7 @@ function AuditContent({ platform }: { platform: boolean }) {
           size="sm"
           variant="outline"
           className="ml-auto"
-          onClick={() => void load()}
+          onClick={() => void refresh()}
           disabled={loading}
         >
           <RefreshCw className={cn("size-[15px]", loading && "animate-spin")} />
@@ -182,6 +189,7 @@ function AuditContent({ platform }: { platform: boolean }) {
 
       <section
         aria-label="操作记录"
+        data-refreshing={refreshing || undefined}
         className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card"
       >
         {error ? (
@@ -190,7 +198,7 @@ function AuditContent({ platform }: { platform: boolean }) {
             icon={<AlertTriangle />}
             tone="error"
             action={
-              <Button variant="outline" onClick={() => void load()}>
+              <Button variant="outline" onClick={() => void refresh({ retry: true })}>
                 <RefreshCw />
                 重试
               </Button>
@@ -311,16 +319,14 @@ function AuditContent({ platform }: { platform: boolean }) {
             </table>
           </div>
         )}
-        {!error && items.length > 0 && (
+        {!error && items.length > 0 && !refreshing && (
           <div className="flex justify-center p-3.5">
-            {cursor ? (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={loading}
-                onClick={() => void load(cursor)}
-              >
-                {loading ? "载入中…" : "加载更多"}
+            {cursor && loading ? (
+              // 原型:点「加载更多」后按钮换成加载圈
+              <Spinner aria-label="载入中" />
+            ) : cursor ? (
+              <Button size="sm" variant="outline" onClick={() => void load(cursor)}>
+                加载更多
               </Button>
             ) : (
               <span className="text-xs text-muted-foreground">没有更早的记录了</span>

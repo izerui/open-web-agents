@@ -120,7 +120,7 @@ export function ChargeSummary({
     }
   }, [by, range, platform, accountId]);
   useEffect(() => {
-    setRows(null);
+    // 换筛选条件:旧结果留着,新结果到了直接替换,不先清空闪成占位(原型、motion.md「筛选、搜索、翻页」)
     void load();
   }, [load]);
 
@@ -265,7 +265,7 @@ export function ChargeSummary({
       <Button
         variant="ghost"
         size="icon-sm"
-        className="ml-auto"
+        className="ml-auto w-[30px]"
         title="刷新消耗汇总"
         aria-label="刷新消耗汇总"
         disabled={loading}
@@ -461,7 +461,8 @@ function SummaryStat({
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={cn(
-          "mt-0.5 break-all text-[26px] leading-[1.35] font-semibold tabular-nums",
+          // 只在平台计费里出现(原型 admin-billing .ab-stats .stat .n 24px)
+          "mt-0.5 break-all text-2xl leading-[1.35] font-semibold tabular-nums",
           tone === "bad" && "text-destructive",
         )}
       >

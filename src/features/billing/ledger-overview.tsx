@@ -101,6 +101,7 @@ export function LedgerOverviewPanel({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                className="w-[30px]"
                 title="刷新积分账目"
                 aria-label="刷新积分账目"
                 disabled={loading}
@@ -202,7 +203,8 @@ function Stat({
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={cn(
-          "mt-0.5 break-all text-[26px] leading-[1.35] font-semibold tabular-nums",
+          // 原型 admin-billing .ab-stats .stat .n 24px
+          "mt-0.5 break-all text-2xl leading-[1.35] font-semibold tabular-nums",
           warn && "text-warning-text",
         )}
         title={title}

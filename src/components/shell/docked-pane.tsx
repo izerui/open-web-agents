@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /** 外壳在主区右边留的位置(AppShell 里的 #owa-dock) */
@@ -18,8 +18,14 @@ export function DockedPane({
   onClose,
   testId,
   floating = false,
+  swapKey,
   children,
 }: {
+  /**
+   * 当前显示的是哪条记录。换了记录:正文重新挂载并淡入一次 0.16 秒(原型 .drawer.swap .db);
+   * 同一条记录刷新不动。第一次打开:常驻栏不做动画,浮动抽屉正文各段错峰出现(原型 .drawer.opening)
+   */
+  swapKey?: string;
   /** 浮在内容上的抽屉(构建页这类本身已分好几栏的页面,原型仍用抽屉) */
   floating?: boolean;
   label: string;
@@ -31,6 +37,12 @@ export function DockedPane({
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => setSlot(document.getElementById(DOCK_SLOT_ID)), []);
+  // 换过一次记录之后一直标着:新挂上的正文都会播淡入,不会因为后续重绘中途掐断
+  const firstKey = useRef(swapKey);
+  const [swapped, setSwapped] = useState(false);
+  useEffect(() => {
+    if (swapKey !== firstKey.current) setSwapped(true);
+  }, [swapKey]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -44,6 +56,7 @@ export function DockedPane({
       tabIndex={-1}
       aria-label={label}
       data-testid={testId}
+      data-swapped={swapped || undefined}
       style={{ "--dw": `${width}px` } as React.CSSProperties}
       className={cn(
         "flex min-h-0 shrink-0 flex-col border-l border-line-soft bg-card outline-none",
@@ -53,7 +66,7 @@ export function DockedPane({
         "max-md:fixed max-md:inset-0 max-md:top-14 max-md:z-40 max-md:w-full max-md:border-l-0",
       )}
     >
-      {children}
+      <Fragment key={swapKey}>{children}</Fragment>
     </aside>
   );
   if (floating) return pane;

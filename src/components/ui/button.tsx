@@ -12,25 +12,27 @@ import { cn } from "@/lib/utils"
  *   success     绿色实底(.btn.ok)
  *   ghost       无底小按钮(.ibtn):工具栏、行内操作
  *   link        主色文字链接(.link)
+ * 禁用(原型 :disabled / .btn.ghost[disabled]):「禁止」光标,悬停不变色(禁用规则排在悬停之后,写回原底色和边框),
+ * title 提示照常出 —— 不再用 pointer-events:none 吞掉鼠标
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-sm border border-transparent text-sm font-medium whitespace-nowrap [transition:background-color_.15s_var(--ease-out-soft),border-color_.15s_var(--ease-out-soft),color_.15s_var(--ease-out-soft),box-shadow_.15s_var(--ease-out-soft),scale_.1s_var(--ease-out-soft)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:active:scale-[0.97] disabled:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-sm border border-transparent text-sm font-medium whitespace-nowrap [transition:background-color_.15s_var(--ease-out-soft),border-color_.15s_var(--ease-out-soft),color_.15s_var(--ease-out-soft),box-shadow_.15s_var(--ease-out-soft),scale_.1s_var(--ease-out-soft)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary not-disabled:active:scale-[0.97] disabled:cursor-not-allowed aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
           "bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover disabled:bg-primary-disabled disabled:text-primary-foreground",
         destructive:
-          "border-error-line bg-card text-destructive shadow-xs hover:bg-destructive-soft disabled:opacity-50",
+          "border-error-line bg-card text-destructive shadow-xs hover:bg-destructive-soft disabled:bg-card disabled:opacity-50",
         outline:
-          "border-border bg-card text-foreground shadow-xs hover:border-line-hover hover:bg-surface-muted disabled:opacity-50",
+          "border-border bg-card text-foreground shadow-xs hover:border-line-hover hover:bg-surface-muted disabled:border-border disabled:bg-card disabled:opacity-50",
         secondary:
           "bg-surface-muted text-foreground hover:bg-surface-hover-strong disabled:opacity-50",
         success:
           "bg-success text-primary-foreground shadow-xs hover:bg-success-text disabled:bg-primary-disabled",
         ghost:
           "text-ink-secondary hover:bg-surface-hover hover:text-foreground disabled:opacity-50",
-        link: "h-auto rounded-none border-0 px-0 text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current active:scale-100",
+        link: "h-auto rounded-none border-0 px-0 text-primary underline decoration-accent-line underline-offset-[3px] hover:text-primary-hover hover:decoration-current not-disabled:active:scale-100",
       },
       size: {
         default: "h-10 px-4",

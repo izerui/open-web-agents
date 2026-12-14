@@ -298,7 +298,7 @@ function Suggestions({
 
 function subline(a: SuggestItem): string {
   if (a.mine)
-    return `你的智能体，${a.publishedVersion ? `已发布 v${a.publishedVersion}` : "还没发布"}`;
+    return `你建的智能体，${a.publishedVersion ? `已发布 v${a.publishedVersion}` : "还没发布"}`;
   const price = formatPerRun(a.avgCredits);
   return [a.author ? `${a.author} 发布` : "市场智能体", price].filter(Boolean).join("，");
 }

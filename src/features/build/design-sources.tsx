@@ -143,7 +143,7 @@ export function DesignSources({
                       return (
                         <div
                           key={r.ref}
-                          className="border-b border-dashed border-line-soft py-1.5 last:border-0"
+                          className="border-b border-dashed border-line-soft py-[7px] last:border-0"
                         >
                           <label
                             className={cn(

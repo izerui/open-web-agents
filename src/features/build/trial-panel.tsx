@@ -335,7 +335,7 @@ export function TrialPanel({
     return (
       <div className="mt-1 pl-[46px] max-md:pl-0">
         <CaseForm
-          className="mt-1.5"
+          className="rise-in mt-1.5"
           agentId={agentId}
           hasInputSchema={hasInputSchema}
           initial={caseFormFromTrial({

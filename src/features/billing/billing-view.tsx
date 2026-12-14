@@ -27,6 +27,7 @@ import {
 } from "@/lib/modules/billing/domain/credits-display";
 import type { LedgerEntry, WalletBalance } from "@/lib/modules/billing/ports";
 import { parseCredits } from "@/lib/modules/capabilities/domain/catalog";
+import { useRefresh } from "@/lib/use-refresh";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, ArrowDownToLine, RefreshCw, Users, Wallet } from "lucide-react";
 import Link from "next/link";
@@ -152,8 +153,8 @@ export function BillingView({
   }, [admin, accountId]);
 
   const load = useCallback(
-    async (cursor?: string) => {
-      if (admin && !accountId) return;
+    async (cursor?: string): Promise<boolean> => {
+      if (admin && !accountId) return false;
       const seq = ++requestSeq.current;
       setLoading(true);
       setError("");
@@ -162,7 +163,7 @@ export function BillingView({
       if (cursor) params.set("cursor", cursor);
       try {
         const result = await fetchJson<Statement>(`/api/billing?${params}`);
-        if (seq !== requestSeq.current) return;
+        if (seq !== requestSeq.current) return false;
         setStatement((previous) => ({
           ...result,
           month: result.month ?? previous?.month,
@@ -175,8 +176,10 @@ export function BillingView({
               ? mergeRefs(previous.refs, result.refs)
               : result.refs,
         }));
+        return true;
       } catch (err) {
         if (seq === requestSeq.current) setError(errorText(err));
+        return false;
       } finally {
         if (seq === requestSeq.current) setLoading(false);
       }
@@ -190,6 +193,8 @@ export function BillingView({
       requestSeq.current++;
     };
   }, [load]);
+  /** 刷新(原型 admin-billing ab-acct-refresh):账户明细原地变灰,结果到了直接出现,提示「已刷新」 */
+  const { refreshing, refresh } = useRefresh(() => load());
 
   function reviewCredit() {
     setError("");
@@ -355,8 +360,13 @@ export function BillingView({
                 selectAccount(account.id);
               }}
             />
-            <Button variant="outline" size="sm" onClick={() => void load()} disabled={busy}>
-              <RefreshCw className="size-4" />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refresh()}
+              disabled={busy || refreshing}
+            >
+              <RefreshCw className={cn("size-4", refreshing && "animate-spin")} />
               刷新
             </Button>
             <Button size="sm" className="ml-auto" onClick={() => setBatchOpen(true)}>
@@ -503,7 +513,11 @@ export function BillingView({
             </section>
           </div>
         )}
-        <Tabs value={accountView} onValueChange={(view) => openAccountView(view as AccountView)}>
+        <Tabs
+          value={accountView}
+          onValueChange={(view) => openAccountView(view as AccountView)}
+          data-refreshing={refreshing || undefined}
+        >
           <TabsList aria-label="账户明细" className="mb-5 max-w-full">
             <TabsTrigger value="overview">概览</TabsTrigger>
             <TabsTrigger value="runs">运行消耗</TabsTrigger>
@@ -592,15 +606,17 @@ export function BillingView({
               <section>
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-sm font-semibold">账户流水</h2>
+                  {/* 原型 admin-billing .ibtn.ab-ico:30×32,取数时图标转圈 */}
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon-sm"
+                    className="w-[30px]"
                     title="刷新流水"
                     aria-label="刷新流水"
                     disabled={loading || busy}
                     onClick={() => void load()}
                   >
-                    <RefreshCw className="size-4" />
+                    <RefreshCw className={cn("size-4", loading && "animate-spin")} />
                   </Button>
                 </div>
                 {statement.items.length === 0 ? (
@@ -692,8 +708,9 @@ function StatBox({
   return (
     <div className="owa-stat min-w-0 rounded-lg border border-line-soft bg-card px-5 py-4 shadow-card">
       <dt className="text-xs text-muted-foreground">{label}</dt>
+      {/* 原型 admin-billing .ab-stats .stat .n:24px(一排四张,比个人页小一号) */}
       <dd
-        className="mt-0.5 break-all text-[26px] leading-[1.35] font-semibold tabular-nums"
+        className="mt-0.5 break-all text-2xl leading-[1.35] font-semibold tabular-nums"
         title={title}
       >
         {children}

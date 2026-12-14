@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
 import { filterParam } from "@/features/admin/account-links";
 import { AccountPicker, useAccountEmail } from "@/features/admin/account-picker";
 import { Seg } from "@/features/build/ui";
@@ -16,6 +17,8 @@ import { EmptyState, SkeletonTable, SpacePage, tb } from "@/features/settings/sp
 import { shortTime } from "@/features/settings/time-format";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
+import { agentHref } from "@/lib/nav/routes";
+import { useRefresh } from "@/lib/use-refresh";
 import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
@@ -276,16 +279,24 @@ export function RunsPanel({
         : "链接缺少智能体 ID，请选择智能体后再查看运行。"
       : null;
 
+  /** 上一次取数时的智能体(构建页切对象时用来判断要不要清空) */
+  const loadedAgentRef = useRef<string | undefined>(undefined);
+  /** 刚被改动(取消)的那一行:底色闪一下 1.2 秒 */
+  const [freshId, setFreshId] = useState<string | null>(null);
   const load = useCallback(
     async (append?: string): Promise<boolean> => {
       if (!canLoad) return false;
       const seq = ++seqRef.current;
       setLoading(true);
       setError(null);
-      if (!append) {
+      // 换筛选条件:旧结果留着,新结果到了直接替换(原型 dev-runs、motion.md「筛选」);
+      // 点「刷新」:旧表格原地变成占位(data-refreshing)
+      // 换了一个智能体(构建页里切对象)按第一次打开处理:清空后按版式占位,不显示上一个的记录
+      if (!append && objectMode && loadedAgentRef.current !== effectiveAgentId) {
         setItems([]);
         setCursor(undefined);
       }
+      loadedAgentRef.current = effectiveAgentId;
       const q = new URLSearchParams({ limit: "30" });
       if (platform) q.set("scope", "all");
       if (platform && accountId) q.set("accountId", accountId);
@@ -306,8 +317,10 @@ export function RunsPanel({
         if (seq === seqRef.current) setLoading(false);
       }
     },
-    [canLoad, effectiveAgentId, status, source, platform, accountId],
+    [canLoad, objectMode, effectiveAgentId, status, source, platform, accountId],
   );
+  /** 刷新 / 重试:保留原表格原地变成占位,结果到了直接出现,提示「已刷新」 */
+  const { refreshing, refresh } = useRefresh(() => load());
 
   useEffect(() => {
     void load();
@@ -347,7 +360,10 @@ export function RunsPanel({
       );
       if (r.cancelled) toast.success("运行已取消");
       else toast.message(r.note ?? "运行已结束，无需取消");
+      // 原型:取消后表格不动,只有这一行底色闪一下(motion.md「表格里有一两行被改动」);不清空成占位
       await Promise.all([load(), openDetail(run.id)]);
+      setFreshId(run.id);
+      window.setTimeout(() => setFreshId((cur) => (cur === run.id ? null : cur)), 1200);
     } catch (e) {
       toast.error(`取消失败：${errorText(e)}`);
     } finally {
@@ -400,7 +416,8 @@ export function RunsPanel({
       )}
       {canLoad && (
         <>
-          <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
+          {/* 构建页「运行」(原型 build .b-filters)下方 10px;开发者 / 平台运行 14px */}
+          <div className={cn("flex flex-wrap items-center gap-2.5", inAgent ? "mb-2.5" : "mb-3.5")}>
             {platform && (
               <AccountPicker
                 className="w-auto max-w-60 min-w-[150px] max-sm:w-full max-sm:max-w-none"
@@ -416,7 +433,11 @@ export function RunsPanel({
             )}
             {!objectMode && (
               <NativeSelect
-                className="w-auto max-w-60 min-w-[150px] max-sm:w-full max-sm:max-w-none"
+                // 平台运行(原型 admin-ops .op-sel)最窄 130px;开发者运行记录(.dr-filters select)150px
+                className={cn(
+                  "w-auto max-w-60 max-sm:w-full max-sm:max-w-none",
+                  platform ? "min-w-[130px]" : "min-w-[150px]",
+                )}
                 aria-label="按智能体筛选"
                 value={effectiveAgentId}
                 disabled={!agentsLoaded || Boolean(agentsError)}
@@ -431,7 +452,15 @@ export function RunsPanel({
               </NativeSelect>
             )}
             <NativeSelect
-              className="w-auto min-w-[150px] max-sm:flex-1"
+              className={cn(
+                "max-sm:flex-1",
+                // 构建页(原型 .b-filters select.inp):130×34、13px;平台运行 .op-sel 最窄 130;开发者 150
+                inAgent
+                  ? "h-[34px] w-[130px] text-[13px]"
+                  : platform
+                    ? "w-auto min-w-[130px]"
+                    : "w-auto min-w-[150px]",
+              )}
               aria-label="按状态筛选"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
@@ -453,7 +482,7 @@ export function RunsPanel({
               />
             ) : (
               <NativeSelect
-                className="w-auto min-w-[150px] max-sm:flex-1"
+                className={cn("w-auto max-sm:flex-1", platform ? "min-w-[130px]" : "min-w-[150px]")}
                 aria-label="按来源筛选"
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
@@ -471,20 +500,24 @@ export function RunsPanel({
                 {items.length} 条{cursor ? "，还有更早的" : ""}
               </span>
             )}
+            {/* 构建页里是无底小按钮(原型 build .ibtn,图标 14px);开发者 / 平台运行是描边小按钮 */}
             <Button
               size="sm"
-              variant="outline"
+              variant={inAgent ? "ghost" : "outline"}
               className="ml-auto"
-              onClick={() => void load().then((ok) => ok && toast.success("已刷新"))}
+              onClick={() => void refresh()}
               disabled={loading}
             >
-              <RefreshCw className={cn("size-[15px]", loading && "animate-spin")} />
+              <RefreshCw
+                className={cn(inAgent ? "size-3.5" : "size-[15px]", loading && "animate-spin")}
+              />
               刷新
             </Button>
           </div>
 
           <section
             aria-label="运行列表"
+            data-refreshing={refreshing || undefined}
             className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card"
           >
             {error ? (
@@ -493,7 +526,7 @@ export function RunsPanel({
                 icon={<AlertTriangle />}
                 tone="error"
                 action={
-                  <Button variant="outline" onClick={() => void load()}>
+                  <Button variant="outline" onClick={() => void refresh({ retry: true })}>
                     <RefreshCw />
                     重试
                   </Button>
@@ -503,6 +536,18 @@ export function RunsPanel({
               </EmptyState>
             ) : loading && items.length === 0 ? (
               <SkeletonTable rows={7} cols={inAgent ? 6 : platform ? 8 : 7} />
+            ) : items.length === 0 && inAgent && requestedAgent && !filtered ? (
+              // 原型 build 运行阶段:这个智能体一次都没跑过,指一条路去试聊
+              <EmptyState
+                title="还没有运行记录"
+                action={
+                  <Button asChild>
+                    <Link href={agentHref({ id: requestedAgent })}>去试聊</Link>
+                  </Button>
+                }
+              >
+                在编排里试聊、跑评测，或从接入调用一次，这里就会出现。
+              </EmptyState>
             ) : items.length === 0 ? (
               <EmptyState
                 title="没有符合条件的运行"
@@ -623,7 +668,11 @@ export function RunsPanel({
                           <tr
                             key={r.id}
                             tabIndex={0}
-                            className={cn(tb.clickRow, detail?.id === r.id && tb.selRow)}
+                            className={cn(
+                              tb.clickRow,
+                              detail?.id === r.id && tb.selRow,
+                              freshId === r.id && "owa-flash",
+                            )}
                             onClick={() => void openDetail(r.id)}
                             onKeyDown={(e) => e.key === "Enter" && void openDetail(r.id)}
                           >
@@ -668,8 +717,8 @@ export function RunsPanel({
                             <td className={tb.td}>
                               <div
                                 className={cn(
-                                  "max-w-[300px] truncate",
-                                  looksLikeJson(r.promptPreview) && "font-mono text-[13px]",
+                                  inAgent ? "max-w-[200px] truncate" : "max-w-[300px] truncate",
+                                  looksLikeJson(r.promptPreview) && "font-mono text-sm",
                                 )}
                                 title={r.promptPreview}
                               >
@@ -708,14 +757,15 @@ export function RunsPanel({
             )}
             {!error && items.length > 0 && (
               <div className="flex items-center justify-center gap-2.5 p-3.5">
-                {cursor ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={loading}
-                    onClick={() => void load(cursor)}
-                  >
-                    {loading ? "载入中…" : "加载更多"}
+                {cursor && loading ? (
+                  // 原型:点「加载更多」后换成加载圈和「载入中…」
+                  <>
+                    <Spinner />
+                    <span className="text-xs text-muted-foreground">载入中…</span>
+                  </>
+                ) : cursor ? (
+                  <Button size="sm" variant="outline" onClick={() => void load(cursor)}>
+                    加载更多
                   </Button>
                 ) : (
                   <span className="text-xs text-muted-foreground">没有更早的运行了</span>
@@ -728,7 +778,13 @@ export function RunsPanel({
 
       {/* 运行详情:常驻在列表右侧(原型 .drawer.docked,maas 调用日志右栏同款),不盖住列表 */}
       {detail && (
-        <DockedPane label="运行详情" width={520} floating={inAgent} onClose={() => setDetail(null)}>
+        <DockedPane
+          label="运行详情"
+          width={520}
+          floating={inAgent}
+          swapKey={detail.id}
+          onClose={() => setDetail(null)}
+        >
           <>
             <div className="flex items-center gap-3 border-b border-line-soft pt-4 pr-4 pb-3.5 pl-5">
               <AgentAvatar id={detail.agentId} icon={detailAgent?.icon} size={36} />
@@ -791,7 +847,7 @@ export function RunsPanel({
               </div>
               <DetailSection title="输入">
                 {looksLikeJson(detail.prompt) ? (
-                  <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
+                  <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-muted px-3 py-2.5 font-mono text-sm">
                     {prettyInput(detail.prompt)}
                   </pre>
                 ) : (
@@ -802,7 +858,7 @@ export function RunsPanel({
               </DetailSection>
               {detail.error?.message && (
                 <DetailSection title="错误">
-                  <div className="mt-1.5 rounded-md border border-error-line bg-destructive-soft px-3 py-2.5 text-diff-del-text">
+                  <div className="mt-1.5 rounded-sm border border-error-line bg-destructive-soft px-3 py-2.5 text-diff-del-text">
                     {detail.error.kind && (
                       <div className="mb-0.5 font-mono text-xs">kind: {detail.error.kind}</div>
                     )}
@@ -812,7 +868,7 @@ export function RunsPanel({
               )}
               {detail.structured !== undefined && (
                 <DetailSection title="结构化结果">
-                  <pre className="mt-1.5 max-h-72 overflow-auto rounded-md bg-surface-muted px-3 py-2.5 font-mono text-[13px]">
+                  <pre className="mt-1.5 max-h-72 overflow-auto rounded-md bg-surface-muted px-3 py-2.5 font-mono text-sm">
                     {JSON.stringify(detail.structured, null, 2)}
                   </pre>
                 </DetailSection>
@@ -901,8 +957,9 @@ export function RunsPanel({
 }
 
 function DetailSection({ title, children }: { title?: string; children: React.ReactNode }) {
+  // 原型 .drawer .dsec:浅分隔线色边框、10px 圆角
   return (
-    <section className="mb-3 rounded-md border border-border px-4 py-3.5">
+    <section className="mb-3 rounded-md border border-line-soft px-4 py-3.5">
       {title && <h3 className="mb-1 text-sm font-bold">{title}</h3>}
       {children}
     </section>

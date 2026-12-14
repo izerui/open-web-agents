@@ -111,7 +111,10 @@ export function ApprovalBar({
   refreshKey,
   cornerToasterId,
   agentName,
+  riseIn = false,
 }: {
+  /** 每条新出现的审批从下方浮上来(原型 build .approval.rise;对话页原型没有,默认关) */
+  riseIn?: boolean;
   sessionId: string | null;
   running: boolean;
   /** 待确认审批的工具名(会话列表标「待你确认」、对话流里对应调用标「等你确认」) */
@@ -443,7 +446,10 @@ export function ApprovalBar({
               <section
                 key={p.id}
                 aria-label="待你确认"
-                className="flex items-center gap-2 rounded-xl border border-warning-line bg-warning-surface py-1 pr-1 pl-3 text-sm"
+                className={cn(
+                  "flex items-center gap-2 rounded-xl border border-warning-line bg-warning-surface py-1 pr-1 pl-3 text-sm",
+                  riseIn && "rise-in",
+                )}
               >
                 <ShieldAlert className="size-4 shrink-0 text-warning" />
                 <b className="min-w-0 flex-1 truncate font-semibold">等你确认：{p.toolName}</b>
@@ -483,7 +489,10 @@ export function ApprovalBar({
             <section
               key={p.id}
               aria-label="待你确认"
-              className="rounded-xl border border-warning-line bg-warning-surface px-3.5 py-3"
+              className={cn(
+                "rounded-xl border border-warning-line bg-warning-surface px-3.5 py-3",
+                riseIn && "rise-in",
+              )}
             >
               {/* 标题行:图标 + 原因 + 倒计时 */}
               <div className="flex flex-wrap items-center gap-2.5 text-sm">

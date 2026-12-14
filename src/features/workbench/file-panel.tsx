@@ -386,7 +386,13 @@ export function FilePanel({
 
     if (nodes === undefined) {
       return loading.has(dir) ? (
-        <div className="flex items-center gap-2 px-2 py-1.5 text-[13px] text-muted-foreground">
+        // 原型 .ch-ftree .ld:展开子目录时的「载入中」缩进 30px,和文件名对齐
+        <div
+          className={cn(
+            "flex items-center gap-2 py-1.5 pr-2 text-[13px] text-muted-foreground",
+            dir === ROOT ? "pl-2" : "pl-[30px]",
+          )}
+        >
           <Spinner className="size-3.5" />
           载入中…
         </div>
@@ -476,7 +482,11 @@ export function FilePanel({
         label={`workspaces/${sessionId.slice(0, 8)}`}
         live={live}
         loading={loading.size > 0}
-        onRefresh={refreshAll}
+        onRefresh={() => {
+          // 原型 chat c-refresh:点了刷新先给一句「已刷新工作区」,路径条上转圈直到目录读回来
+          refreshAll();
+          toast.success("已刷新工作区");
+        }}
       />
 
       {/* 文件树:有预览时收成上半截,把空间让给预览 */}

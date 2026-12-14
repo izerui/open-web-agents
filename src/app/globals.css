@@ -437,6 +437,31 @@
       rotate 0.15s ease;
   }
 
+  /* 原型的交互基线还覆盖了「用普通方块做成的可点东西」（[data-a] 卡片、列表项、.chip、.opt、.radio、tr.click td）：
+     产品里对应的是带 cursor-pointer / 可聚焦 / 有交互角色的元素。少了这条，卡片和列表项悬停时颜色是瞬间跳的，手感发硬。
+     这里不给位移（transform / translate）加过渡：有脚本实时定位的东西（虚拟滚动、拖动）不能被拖慢。 */
+  :where(
+      .cursor-pointer,
+      [tabindex="0"],
+      [role="link"],
+      [role="option"],
+      [role="menuitem"],
+      [role="menuitemradio"],
+      [role="menuitemcheckbox"],
+      [role="radio"],
+      [role="checkbox"],
+      [role="switch"],
+      label:has(> input)
+    ) {
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease,
+      opacity 0.15s ease,
+      scale 0.15s ease;
+  }
+
   /* 复选框、单选（原型 input[type=checkbox|radio] 与 label:has(> input)）：主色勾选；
      包在 label 里时，悬停给框外一圈 3px 浅灰、按下轻缩到 0.9 */
   input[type="checkbox"],
@@ -563,8 +588,9 @@
   }
 }
 
+/* 原型 .rise:点了才出现的块从下方 6px 浮上来,0.3 秒 ease-out */
 .rise-in {
-  animation: rise-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: rise-in 0.3s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -652,14 +678,19 @@
    分段：浅灰槽 3px 内边距、8px 圆角；按钮 30px 高、6px 圆角；选中白底细阴影。
    选中线 / 白色滑块由 <SlideIndicator> 画，换选项时滑过去（不回弹）；没挂指示器时用静态的样子。
    选中的判断：aria-current="page" / aria-selected="true" / aria-pressed="true" / data-state="active" / :checked 的 label */
+/* 底部分隔线用内描边画（不用 border）：选中线 bottom:0 正好盖在分隔线上，和原型 .tabs .owa-ink bottom:-1px 同一位置，
+   又不会被横向滚动裁掉。嵌在外框里、借外框分隔线的页签（-mb-px border-b-0）不画自己的线 */
 .owa-tabs {
   position: relative;
   display: flex;
   gap: 4px;
-  border-bottom: 1px solid var(--line-soft);
+  box-shadow: inset 0 -1px 0 var(--line-soft);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+}
+.owa-tabs.border-b-0 {
+  box-shadow: none;
 }
 .owa-tabs > :is(button, a) {
   position: relative;
@@ -702,7 +733,7 @@
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: -1px;
+  bottom: 0;
   height: 2px;
   border-radius: 2px;
   background: var(--primary);
@@ -850,6 +881,28 @@
 .owa-drawer-in {
   animation: owa-slide-in 0.25s ease-out;
 }
+/* 详情栏正文(原型 .drawer.opening / .drawer.swap):浮动抽屉第一次打开时正文各段错峰出现(0.22 秒,每段晚 30ms,最多 120ms);
+   换了一条记录(data-swapped,正文重新挂载)时整块淡入 0.16 秒,不再错峰;常驻栏第一次打开不做动画 */
+@media (prefers-reduced-motion: no-preference) {
+  .owa-drawer-in:not([data-swapped]) > :last-child > * {
+    animation: owa-in 0.22s var(--ease-out-soft) backwards;
+  }
+  .owa-drawer-in:not([data-swapped]) > :last-child > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .owa-drawer-in:not([data-swapped]) > :last-child > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .owa-drawer-in:not([data-swapped]) > :last-child > :nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .owa-drawer-in:not([data-swapped]) > :last-child > :nth-child(n + 5) {
+    animation-delay: 120ms;
+  }
+  [data-swapped] > :last-child {
+    animation: owa-fade 0.16s ease-out;
+  }
+}
 /* 右侧抽屉(原型 .drawer):从右边 30px 滑进来 0.25 秒;关掉时往右 24px 淡出 0.16 秒(.drawer.closing) */
 .owa-sheet-r[data-state="open"] {
   animation: owa-slide-in 0.25s ease-out;
@@ -939,6 +992,10 @@
 .owa-flash {
   animation: owa-flash 1.2s ease-out;
 }
+/* 表格行(原型 table.tb tr.owa-fresh td):闪在格子上,选中行、悬停行自己的格子底色不会把它盖住 */
+.owa-tb > tbody > tr.owa-flash > td {
+  animation: owa-flash 1.2s ease-out;
+}
 /* 原型 owa-grow-y / owa-grow-x:图表第一次出现时柱子从底部、用量条从左边长出 0.35 秒(之后切换范围不再长,由页面决定何时挂类) */
 @keyframes owa-grow-y {
   from {
@@ -968,6 +1025,7 @@
   .owa-rise,
   .owa-open,
   .owa-flash,
+  .owa-tb > tbody > tr.owa-flash > td,
   .owa-grow-y,
   .owa-grow-x {
     animation: none !important;
@@ -1062,6 +1120,72 @@
     )
     0 0 / 200% 100%;
   animation: owa-shim 1.2s linear infinite;
+}
+
+/* ── 页内刷新、重试（motion.md「页内刷新、重试」）：区域打上 data-refreshing，原内容原地变成占位 ──
+   表格（原型 owa.js keepShape）：表头不动，行数、行高不变，每格内容换成一条灰条（宽度轮换 58/72/46/64/38/52%），
+   灰条继承格子的内边距，和原来文字的起点对齐；统计格的数字、图表（原型 .owa-boot）原地变灰轻轻呼吸。
+   工具栏、刷新按钮不在区域里，照常可用；结果到了去掉标记，内容直接出现。 */
+@keyframes owa-skel-pulse {
+  to {
+    opacity: 0.55;
+  }
+}
+[data-refreshing] .owa-tb > tbody > tr > td {
+  position: relative;
+  color: transparent;
+}
+[data-refreshing] .owa-tb > tbody > tr > td * {
+  visibility: hidden;
+}
+[data-refreshing] .owa-tb > tbody > tr > td::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  background: linear-gradient(var(--surface-muted), var(--surface-muted)) no-repeat 0 50% / 58% 10px;
+  background-origin: content-box;
+  background-clip: content-box;
+  animation: owa-skel-pulse 0.6s ease-in-out infinite alternate;
+}
+[data-refreshing] .owa-tb > tbody > tr > td:nth-child(6n + 2)::after {
+  background-size: 72% 10px;
+}
+[data-refreshing] .owa-tb > tbody > tr > td:nth-child(6n + 3)::after {
+  background-size: 46% 10px;
+}
+[data-refreshing] .owa-tb > tbody > tr > td:nth-child(6n + 4)::after {
+  background-size: 64% 10px;
+}
+[data-refreshing] .owa-tb > tbody > tr > td:nth-child(6n + 5)::after {
+  background-size: 38% 10px;
+}
+[data-refreshing] .owa-tb > tbody > tr > td:nth-child(6n)::after {
+  background-size: 52% 10px;
+}
+[data-refreshing] .owa-tb > tbody > tr {
+  pointer-events: none;
+}
+[data-refreshing] .owa-stat > :not(:first-child) {
+  color: transparent;
+  border-radius: 5px;
+  background: var(--surface-muted);
+  animation: owa-skel-pulse 0.6s ease-in-out infinite alternate;
+}
+[data-refreshing] .owa-stat > :not(:first-child) * {
+  visibility: hidden;
+}
+[data-refreshing] figure {
+  animation: owa-skel-pulse 0.6s ease-in-out infinite alternate;
+}
+[data-refreshing] figure span {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-refreshing] :is(td, .owa-stat > *)::after,
+  [data-refreshing] :is(.owa-stat > *, figure) {
+    animation: none !important;
+  }
 }
 
 /* ── 顶部细进度条（原型 .owa-prog，PawMaaS 同款；LoadProgress 按页面上的加载占位自动开关）──
@@ -1849,7 +1973,8 @@
    悬停 surface-muted；可点行按下 surface-hover；键盘聚焦 2px 主色内描边；
    选中（.owa-sel / aria-selected / data-selected）浅橙底 + 左侧 3px 深橙条，选中行悬停再深一点；
    勾选（行里的复选框勾上）accent-soft，悬停变浅橙 */
-.owa-tb tbody tr:hover > td {
+/* 只有能点的行悬停变底色（原型 table.tb tr.click:hover）；纯展示的数据行不动 */
+.owa-tb tbody tr:is(.cursor-pointer, [data-clickable], [tabindex]):hover > td {
   background: var(--surface-muted);
 }
 .owa-tb tbody tr:is(.cursor-pointer, [data-clickable], [tabindex]):active > td {

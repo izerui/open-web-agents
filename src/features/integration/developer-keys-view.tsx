@@ -406,7 +406,7 @@ export function DeveloperKeysView({ initialAgent = "" }: { initialAgent?: string
                   className="text-xs underline underline-offset-[3px]"
                   href={agentHref({ id: issued.agentId, stage: "access" })}
                 >
-                  去「{issuedAgent?.name ?? issued.agentId}」的接入页试调
+                  查看「{issuedAgent?.name ?? issued.agentId}」的接入页
                 </Link>
               )}
             </div>

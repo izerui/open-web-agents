@@ -1180,7 +1180,7 @@ const ENDPOINTS = (id) => [
   ["post", "/api/runs/{runId}/cancel", "取消运行中的调用"],
 ];
 function accessCode() {
-  return `<div class="blk"><div class="row" style="margin-bottom:8px"><h3>${ic("terminal", 16)} 调用代码</h3><span class="tag ${exInput() ? "ok" : ""}" style="margin-left:auto">${exInput() ? ic("check", 12, 2) + "示例入参已通过 schema 校验" : "文本入参"}</span></div>
+  return `<div class="blk"><div class="row" style="margin-bottom:8px"><h3>${ic("terminal", 16)} 调用代码</h3><span class="tag ${exInput() ? "ok" : ""}" style="margin-left:auto">${exInput() ? ic("check", 12, 2) + "示例入参按 inputSchema 生成，已通过 schema 校验" : "文本入参"}</span></div>
       <div class="tabs" role="tablist">${["curl", "Python", "Node"].map((t) => `<button role="tab" aria-selected="${S.codeTab === t}" class="${S.codeTab === t ? "on" : ""}" data-a="code" data-v="${t}">${t}</button>`).join("")}<button class="ibtn" style="margin-left:auto" data-a="copy" data-t="代码已复制">${ic("copy", 14)}复制</button></div>
       <pre class="code" style="max-height:300px">${codeOf(S.codeTab)}</pre></div>`;
 }
@@ -1244,15 +1244,19 @@ function runDrawer(i) {
 function roView() {
   const d = S.data;
   if (S.stage === "acc") {
-    const id = encodeURIComponent(d.id);
+    /* 与代码 readonly-access 一致：只给调用方需要的（地址、契约、OpenAPI、调用代码、去签 Key），没有 Webhook、Key 列表、在线试调 */
+    const id = encodeURIComponent(d.id), a = parseObj(d.inSchema), b = parseObj(d.outSchema);
+    const structIn = a.ok && !a.empty, structOut = b.ok && !b.empty;
     const url = `${location.origin === "null" ? "https://api.example.com" : location.origin}/api/agents/${id}/invoke`;
     return `<div class="bcols"><section class="bright"><div class="rscroll" id="b-rs">
-      <div class="stage-h"><h2>接入${codeHas()}</h2><span class="tag">${esc(d.name)} · v${S.current}</span></div>
-      <div class="blk"><h3>调用地址</h3><div class="b-url"><span class="m">POST</span><span class="p">${esc(url)}</span><button class="ibtn" data-a="copy" data-t="调用地址已复制">${ic("copy", 14)}复制地址</button></div></div>
-      <div class="blk"><div class="row"><h3>签一个 API Key</h3><a class="btn sm" style="margin-left:auto" href="dev-keys.html?forAgent=${id}">${ic("key", 16)}去 API Key 页签发</a></div></div>
-      <div class="blk"><div class="row"><h3>入参与结果契约</h3><button class="ibtn" style="margin-left:auto" data-a="oa" aria-expanded="${S.oaOpen}">OpenAPI 文档${ic(S.oaOpen ? "down" : "chev", 14)}</button></div>
-        ${S.oaOpen ? `<div class="lst">${ENDPOINTS(id).map(([method, path, label]) => `<div class="b-ep"><span class="m ${method}">${method.toUpperCase()}</span><span class="p">${esc(path)}</span><span class="muted">${label}</span></div>`).join("")}</div>` : ""}
-        <div class="grid2">${[["入参 inputSchema", d.inSchema, "自由文本"], ["结果 outputSchema", d.outSchema, "文本结果"]].map(([label, schema, fallback]) => `<div class="b-sbox"><div class="hd">${label}</div>${schema ? `<pre class="code">${esc(schema)}</pre>` : `<div class="none">${fallback}</div>`}</div>`).join("")}</div>
+      <div class="stage-h"><div><h2>接入${codeHas()}</h2><div class="muted" style="margin-bottom:6px">用 API 从你的系统里调用「${esc(d.name)}」。</div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag ${S.current ? "ok" : "warn"}">${S.current ? "已发布 v" + S.current : "未发布，调用使用草稿"}</span><span class="tag">${structIn ? "结构化入参" : "文本入参"}</span><span class="tag">${structOut ? "结构化结果" : "文本结果"}</span></div></div></div>
+      <div class="banner info">${ic("lock", 18)}<div>你不是这个智能体的所有者：这里只有调用说明。签一个限定它的 API Key 就能调用，花费记在你的账户上。</div></div>
+      <div class="blk"><h3>${ic("link", 16)} 调用地址</h3><div class="b-url"><span class="m">POST</span><span class="p">${esc(url)}</span><button class="ibtn" data-a="copy" data-t="调用地址已复制">${ic("copy", 14)}复制地址</button></div>
+        <p class="muted" style="margin:8px 0 0">${S.current ? `默认调用审核通过的市场版 v${S.current}。市场更新后，新调用自动使用新版。显式指定 version 时，它必须与当前市场版本一致。` : "还没发布：调用直接跑作者的草稿，作者一改调用结果就可能变化。"}</p></div>
+      <div class="blk"><h3>${ic("key", 16)} 签一个 API Key</h3><p class="muted" style="margin:6px 0 12px">签发页会选中「${esc(d.name)}」。请在后端保存和使用 Key，明文只显示一次。</p><a class="btn" href="dev-keys.html?forAgent=${id}">${ic("key", 16)}去 API Key 页签发</a></div>
+      <div class="blk"><div class="row"><h3>${ic("brace", 16)} 入参与结果契约</h3><button class="ibtn" style="margin-left:auto" data-a="oa" aria-expanded="${S.oaOpen}">OpenAPI 文档${ic(S.oaOpen ? "down" : "chev", 14)}</button></div>
+        ${S.oaOpen ? `<div class="lst rise" style="margin-top:10px">${ENDPOINTS(id).map(([method, path, label]) => `<div class="b-ep"><span class="m ${method}">${method.toUpperCase()}</span><span class="p">${esc(path)}</span><span class="muted">${label}</span></div>`).join("")}</div>` : ""}
+        <div class="grid2" style="margin-top:10px">${[["入参 inputSchema", structIn ? d.inSchema : "", "未声明，按自由文本传 input。"], ["结果 outputSchema", structOut ? d.outSchema : "", "未声明，结果在 text 字段里。"]].map(([label, schema, fallback]) => `<div class="b-sbox"><div class="hd">${label}${schema ? `<button class="ibtn" data-a="copy" data-t="已复制${label}">${ic("copy", 13)}复制</button>` : ""}</div>${schema ? `<pre class="code">${esc(schema)}</pre>` : `<div class="none">${fallback}</div>`}</div>`).join("")}</div>
       </div>${accessCode()}</div></section></div>`;
   }
   const cfg = { name: d.name, id: d.id, description: d.desc, starters: starterList(), model: d.model, maxTurns: d.turns, effort: d.effort, systemPrompt: d.prompt, tools: d.tools.split(",").map((x) => x.trim()).filter(Boolean), variables: d.vars.map((v) => ({ name: v.n, required: v.req, secret: v.sec })), permissionMode: d.perm, webhookUrl: "（已隐藏）" };

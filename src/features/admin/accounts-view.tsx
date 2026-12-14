@@ -22,6 +22,7 @@ import { errorText, fetchJson } from "@/lib/fetch-json";
 import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
 import { formatCredits, parseCredits } from "@/lib/modules/capabilities/domain/catalog";
 import { peekMe } from "@/lib/use-me";
+import { useRefresh } from "@/lib/use-refresh";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Copy, Lock, Plus, Search } from "lucide-react";
 import Link from "next/link";
@@ -133,6 +134,8 @@ export function AccountsView() {
       if (mine === seq.current) setLoading(false);
     }
   }, [query]);
+  /** 刷新:账号表原地变成占位,结果到了直接出现,提示「已刷新」 */
+  const { refreshing, refresh } = useRefresh(load);
 
   // 输入停顿 300ms 再查;清空时立刻查
   useEffect(() => {
@@ -153,11 +156,7 @@ export function AccountsView() {
       actions={
         tab === "accounts" ? (
           <>
-            <Button
-              variant="outline"
-              disabled={loading}
-              onClick={() => void load().then((ok) => ok && toast.success("已刷新"))}
-            >
+            <Button variant="outline" disabled={loading} onClick={() => void refresh()}>
               <ProtoRefresh className={cn(loading && "animate-spin")} />
               刷新
             </Button>
@@ -198,6 +197,7 @@ export function AccountsView() {
           query={query}
           onQuery={setQuery}
           loading={loading}
+          refreshing={refreshing}
           error={error}
           reload={load}
         />
@@ -231,6 +231,7 @@ function AccountsPanel({
   query,
   onQuery,
   loading,
+  refreshing,
   error,
   reload,
 }: {
@@ -240,6 +241,7 @@ function AccountsPanel({
   query: string;
   onQuery: (q: string) => void;
   loading: boolean;
+  refreshing: boolean;
   error: string | null;
   reload: () => Promise<unknown>;
 }) {
@@ -341,7 +343,7 @@ function AccountsPanel({
         </span>
       </div>
 
-      <TableCard>
+      <TableCard refreshing={refreshing}>
         {error ? (
           <LoadError what="账号列表" message={error} onRetryAction={() => void reload()} />
         ) : loading && accounts.length === 0 ? (
@@ -612,6 +614,7 @@ function AccountDrawer({
     isSelf ? <p className="mt-2 text-sm text-muted-foreground">{t}</p> : null;
   return (
     <AdminDrawer
+      swapKey={a.id}
       label={`${a.email} 的详情`}
       testId="account-detail"
       onClose={onClose}

@@ -10,7 +10,7 @@ import {
   llmPriceExample,
   perStandard,
 } from "@/features/models/model-shared";
-import { EmptyState, tb } from "@/features/settings/space-page";
+import { EmptyState, SkeletonTable, tb } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import type { Capability, CapabilityKind } from "@/lib/modules/capabilities/domain/catalog";
 import { STANDARD_METERS } from "@/lib/modules/capabilities/domain/pricing";
@@ -112,7 +112,8 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
             />
           </div>
         ) : items === null ? (
-          <p className="px-[22px] py-5 text-sm text-muted-foreground">载入中…</p>
+          // 原型 OWA.skel.table:按表格版式占位,结果到了直接替换
+          <SkeletonTable rows={5} cols={meters.length + 4} />
         ) : !configured && kind === "llm" && list.length === 0 ? (
           <EmptyState title="价目暂不可用">
             平台还没配置模型提供者，配置后这里会显示每个模型的价格。
@@ -163,7 +164,8 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
                     const alias = aliasOf(item.id);
                     const notes = [
                       alias.length ? `默认「${alias.join("、")}」` : "",
-                      item.acceptsImages ? "支持图片输入" : "仅文本",
+                      // 原型:不可用的模型不再标「仅文本」,没有可说的就写「—」
+                      item.acceptsImages ? "支持图片输入" : item.available ? "仅文本" : "",
                     ].filter(Boolean);
                     return (
                       <tr key={item.id} className={cn(!item.available && "text-muted-foreground")}>
@@ -193,14 +195,20 @@ export function PriceList({ configured = true }: { configured?: boolean }) {
                           );
                         })}
                         {kind === "llm" && (
-                          <td className={cn(tb.td, "text-sm")}>{notes.join("，")}</td>
+                          <td className={cn(tb.td, "text-sm")}>
+                            {notes.length ? (
+                              notes.join("，")
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
+                          </td>
                         )}
                         <td className={cn(tb.td, tb.last)}>
                           {item.available ? (
                             <Badge variant="success">可用</Badge>
                           ) : (
                             <Badge variant="warning">
-                              {kind === "llm" ? "暂不可用" : "暂未开放调用"}
+                              {kind === "llm" ? "暂不可用" : "暂未接入运行时"}
                             </Badge>
                           )}
                         </td>

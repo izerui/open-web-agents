@@ -724,7 +724,8 @@ function SharePanel({
                 <NativeSelect
                   aria-label="申请上架到的类别"
                   aria-invalid={listError ? true : undefined}
-                  className="w-40"
+                  // 原型 .b-lst-form select.inp:160×34、13px
+                  className="h-[34px] w-40 text-[13px]"
                   value={listCategory}
                   onChange={(e) => {
                     setListCategory(e.target.value);
@@ -740,7 +741,7 @@ function SharePanel({
                 </NativeSelect>
                 <Input
                   aria-label="上架申请备注"
-                  className="min-w-48 flex-1"
+                  className="h-[34px] min-w-48 flex-1 md:text-[13px]"
                   value={listNote}
                   maxLength={500}
                   onChange={(e) => setListNote(e.target.value)}

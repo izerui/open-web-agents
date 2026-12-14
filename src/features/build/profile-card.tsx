@@ -247,7 +247,7 @@ export function ProfileCard(p: ProfileProps) {
             </button>
             {isOpen && (
               <div
-                className="px-3 pt-1 pb-[18px] pl-[54px] motion-safe:animate-[owa-fade_.26s_var(--ease-out-soft)] max-md:pl-3"
+                className="px-3 pt-1 pb-[18px] pl-[54px] motion-safe:animate-[owa-open_.26s_var(--ease-out-soft)] max-md:pl-3"
                 onChangeCapture={() => p.onEdited(s.key)}
               >
                 <SectionBody k={s.key} {...p} ctx={ctx} ask={confirm.ask} />
