@@ -21,19 +21,22 @@ import { cn } from "@/lib/utils";
 import { LayoutGrid, List, Plus, Search, TriangleAlert, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AgentCard, AgentTable } from "./agent-card";
 import { NewAgentDialog } from "./new-agent-dialog";
 import {
+  type DesignRecord,
   type NewMode,
   type StudioAgent,
   type StudioTab,
   filterStudio,
   studioAgents,
   studioCounts,
+  studioKind,
+  unfinishedDesigns,
 } from "./studio-model";
-import { UnfinishedDesigns } from "./unfinished-designs";
+import { DraftCard, DraftRow, useDeleteDesign } from "./unfinished-designs";
 
 const TABS: readonly [StudioTab, string][] = [
   ["mine", "我建的"],
@@ -97,9 +100,12 @@ export function StudioView({
   const router = useRouter();
   const pathname = usePathname();
   const [agents, setAgents] = useState<StudioAgent[] | null>(null);
+  /** 未完成的设计:和智能体一起取、一起出现,不会晚一拍插进来把列表往下推;读不到就当没有 */
+  const [designs, setDesigns] = useState<DesignRecord[]>([]);
   const [error, setError] = useState("");
   const [reloadTick, setReloadTick] = useState(0);
-  const [tab, setTab] = useState<StudioTab>("all");
+  /** 加载完才定默认页签(建过智能体或有未完成的设计时停在「我建的」,否则「全部」);之前不选中,滑块不会先落一个再挪 */
+  const [tab, setTab] = useState<StudioTab | null>(null);
   const [q, setQ] = useState("");
   const [view, setView] = useState<"card" | "list">("card");
   const [newOpen, setNewOpen] = useState(initialNew);
@@ -117,10 +123,26 @@ export function StudioView({
   useEffect(() => {
     const controller = new AbortController();
     setError("");
-    fetchJson<{ agents?: StudioAgent[] }>("/api/agents", { signal: controller.signal })
-      .then((d) => setAgents(studioAgents(d.agents ?? [])))
+    const { signal } = controller;
+    Promise.all([
+      fetchJson<{ agents?: StudioAgent[] }>("/api/agents", { signal }),
+      fetchJson<{ sessions?: DesignRecord[] }>("/api/agents/design", { signal }).then(
+        (d) => unfinishedDesigns(d.sessions ?? []),
+        () => null,
+      ),
+    ])
+      .then(([d, ds]) => {
+        const list = studioAgents(d.agents ?? []);
+        setAgents(list);
+        if (ds) setDesigns(ds);
+        setTab(
+          (cur) =>
+            cur ??
+            (list.some((a) => studioKind(a) === "mine") || (ds?.length ?? 0) > 0 ? "mine" : "all"),
+        );
+      })
       .catch((e: unknown) => {
-        if (!controller.signal.aborted) setError(errorText(e));
+        if (!signal.aborted) setError(errorText(e));
       });
     return () => controller.abort();
   }, [reloadTick]);
@@ -131,8 +153,41 @@ export function StudioView({
     return () => window.removeEventListener(AGENT_CATALOG_CHANGED, reload);
   }, [reload]);
 
-  const counts = useMemo(() => studioCounts(agents ?? []), [agents]);
-  const shown = useMemo(() => filterStudio(agents ?? [], tab, q), [agents, tab, q]);
+  // 未完成的设计也是「我建的」:算进「我建的」「全部」的数字
+  const counts = useMemo(() => {
+    const c = studioCounts(agents ?? []);
+    return { mine: c.mine + designs.length, shared: c.shared, all: c.all + designs.length };
+  }, [agents, designs]);
+  const shownTab = tab ?? "all";
+  const shown = useMemo(() => filterStudio(agents ?? [], shownTab, q), [agents, shownTab, q]);
+  const shownDesigns = useMemo(() => {
+    if (shownTab === "shared") return [];
+    const k = q.trim().toLowerCase();
+    if (!k) return designs;
+    return designs.filter((r) =>
+      `${r.draftName ?? ""} ${r.title ?? ""} ${r.draftDescription ?? ""}`.toLowerCase().includes(k),
+    );
+  }, [designs, shownTab, q]);
+  const deleteDesign = useDeleteDesign((id) => setDesigns((all) => all.filter((r) => r.id !== id)));
+
+  /** 切页签:只换下面的结果(淡入一次);已经滚过工具条的,平滑回到工具条从头看 */
+  // 工具条吸顶后自身位置恒在顶上,用它前面一个不吸顶的零高度标记算原始位置
+  const toolsHomeRef = useRef<HTMLDivElement>(null);
+  /** 用户自己切过页签之后才淡入;第一次数据到达定默认页签时直接出现(motion.md「第一次打开」) */
+  const [switched, setSwitched] = useState(false);
+  function changeTab(next: StudioTab) {
+    if (next === tab) return;
+    setTab(next);
+    setSwitched(true);
+    const mark = toolsHomeRef.current;
+    const scroller = mark?.closest("#main-content");
+    if (!mark || !scroller) return;
+    const past = mark.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    if (past < 0) {
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scroller.scrollTo({ top: scroller.scrollTop + past, behavior: smooth ? "smooth" : "auto" });
+    }
+  }
   const takenIds = useMemo(() => (agents ?? []).map((a) => a.id), [agents]);
 
   function changeView(next: "card" | "list") {
@@ -203,7 +258,7 @@ export function StudioView({
         </div>
       </>
     );
-  } else if (agents.length === 0) {
+  } else if (agents.length === 0 && designs.length === 0) {
     body = (
       <StateBox>
         <AgentAvatar id="agent-architect" size={56} className="mb-3.5" />
@@ -219,7 +274,7 @@ export function StudioView({
         </div>
       </StateBox>
     );
-  } else if (shown.length === 0) {
+  } else if (shown.length === 0 && shownDesigns.length === 0) {
     const searching = q.trim() !== "";
     body = (
       <StateBox>
@@ -227,14 +282,14 @@ export function StudioView({
         <p className={STATE_TITLE}>
           {searching
             ? "没有匹配的智能体"
-            : tab === "shared"
+            : shownTab === "shared"
               ? "还没有人分享智能体给你"
               : "这里还没有智能体"}
         </p>
         <p className={STATE_TEXT}>
           {searching
             ? `没有名称、ID 或描述包含「${q.trim()}」的智能体。`
-            : tab === "shared"
+            : shownTab === "shared"
               ? "别人把智能体分享给你后，会出现在这里。"
               : "新建一个，或者从市场克隆一个现成的。"}
         </p>
@@ -251,43 +306,55 @@ export function StudioView({
   } else if (view === "card") {
     body = (
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] gap-4">
+        {shownDesigns.map((r) => (
+          <DraftCard key={r.id} record={r} onDeleteAction={() => deleteDesign.ask(r)} />
+        ))}
         {shown.map((a) => (
           <AgentCard key={a.id} agent={a} onOpenAction={open} onDeleteAction={setDeleting} />
         ))}
       </div>
     );
   } else {
-    body = <AgentTable agents={shown} onOpenAction={open} onDeleteAction={setDeleting} />;
+    body = (
+      <AgentTable
+        agents={shown}
+        onOpenAction={open}
+        onDeleteAction={setDeleting}
+        leading={shownDesigns.map((r) => (
+          <DraftRow key={r.id} record={r} onDeleteAction={() => deleteDesign.ask(r)} />
+        ))}
+      />
+    );
   }
 
   return (
     <AppShell>
       {/* 宽屏:铺满主区(原型 .st-wrap 34px 56px),不再限 1440 */}
-      <div className="w-full px-4 pt-6 pb-16 md:px-14 md:pt-[34px]">
+      <div className="owa-stable-gutter w-full px-4 pt-6 pb-16 md:px-14 md:pt-[34px]">
         <header className="mb-[22px] flex flex-wrap items-end gap-4">
           <div className="min-w-0">
             <h1 className="font-display text-[28px] leading-[1.2] font-[650] tracking-[-0.018em] md:text-[36px]">
               我的智能体
             </h1>
             <p className="mt-1.5 text-[15px] text-muted-foreground max-md:text-base">
-              {agents?.length
-                ? `共 ${agents.length} 个，我建的和分享给我的都在这里。点开就是构建页，改动自动保存。`
-                : "我建的和分享给我的，都在这里。"}
+              {/* 固定一句,不随加载变(数字都在页签上),加载前后不换行不跳 */}
+              我建的和分享给我的，都在这里。点开就是构建页，改动自动保存。
             </p>
           </div>
           <div className="ml-auto">{newButton}</div>
         </header>
 
-        {tab !== "shared" && <UnfinishedDesigns />}
-
-        <div className="mb-[18px] flex flex-wrap items-center gap-2.5">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as StudioTab)}>
+        {/* 工具条吸顶(原型 studio .st-tools):往下滚时页签、搜索、显示方式一直在顶上 */}
+        <div ref={toolsHomeRef} aria-hidden />
+        <div className="sticky top-0 z-10 -mt-2.5 mb-2 flex flex-wrap items-center gap-2.5 bg-background py-2.5">
+          <Tabs value={tab ?? ""} onValueChange={(v) => changeTab(v as StudioTab)}>
             <TabsList variant="segment" aria-label="智能体分组">
               {TABS.map(([key, label]) => (
                 <TabsTrigger key={key} value={key} className="gap-1! max-md:h-10">
                   {label}
-                  <span className="font-medium text-muted-foreground">
-                    {agents ? counts[key] : ""}
+                  {/* 加载前用「—」占住数字的位置,加载完页签宽度不变 */}
+                  <span className="inline-block min-w-[2ch] text-left font-medium text-muted-foreground tabular-nums">
+                    {agents ? counts[key] : "—"}
                   </span>
                 </TabsTrigger>
               ))}
@@ -339,7 +406,14 @@ export function StudioView({
             </button>
           </p>
         )}
-        {body}
+        {/* 切页签只换这里:按页签重新挂载,整块淡入 0.16 秒(motion.md「切换列表页签」) */}
+        <div
+          key={shownTab}
+          className={cn(switched && "motion-safe:animate-[owa-fade_.16s_ease-out]")}
+        >
+          {body}
+        </div>
+        {deleteDesign.dialog}
       </div>
 
       <NewAgentDialog

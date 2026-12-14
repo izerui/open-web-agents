@@ -217,10 +217,13 @@ export function AgentTable({
   agents,
   onOpenAction,
   onDeleteAction,
+  leading,
 }: {
   agents: StudioAgent[];
   onOpenAction: (agent: StudioAgent) => void;
   onDeleteAction: (agent: StudioAgent) => void;
+  /** 排在最前面的行(工作室:未完成的设计,草稿行) */
+  leading?: React.ReactNode;
 }) {
   return (
     <div className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card">
@@ -238,6 +241,7 @@ export function AgentTable({
           </tr>
         </thead>
         <tbody>
+          {leading}
           {agents.map((a) => (
             <tr key={a.id} className="border-b border-line-soft last:border-0">
               <td className="px-4 py-3">

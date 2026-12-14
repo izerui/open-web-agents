@@ -2167,3 +2167,8 @@
     -webkit-text-fill-color: currentColor;
   }
 }
+
+/* 列表长短会随页签大变的页面(工作室):主区给滚动条留位,有没有滚动条内容都不左右晃(motion.md「切换列表页签」) */
+#main-content:has(.owa-stable-gutter) {
+  scrollbar-gutter: stable;
+}

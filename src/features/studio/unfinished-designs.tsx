@@ -2,42 +2,30 @@
 
 import { AgentAvatar } from "@/components/agent-avatar";
 import { useConfirm } from "@/components/confirm-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
 import { agentHref } from "@/lib/nav/routes";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { type DesignRecord, designName, unfinishedDesigns } from "./studio-model";
+import { type DesignRecord, designName } from "./studio-model";
 
-/** 收起时显示几条 */
-const COLLAPSED = 3;
-
-/**
+/*
  * 工作室「未完成的设计」:用智能体设计器开了头、还没建成智能体的设计。
- * 它们没有对应的智能体,不在下面的列表里,也不在对话页(设计智能体和用智能体干活是两回事);
- * 放在这里,点「继续设计」回到新建页接着和设计器聊。没有时整块不显示。
+ * 它们也是「我建的」:做成列表最前面的虚线「草稿」卡(列表视图里是带「草稿」标签的行),
+ * 只在「我建的」「全部」里出现。不再是列表上方的一整块 —— 那一块在「分享给我的」里要藏起来,
+ * 切页签时整页上下跳(原型 studio.html、DESIGN.md「切列表页签时页签以上不动」)。
  */
-export function UnfinishedDesigns() {
-  const [records, setRecords] = useState<DesignRecord[] | null>(null);
-  const [expanded, setExpanded] = useState(false);
+
+const designHref = (r: DesignRecord) => agentHref({ isNew: true, designer: r.id });
+
+/** 删除一份设计(先确认);删完回调 onDeleted 把它从列表里拿掉 */
+export function useDeleteDesign(onDeleted: (id: string) => void) {
   const confirm = useConfirm();
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchJson<{ sessions?: DesignRecord[] }>("/api/agents/design", { signal: controller.signal })
-      .then((d) => setRecords(unfinishedDesigns(d.sessions ?? [])))
-      // 只是附加的一块:读不到就不显示,不影响智能体列表
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-
-  if (!records?.length) return null;
-  const shown = expanded ? records : records.slice(0, COLLAPSED);
-
-  const remove = (r: DesignRecord) =>
+  const ask = (r: DesignRecord) =>
     confirm.ask({
       title: `删除设计「${designName(r)}」？`,
       description:
@@ -47,71 +35,129 @@ export function UnfinishedDesigns() {
       onConfirm: async () => {
         try {
           await fetchJson(`/api/sessions/${encodeURIComponent(r.id)}`, { method: "DELETE" });
-          setRecords((all) => (all ?? []).filter((x) => x.id !== r.id));
+          onDeleted(r.id);
           toast.success(`已删除设计「${designName(r)}」`);
         } catch (e) {
           toast.error(`删除失败：${errorText(e)}`);
         }
       },
     });
+  return { ask, dialog: confirm.dialog };
+}
 
+function DeleteButton({ record, onDelete }: { record: DesignRecord; onDelete: () => void }) {
   return (
-    <section
-      aria-labelledby="unfinished-designs-title"
-      className="mb-[18px] rounded-lg border border-line-soft bg-card shadow-card"
+    <Button
+      size="icon-sm"
+      variant="ghost"
+      aria-label={`删除设计「${designName(record)}」`}
+      title="删除这份设计"
+      className="relative z-10 size-[34px] text-muted-foreground hover:text-destructive max-md:size-11"
+      onClick={onDelete}
     >
-      <header className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 border-b border-line-soft px-5 py-3.5">
-        <h2 id="unfinished-designs-title" className="text-[15px] font-semibold">
-          未完成的设计
-          <span className="ml-1.5 font-medium text-muted-foreground">{records.length}</span>
-        </h2>
-        <p className="text-[13px] text-muted-foreground">
-          用智能体设计器开了头、还没建成的智能体。接着做完，它就会出现在下面的列表里。
-        </p>
-      </header>
-      <ul className="divide-y divide-line-soft">
-        {shown.map((r) => (
-          <li key={r.id} className="flex items-center gap-3 px-5 py-3 max-md:flex-wrap">
-            <AgentAvatar id="agent-architect" size={32} />
-            <div className="min-w-0 flex-1 max-md:basis-[calc(100%-44px)]">
-              <div className="truncate font-semibold">{designName(r)}</div>
-              <div className="truncate text-[13px] text-muted-foreground">
-                {r.draftDescription ?? "还没有说明"}
-              </div>
-            </div>
-            <div className="shrink-0 text-right text-[13px] text-muted-foreground tabular-nums max-md:ml-11 max-md:w-full max-md:text-left">
-              {r.runCount > 0 ? `聊了 ${r.runCount} 轮，` : ""}最近 {formatTime(r.lastActiveAt)}
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5 max-md:ml-11">
-              <Button asChild size="sm" variant="outline" className="max-md:h-11">
-                <Link href={agentHref({ isNew: true, designer: r.id })}>继续设计</Link>
-              </Button>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={`删除设计「${designName(r)}」`}
-                title="删除这份设计"
-                className="text-muted-foreground max-md:size-11"
-                onClick={() => remove(r)}
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {records.length > COLLAPSED && (
-        <div className="border-t border-line-soft px-5 py-2">
-          <button
-            type="button"
-            className="h-8 text-[13px] text-muted-foreground hover:text-foreground max-md:h-11"
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? "收起" : `展开全部（共 ${records.length} 个）`}
-          </button>
+      <Trash2 className="size-4" />
+    </Button>
+  );
+}
+
+/** 卡片视图:虚线「草稿」卡,排在网格最前面;整张可点,继续和设计器聊 */
+export function DraftCard({
+  record,
+  onDeleteAction,
+}: {
+  record: DesignRecord;
+  onDeleteAction: () => void;
+}) {
+  const router = useRouter();
+  const href = designHref(record);
+  return (
+    <article className="group relative flex flex-col gap-2.5 rounded-lg border border-dashed border-line-dashed bg-surface-subtle px-5 pt-5 pb-4 transition-[background-color,border-color,box-shadow] duration-200 hover:border-line-hover hover:bg-card hover:shadow-card">
+      <button
+        type="button"
+        className="absolute inset-0 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
+        aria-label={`继续设计 ${designName(record)}`}
+        onClick={() => router.push(href)}
+      />
+      <div className="flex items-start gap-2.5">
+        <AgentAvatar id="agent-architect" size={48} />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-display text-lg leading-[1.3] font-[650] tracking-[-0.018em] text-ink-secondary">
+            {designName(record)}
+          </h2>
+          <p className="truncate text-xs leading-[1.6] text-muted-foreground">未完成的设计</p>
         </div>
-      )}
-      {confirm.dialog}
-    </section>
+        <DeleteButton record={record} onDelete={onDeleteAction} />
+      </div>
+      <p className="line-clamp-2 min-h-11 text-sm leading-[1.6] text-ink-tag max-md:text-base">
+        {record.draftDescription || <span className="text-muted-foreground">还没有说明</span>}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        <Badge variant="warning">草稿</Badge>
+      </div>
+      <div className="mt-0.5 flex flex-wrap items-center gap-2 border-t border-line-soft pt-3 text-[13px] text-muted-foreground">
+        <span>
+          {record.runCount > 0 ? (
+            <>
+              和设计器聊了 <b className="font-semibold text-foreground">{record.runCount}</b> 轮
+            </>
+          ) : (
+            "还没开始聊"
+          )}
+        </span>
+        <span className="tabular-nums">最近 {formatTime(record.lastActiveAt)}</span>
+        <span className="relative z-10 ml-auto flex gap-1.5">
+          <Button asChild size="sm" className="max-md:h-11">
+            <Link href={href}>继续设计</Link>
+          </Button>
+        </span>
+      </div>
+    </article>
+  );
+}
+
+/** 列表视图:带「草稿」标签的一行,列和智能体行对齐 */
+export function DraftRow({
+  record,
+  onDeleteAction,
+}: {
+  record: DesignRecord;
+  onDeleteAction: () => void;
+}) {
+  const router = useRouter();
+  const href = designHref(record);
+  return (
+    <tr className="border-b border-line-soft last:border-0">
+      <td className="px-4 py-3">
+        <button
+          type="button"
+          className="flex w-full min-w-0 items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-line-strong"
+          onClick={() => router.push(href)}
+        >
+          <AgentAvatar id="agent-architect" size={32} />
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{designName(record)}</span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {record.draftDescription || "还没有说明"}
+            </span>
+          </span>
+        </button>
+      </td>
+      <td className="px-4 py-3 max-md:hidden">
+        <Badge variant="warning">草稿</Badge>
+      </td>
+      <td className="px-4 py-3 text-muted-foreground max-lg:hidden">未完成的设计</td>
+      <td className="px-4 py-3 text-right text-muted-foreground max-md:hidden">—</td>
+      <td className="px-4 py-3 text-muted-foreground max-lg:hidden">
+        {formatTime(record.lastActiveAt)}
+      </td>
+      <td className="px-4 py-3">
+        <div className="flex items-center justify-end gap-1">
+          <Button asChild size="sm" className="max-md:h-11">
+            <Link href={href}>继续设计</Link>
+          </Button>
+          <DeleteButton record={record} onDelete={onDeleteAction} />
+        </div>
+      </td>
+    </tr>
   );
 }
