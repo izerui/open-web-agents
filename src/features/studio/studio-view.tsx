@@ -17,6 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AGENT_CATALOG_CHANGED, notifyAgentCatalogChanged } from "@/lib/agent-catalog";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { agentHref } from "@/lib/nav/routes";
+import { useProgressive } from "@/lib/use-progressive";
 import { cn } from "@/lib/utils";
 import { LayoutGrid, List, Plus, Search, TriangleAlert, Users } from "lucide-react";
 import Link from "next/link";
@@ -168,6 +169,9 @@ export function StudioView({
       `${r.draftName ?? ""} ${r.title ?? ""} ${r.draftDescription ?? ""}`.toLowerCase().includes(k),
     );
   }, [designs, shownTab, q]);
+  // 长列表分批画:卡片先画 24 张、列表先画 50 行(一屏多一点),快滚到底再接着画;切页签、搜索、换视图从头来
+  const batch = useProgressive(shown.length, `${shownTab}|${q}|${view}`, view === "card" ? 24 : 50);
+  const shownNow = batch.count < shown.length ? shown.slice(0, batch.count) : shown;
   const deleteDesign = useDeleteDesign((id) => setDesigns((all) => all.filter((r) => r.id !== id)));
 
   /** 切页签:只换下面的结果(淡入一次);已经滚过工具条的,平滑回到工具条从头看 */
@@ -309,7 +313,7 @@ export function StudioView({
         {shownDesigns.map((r) => (
           <DraftCard key={r.id} record={r} onDeleteAction={() => deleteDesign.ask(r)} />
         ))}
-        {shown.map((a) => (
+        {shownNow.map((a) => (
           <AgentCard key={a.id} agent={a} onOpenAction={open} onDeleteAction={setDeleting} />
         ))}
       </div>
@@ -317,7 +321,7 @@ export function StudioView({
   } else {
     body = (
       <AgentTable
-        agents={shown}
+        agents={shownNow}
         onOpenAction={open}
         onDeleteAction={setDeleting}
         leading={shownDesigns.map((r) => (
@@ -412,6 +416,8 @@ export function StudioView({
           className={cn(switched && "motion-safe:animate-[owa-fade_.16s_ease-out]")}
         >
           {body}
+          {/* 还没画完时的哨兵:快滚到它时接着画下一批 */}
+          {!batch.done && <div ref={batch.sentinelRef} aria-hidden className="h-px" />}
         </div>
         {deleteDesign.dialog}
       </div>
