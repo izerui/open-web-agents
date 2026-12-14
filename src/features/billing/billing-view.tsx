@@ -12,12 +12,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
-import { filterParam } from "@/features/admin/account-links";
+import { accountRecordLinks, filterParam } from "@/features/admin/account-links";
 import { AccountPicker } from "@/features/admin/account-picker";
 import { creditsText } from "@/features/models/model-shared";
+import { Banner, EmptyState } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import type { SummaryWindow } from "@/lib/modules/billing/domain/charge-summary";
 import {
@@ -36,6 +35,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AccountAdjust } from "./account-adjust";
 import { BatchCreditDialog } from "./batch-credit-form";
+import { monthShare } from "./billing-display";
 import { type ChargeDrill, ChargeSummary, WINDOW_LABEL } from "./charge-summary";
 import { type LedgerRefs, mergeRefs } from "./ledger-note";
 import { LedgerOverviewPanel } from "./ledger-overview";
@@ -379,18 +379,17 @@ export function BillingView({
           <BatchCreditDialog open={batchOpen} onOpenChange={setBatchOpen} onDone={() => load()} />
         )}
         {admin && selected?.disabled && (
-          <p className="mb-4 flex items-start gap-2 rounded-md border border-warning-line bg-warning-surface px-3.5 py-2.5 text-sm text-warning-text">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <Banner tone="warn" icon={<AlertTriangle />}>
             这个账号已停用。发放的积分会留在账户里，恢复账号后才能使用。
-          </p>
+          </Banner>
         )}
         {admin && accountId && (
           <div className="mb-4 grid gap-4 lg:grid-cols-2">
             <section
               aria-label="账号信息"
-              className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5"
+              className="min-w-0 rounded-lg border border-border bg-card px-5 py-[18px]"
             >
-              <h2 className="break-all text-base font-semibold">{selected?.email ?? accountId}</h2>
+              <h2 className="break-all text-base font-bold">{selected?.email ?? accountId}</h2>
               <p className="mt-1 mb-3 text-xs text-muted-foreground">
                 {selected?.disabled ? "已停用" : "启用中"}，
                 <Link className="underline underline-offset-2" href="/admin/accounts">
@@ -402,7 +401,7 @@ export function BillingView({
                   <dt className="text-xs text-muted-foreground">可用</dt>
                   <dd
                     data-testid="balance-available"
-                    className="mt-1 break-all font-display text-2xl font-semibold"
+                    className="break-all font-display text-2xl font-semibold"
                     title={
                       statement
                         ? `${creditsExact(statement.balance.availableMicroCredits)} 积分`
@@ -416,7 +415,7 @@ export function BillingView({
                   <dt className="text-xs text-muted-foreground">冻结中</dt>
                   <dd
                     data-testid="balance-reserved"
-                    className="mt-1 break-all font-display text-2xl font-semibold"
+                    className="break-all font-display text-2xl font-semibold"
                     title={
                       statement
                         ? `${creditsExact(statement.balance.reservedMicroCredits)} 积分`
@@ -431,7 +430,7 @@ export function BillingView({
                   <dd
                     data-testid="balance-owed"
                     className={cn(
-                      "mt-1 break-all font-display text-2xl font-semibold",
+                      "break-all font-display text-2xl font-semibold",
                       BigInt(statement?.owedMicroCredits ?? "0") > 0n && "text-warning-text",
                     )}
                   >
@@ -453,9 +452,9 @@ export function BillingView({
             </section>
             <section
               aria-label="人工发放积分"
-              className="min-w-0 rounded-lg border border-line-soft bg-card shadow-card px-[22px] py-5"
+              className="min-w-0 rounded-lg border border-border bg-card px-5 py-[18px]"
             >
-              <h2 className="text-base font-semibold">人工发放积分</h2>
+              <h2 className="text-base font-bold">人工发放积分</h2>
               <p className="mt-1 mb-3 text-xs text-muted-foreground">
                 给这个账号直接加积分，记入流水「人工入账」。
               </p>
@@ -518,7 +517,8 @@ export function BillingView({
           onValueChange={(view) => openAccountView(view as AccountView)}
           data-refreshing={refreshing || undefined}
         >
-          <TabsList aria-label="账户明细" className="mb-5 max-w-full">
+          {/* 原型 admin-billing .ab-sub:胶囊页签,上 4px、下 12px(Tabs 自带 8px 间距 + 4px) */}
+          <TabsList variant="pill" aria-label="账户明细" className="mt-1 mb-1 max-w-full">
             <TabsTrigger value="overview">概览</TabsTrigger>
             <TabsTrigger value="runs">运行消耗</TabsTrigger>
             <TabsTrigger value="ledger">流水</TabsTrigger>
@@ -542,7 +542,14 @@ export function BillingView({
                 <StatBox label="本月已用">
                   {statement.month ? creditsAmount(statement.month.usedMicroCredits) : "—"}
                 </StatBox>
-                <StatBox label="月度上限">
+                <StatBox
+                  label="月度上限"
+                  bar={
+                    statement.month?.limitPending || statement.month?.limitMicroCredits === "0"
+                      ? null
+                      : monthShare(statement.month)
+                  }
+                >
                   {statement.month?.limitPending ? (
                     <span className="text-warning-text">待按积分重设</span>
                   ) : statement.month?.limitMicroCredits == null ? (
@@ -563,10 +570,20 @@ export function BillingView({
               </div>
             ) : null}
             {statement?.month?.limitPending && (
-              <p className="mb-4 flex items-start gap-2 rounded-md border border-warning-line bg-warning-surface px-3.5 py-2.5 text-sm text-warning-text">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                旧上限还没按积分重设，设置前这个账号不能发起运行。
-              </p>
+              // 原型 admin-billing acctOv:提示条右边直接给「去重设」
+              <Banner tone="warn" icon={<AlertTriangle />}>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  旧上限还没按积分重设，设置前这个账号不能发起运行。
+                  {admin && (
+                    <Link
+                      className="ml-auto font-medium text-primary underline-offset-[3px] hover:underline"
+                      href="/admin/accounts"
+                    >
+                      去重设
+                    </Link>
+                  )}
+                </div>
+              </Banner>
             )}
             {statement && visitedAccount.includes("overview") && (
               <ChargeSummary
@@ -583,11 +600,26 @@ export function BillingView({
           </TabsContent>
           <TabsContent value="runs" forceMount className="data-[state=inactive]:hidden">
             {statement && visitedAccount.includes("runs") && (
-              <RunChargeList
-                accountId={admin ? accountId : undefined}
-                drill={drill}
-                onClearDrill={() => setDrill(null)}
-              />
+              <>
+                <RunChargeList
+                  accountId={admin ? accountId : undefined}
+                  drill={drill}
+                  onClearDrill={() => setDrill(null)}
+                />
+                {admin && (
+                  // 原型 admin-billing acctRuns:表格下一行说明
+                  <p className="mt-2.5 text-xs text-muted-foreground">
+                    会话是私有的，这里只显示计费信息，不显示对话内容。完整运行记录见{" "}
+                    <Link
+                      className="font-medium text-primary underline-offset-[3px] hover:underline"
+                      href={accountRecordLinks(accountId).runs}
+                    >
+                      平台运行
+                    </Link>
+                    。
+                  </p>
+                )}
+              </>
             )}
             {!statement && (
               <p className="py-5 text-sm text-muted-foreground">
@@ -605,7 +637,7 @@ export function BillingView({
             {statement && (
               <section>
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold">账户流水</h2>
+                  <h2 className="text-sm font-bold">账户流水</h2>
                   {/* 原型 admin-billing .ibtn.ab-ico:30×32,取数时图标转圈 */}
                   <Button
                     variant="ghost"
@@ -619,20 +651,29 @@ export function BillingView({
                     <RefreshCw className={cn("size-4", loading && "animate-spin")} />
                   </Button>
                 </div>
-                {statement.items.length === 0 ? (
-                  <p className="py-5 text-sm text-muted-foreground">还没有积分流水</p>
-                ) : (
-                  <LedgerTable items={statement.items} refs={statement.refs} />
-                )}
-                {statement.nextCursor && (
-                  <Button
-                    variant="outline"
-                    className="mt-4"
-                    disabled={loading}
-                    onClick={() => void load(statement.nextCursor)}
-                  >
-                    加载更早流水
-                  </Button>
+                {/* 原型 admin-billing acctLed:一张卡片装表格,下面居中「加载更早的」/「没有更早的流水了」 */}
+                <div className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card">
+                  {statement.items.length === 0 ? (
+                    <EmptyState title="还没有积分流水" />
+                  ) : (
+                    <LedgerTable items={statement.items} refs={statement.refs} />
+                  )}
+                </div>
+                {statement.items.length > 0 && (
+                  <div className="mt-3 flex justify-center">
+                    {statement.nextCursor ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={loading}
+                        onClick={() => void load(statement.nextCursor)}
+                      >
+                        加载更早的
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">没有更早的流水了</span>
+                    )}
+                  </div>
                 )}
               </section>
             )}
@@ -683,7 +724,7 @@ export function BillingView({
             </p>
           )}
           <DialogFooter className="shrink-0">
-            <Button variant="ghost" disabled={busy} onClick={() => setConfirm(false)}>
+            <Button variant="outline" disabled={busy} onClick={() => setConfirm(false)}>
               取消
             </Button>
             <Button disabled={busy} onClick={() => void credit()}>
@@ -699,10 +740,13 @@ export function BillingView({
 function StatBox({
   label,
   title,
+  bar,
   children,
 }: {
   label: string;
   title?: string;
+  /** 月度上限的已用比例(0–100):数字下面一条 6px 进度条(原型 acctOv .prog);null 不画 */
+  bar?: number | null;
   children: React.ReactNode;
 }) {
   return (
@@ -715,6 +759,11 @@ function StatBox({
       >
         {children}
       </dd>
+      {bar != null && (
+        <dd className="mt-2 h-1.5 overflow-hidden rounded-xs bg-surface-muted">
+          <span className="block h-full bg-brand" style={{ width: `${bar}%` }} />
+        </dd>
+      )}
     </div>
   );
 }

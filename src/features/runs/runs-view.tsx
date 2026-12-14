@@ -283,11 +283,14 @@ export function RunsPanel({
   const loadedAgentRef = useRef<string | undefined>(undefined);
   /** 刚被改动(取消)的那一行:底色闪一下 1.2 秒 */
   const [freshId, setFreshId] = useState<string | null>(null);
+  /** 正在「加载更多」(只有这时底部按钮换成加载圈;换筛选、刷新不算) */
+  const [appending, setAppending] = useState(false);
   const load = useCallback(
     async (append?: string): Promise<boolean> => {
       if (!canLoad) return false;
       const seq = ++seqRef.current;
       setLoading(true);
+      setAppending(!!append);
       setError(null);
       // 换筛选条件:旧结果留着,新结果到了直接替换(原型 dev-runs、motion.md「筛选」);
       // 点「刷新」:旧表格原地变成占位(data-refreshing)
@@ -314,7 +317,10 @@ export function RunsPanel({
         if (seq === seqRef.current) setError(errorText(e));
         return false;
       } finally {
-        if (seq === seqRef.current) setLoading(false);
+        if (seq === seqRef.current) {
+          setLoading(false);
+          setAppending(false);
+        }
       }
     },
     [canLoad, objectMode, effectiveAgentId, status, source, platform, accountId],
@@ -755,9 +761,9 @@ export function RunsPanel({
                 </div>
               </>
             )}
-            {!error && items.length > 0 && (
+            {!error && items.length > 0 && !refreshing && (
               <div className="flex items-center justify-center gap-2.5 p-3.5">
-                {cursor && loading ? (
+                {cursor && appending ? (
                   // 原型:点「加载更多」后换成加载圈和「载入中…」
                   <>
                     <Spinner />

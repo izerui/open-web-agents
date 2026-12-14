@@ -434,11 +434,17 @@ export function ChargeSummary({
           </div>
         )}
       </section>
-      <p className={cn("mb-4 text-sm text-muted-foreground", personal && "hidden")}>
-        {showWaived
-          ? "合计 = 实际扣除 + 欠额 + 已免除 + 冻结中。"
-          : "合计 = 实际扣除 + 欠额 + 冻结中。"}
-        {platform && "点一个账号，跳到「账户」查看它这段时间的消耗和流水。"}
+      {/* 原型 admin-billing:表格下一行 12px 灰字说明(概览按账号时说点一行去哪;账号汇总说合计口径) */}
+      <p className={cn("mb-4 text-xs text-muted-foreground", personal && "hidden")}>
+        {platform
+          ? by === "account"
+            ? `点一个账号，跳到「账户」查看它在「${WINDOW_LABEL[range]}」的消耗和流水。`
+            : showWaived
+              ? "合计 = 实际扣除 + 欠额 + 已免除 + 冻结中。"
+              : "合计 = 实际扣除 + 欠额 + 冻结中。"
+          : showWaived
+            ? "合计 = 实际扣除 + 欠额 + 已免除 + 冻结中。"
+            : "合计 = 实际扣除 + 欠额 + 冻结中。"}
       </p>
     </>
   );

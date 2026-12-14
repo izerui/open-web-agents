@@ -815,6 +815,49 @@
   background: transparent;
   box-shadow: none;
 }
+/* 胶囊页签(原型 admin-billing .ab-sub / admin-models .am-ptabs):34px 高全圆角,选中浅橙底、主色字、橙边 */
+.owa-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.owa-pills > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--card);
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ink-secondary);
+  transition: background-color 0.15s var(--ease-out-soft), border-color 0.15s var(--ease-out-soft),
+    color 0.15s var(--ease-out-soft), scale 0.15s var(--ease-out-soft);
+}
+.owa-pills > :is(button, a):hover {
+  background: var(--surface-muted);
+}
+.owa-pills > :is(button, a):active {
+  scale: 0.97;
+}
+.owa-pills > :is(button, a):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.owa-pills > :is([aria-selected="true"], [aria-pressed="true"], [data-state="active"]),
+.owa-pills > :is([aria-selected="true"], [aria-pressed="true"], [data-state="active"]):hover {
+  border-color: var(--accent-line);
+  background: var(--surface-selected);
+  color: var(--primary-hover);
+}
+@media (max-width: 767px) {
+  .owa-pills > :is(button, a) {
+    height: 44px;
+  }
+}
 .owa-seg > .owa-thumb {
   position: absolute;
   left: 0;

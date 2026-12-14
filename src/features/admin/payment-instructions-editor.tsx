@@ -52,9 +52,9 @@ export function PaymentInstructionsEditor() {
   return (
     <section
       aria-labelledby="payment-instructions-title"
-      className="mb-4 rounded-lg border border-line-soft bg-card shadow-card px-5 py-4"
+      className="mb-4 rounded-lg border border-border bg-card px-5 py-4"
     >
-      <h2 id="payment-instructions-title" className="text-[15px] font-semibold">
+      <h2 id="payment-instructions-title" className="text-[15px] font-bold">
         付款方式
       </h2>
       <p className="mt-0.5 mb-2.5 text-[13px] text-muted-foreground">

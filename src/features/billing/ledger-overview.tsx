@@ -88,7 +88,7 @@ export function LedgerOverviewPanel({
             <>
               <NativeSelect
                 aria-label="看多少个月"
-                className="w-28"
+                className="h-[34px] w-28"
                 value={months}
                 onChange={(e) => setMonths(Number(e.target.value) as (typeof RANGES)[number])}
               >
@@ -164,9 +164,10 @@ export function LedgerOverviewPanel({
                             tb.td,
                             tb.num,
                             tb.right,
-                            "font-mono",
+                            // 原型 .ab-mono:等宽 12.5px、标签色;0 显示成灰色「—」
+                            "font-mono text-[12.5px]",
                             i === cells.length - 1 && tb.last,
-                            v === "0" && "text-muted-foreground",
+                            v === "0" ? "text-muted-foreground" : "text-ink-tag",
                           )}
                           title={v === "0" ? undefined : `${creditsExact(v)} 积分`}
                         >

@@ -99,6 +99,8 @@ function AuditContent({ platform }: { platform: boolean }) {
   const [items, setItems] = useState<AuditItem[]>([]);
   const [cursor, setCursor] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
+  /** 正在「加载更多」(只有这时底部按钮换成加载圈;换筛选不算) */
+  const [appending, setAppending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
 
@@ -106,6 +108,7 @@ function AuditContent({ platform }: { platform: boolean }) {
     async (append?: string): Promise<boolean> => {
       const seq = ++seqRef.current;
       setLoading(true);
+      setAppending(!!append);
       setError(null);
       const q = new URLSearchParams({ limit: "50" });
       if (action) q.set("action", action);
@@ -122,7 +125,10 @@ function AuditContent({ platform }: { platform: boolean }) {
         if (seq === seqRef.current) setError(errorText(e));
         return false;
       } finally {
-        if (seq === seqRef.current) setLoading(false);
+        if (seq === seqRef.current) {
+          setLoading(false);
+          setAppending(false);
+        }
       }
     },
     [action, actorId, platform],
@@ -321,7 +327,7 @@ function AuditContent({ platform }: { platform: boolean }) {
         )}
         {!error && items.length > 0 && !refreshing && (
           <div className="flex justify-center p-3.5">
-            {cursor && loading ? (
+            {cursor && appending ? (
               // 原型:点「加载更多」后按钮换成加载圈
               <Spinner aria-label="载入中" />
             ) : cursor ? (

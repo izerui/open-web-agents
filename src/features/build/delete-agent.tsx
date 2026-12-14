@@ -84,7 +84,7 @@ export function useDeleteAgent(agentId: string | null, name: string) {
             <span className="text-xs text-destructive">ID 不一致</span>
           )}
           <DialogFooter className="mt-2">
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>
               取消
             </Button>
             <Button type="submit" variant="destructive" disabled={!match || busy}>

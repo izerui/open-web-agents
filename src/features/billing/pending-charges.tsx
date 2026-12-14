@@ -1,12 +1,15 @@
 "use client";
 
 import { LoadError } from "@/components/load-error";
+import { SlideIndicator } from "@/components/motion/slide-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState, SkeletonTable } from "@/features/settings/space-page";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { formatTime } from "@/lib/format-time";
 import { creditsAmount, creditsExact } from "@/lib/modules/billing/domain/credits-display";
 import type { PendingChargeItem, PendingReason } from "@/lib/modules/billing/run-charge-ports";
+import { cn } from "@/lib/utils";
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -73,109 +76,135 @@ export function PendingCharges({ onSelectAccount }: { onSelectAccount?: (id: str
   }, [load]);
 
   const total = counts ? REASONS.reduce((n, r) => n + counts[r], 0) : 0;
+  const shown = reason ? REASON[reason].label : "全部";
   return (
-    <section className="mb-6 space-y-3 border-b pb-5" aria-label="待核对计费">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold">待核对（所有账号）</h2>
+    // 原型 admin-billing 对账页签下半部分「待核对」:标题行(标题、条数、原因分段、刷新)+ 一张卡片装表格 + 一行说明
+    <section aria-label="待核对计费">
+      <div className="mt-[26px] mb-3 flex flex-wrap items-center gap-2.5">
+        <h2 className="font-display text-xl font-semibold">待核对</h2>
+        <span className="text-[13px] text-muted-foreground">
+          所有账号{counts ? `，${total.toLocaleString()} 条` : ""}
+        </span>
+        <fieldset className="owa-seg ml-auto" aria-label="按原因筛选">
+          {(["", ...REASONS] as const).map((r) => (
+            <button
+              key={r || "all"}
+              type="button"
+              aria-pressed={reason === r}
+              title={r ? REASON[r].hint : undefined}
+              className="max-md:h-10"
+              onClick={() => setReason(r)}
+            >
+              {r ? REASON[r].label : "全部"} {counts ? (r ? counts[r] : total) : ""}
+            </button>
+          ))}
+          <SlideIndicator kind="thumb" memoKey="pending-reason" />
+        </fieldset>
         <Button
           variant="ghost"
-          size="icon"
-          className="ml-auto"
+          size="icon-sm"
+          className="w-[30px]"
           title="刷新待核对"
+          aria-label="刷新待核对"
           disabled={loading}
           onClick={() => void load()}
         >
-          <RefreshCw className="size-4" />
+          <RefreshCw className={cn("size-4", loading && "animate-spin")} />
         </Button>
       </div>
-      <fieldset className="flex flex-wrap gap-1" aria-label="按原因筛选">
-        {(["", ...REASONS] as const).map((r) => (
-          <Button
-            key={r || "all"}
-            aria-pressed={reason === r}
-            size="sm"
-            variant={reason === r ? "secondary" : "ghost"}
-            className="h-7 text-xs"
-            onClick={() => setReason(r)}
-          >
-            {r ? REASON[r].label : "全部"} {counts ? (r ? counts[r] : total) : ""}
-          </Button>
-        ))}
-      </fieldset>
-      <p className="text-xs text-muted-foreground">
-        {reason ? REASON[reason].hint : "这里只列出，不提供核销、退还或确认结清等处理操作。"}
-      </p>
-      {error && <LoadError compact what="待核对记录" message={error} />}
-      {items.length === 0 ? (
-        error ? null : (
-          <p className="py-3 text-sm text-muted-foreground">
-            {loading ? "载入中…" : "没有待核对的记录"}
-          </p>
-        )
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="owa-tb w-full text-left text-xs" data-testid="pending-charges">
-            <caption className="sr-only">待核对计费记录</caption>
-            <thead>
-              <tr className="border-b text-muted-foreground">
-                {["时间", "账号", "智能体", "原因", "应扣", "实际扣除", "差额"].map((t) => (
-                  <th scope="col" key={t} className="px-2 py-2">
-                    {t}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((c) => (
-                <tr key={c.runId} className="border-b align-top" data-testid="pending-charge">
-                  <td className="whitespace-nowrap px-2 py-2">{formatTime(c.createdAt)}</td>
-                  <td className="max-w-48 break-all px-2 py-2">
-                    {onSelectAccount ? (
-                      <button
-                        type="button"
-                        className="text-left underline-offset-2 hover:underline"
-                        title="查看这个账号的余额与流水"
-                        onClick={() => onSelectAccount(c.accountId)}
-                      >
-                        {c.accountEmail ?? `已删除的账号 ${c.accountId}`}
-                      </button>
-                    ) : (
-                      (c.accountEmail ?? `已删除的账号 ${c.accountId}`)
-                    )}
-                  </td>
-                  <td className="min-w-28 break-words px-2 py-2">
-                    {c.agentName ?? "已删除的智能体"}
-                    <p className="mt-1 break-all text-muted-foreground">{c.runId}</p>
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2" title={REASON[c.reason].hint}>
-                    <Badge variant={c.reason === "owed" ? "destructive" : "warning"}>
-                      {REASON[c.reason].label}
-                    </Badge>
-                  </td>
-                  <td
-                    className="whitespace-nowrap px-2 py-2 font-mono"
-                    title={`${creditsExact(c.estimatedMicro ?? "0")} 积分`}
-                  >
-                    {creditsAmount(c.estimatedMicro ?? "0")}
-                  </td>
-                  <td
-                    className="whitespace-nowrap px-2 py-2 font-mono"
-                    title={`${creditsExact(c.chargedMicro ?? "0")} 积分`}
-                  >
-                    {creditsAmount(c.chargedMicro ?? "0")}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 font-mono">{gap(c)}</td>
+      <div className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card">
+        {error ? (
+          <div className="p-4">
+            <LoadError
+              compact
+              what="待核对记录"
+              message={error}
+              onRetryAction={() => void load()}
+            />
+          </div>
+        ) : items.length === 0 ? (
+          loading ? (
+            <SkeletonTable rows={4} cols={8} />
+          ) : (
+            <EmptyState title={`没有「${shown}」的待核对记录`} />
+          )
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="owa-tb w-full border-collapse" data-testid="pending-charges">
+              <caption className="sr-only">待核对计费记录</caption>
+              <thead>
+                <tr>
+                  {["时间", "账号", "智能体", "运行", "原因", "应扣", "实际扣除", "差额"].map(
+                    (t, i) => (
+                      <th scope="col" key={t} className={i < 5 ? "text-left" : "text-right"}>
+                        {t}
+                      </th>
+                    ),
+                  )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((c) => (
+                  <tr key={c.runId} data-testid="pending-charge">
+                    <td className="text-muted-foreground">{formatTime(c.createdAt)}</td>
+                    <td>
+                      {onSelectAccount ? (
+                        <button
+                          type="button"
+                          className="text-left underline-offset-2 hover:underline"
+                          title="查看这个账号的余额与流水"
+                          onClick={() => onSelectAccount(c.accountId)}
+                        >
+                          {c.accountEmail ?? `已删除的账号 ${c.accountId}`}
+                        </button>
+                      ) : (
+                        (c.accountEmail ?? `已删除的账号 ${c.accountId}`)
+                      )}
+                    </td>
+                    <td>{c.agentName ?? "已删除的智能体"}</td>
+                    <td className="font-mono text-[12.5px] text-ink-tag">{c.runId}</td>
+                    <td title={REASON[c.reason].hint}>
+                      <Badge variant={c.reason === "owed" ? "destructive" : "warning"}>
+                        {REASON[c.reason].label}
+                      </Badge>
+                    </td>
+                    <td
+                      className="text-right tabular-nums"
+                      title={`${creditsExact(c.estimatedMicro ?? "0")} 积分`}
+                    >
+                      {creditsAmount(c.estimatedMicro ?? "0")}
+                    </td>
+                    <td
+                      className="text-right tabular-nums"
+                      title={`${creditsExact(c.chargedMicro ?? "0")} 积分`}
+                    >
+                      {creditsAmount(c.chargedMicro ?? "0")}
+                    </td>
+                    <td
+                      className={cn(
+                        "text-right tabular-nums",
+                        c.reason === "owed" && "text-destructive",
+                      )}
+                    >
+                      {gap(c)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      {next && !error && (
+        <div className="mt-3 flex justify-center">
+          <Button variant="outline" size="sm" disabled={loading} onClick={() => void load(next)}>
+            加载更早的
+          </Button>
         </div>
       )}
-      {next && (
-        <Button variant="outline" size="sm" disabled={loading} onClick={() => void load(next)}>
-          加载更早的
-        </Button>
-      )}
+      <p className="mt-2.5 text-xs text-muted-foreground">
+        目前只列出，不提供核销、退还或确认结清等处理操作；欠款会在账户下次入账时自动补扣。
+      </p>
     </section>
   );
 }

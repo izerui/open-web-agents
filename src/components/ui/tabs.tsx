@@ -29,7 +29,8 @@ function Tabs({
 /*
  * line    线型页签(原型 .tabs):40px 高,主色选中线滑到当前项
  * segment 灰底分段(原型 .seg):白色滑块滑到当前项
- * 样式写在 globals.css 的 .owa-tabs / .owa-seg,和不用这个组件手写的页签是同一套
+ * pill    胶囊页签(原型 admin-billing .ab-sub):34px 全圆角,选中浅橙底,没有滑块
+ * 样式写在 globals.css 的 .owa-tabs / .owa-seg / .owa-pills,和不用这个组件手写的页签是同一套
  */
 const tabsListVariants = cva("group/tabs-list", {
   variants: {
@@ -37,6 +38,7 @@ const tabsListVariants = cva("group/tabs-list", {
       default: "owa-seg",
       line: "owa-tabs",
       segment: "owa-seg",
+      pill: "owa-pills",
     },
   },
   defaultVariants: {
@@ -59,7 +61,7 @@ function TabsList({
       {...props}
     >
       {children}
-      <SlideIndicator kind={variant === "line" ? "ink" : "thumb"} />
+      {variant !== "pill" && <SlideIndicator kind={variant === "line" ? "ink" : "thumb"} />}
     </TabsPrimitive.List>
   )
 }

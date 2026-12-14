@@ -11,7 +11,7 @@ import { toast } from "sonner";
  *
  * load 返回 false 表示没成功(出错由页面自己显示),不提示。
  */
-export function useRefresh(load: () => Promise<boolean | undefined | void>) {
+export function useRefresh(load: () => Promise<unknown>) {
   const [refreshing, setRefreshing] = useState(false);
   const refresh = useCallback(
     async (opts?: { retry?: boolean }) => {

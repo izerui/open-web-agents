@@ -171,12 +171,13 @@ export function AccountAdjust({
                 onChange={(e) => setReason(e.target.value)}
               />
               {error && (
-                <p aria-live="assertive" className="text-sm text-destructive">
+                // 原型 .ab-err:12px 红字
+                <p aria-live="assertive" className="text-xs text-destructive">
                   {error}
                 </p>
               )}
               <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => setMode(null)}>
+                <Button type="button" variant="outline" onClick={() => setMode(null)}>
                   取消
                 </Button>
                 <Button type="submit">下一步</Button>
@@ -203,7 +204,7 @@ export function AccountAdjust({
                 </div>
               </dl>
               <DialogFooter>
-                <Button variant="ghost" disabled={busy} onClick={() => setStep("edit")}>
+                <Button variant="outline" disabled={busy} onClick={() => setStep("edit")}>
                   返回修改
                 </Button>
                 <Button variant="destructive" disabled={busy} onClick={() => void submit()}>

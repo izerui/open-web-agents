@@ -1,15 +1,19 @@
 "use client";
 
+import { LoadError } from "@/components/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Banner, EmptyState, SkeletonTable } from "@/features/settings/space-page";
 import { beijingDayKey } from "@/lib/beijing-time";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import { creditsAmount } from "@/lib/modules/billing/domain/credits-display";
 import type { ReconCategory, ReconLine } from "@/lib/modules/billing/domain/reconciliation";
 import { formatYuan } from "@/lib/modules/capabilities/domain/pricing";
-import { Download, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { AlertTriangle, Download, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { reconTotals } from "./billing-display";
 
 type Line = ReconLine & { providerName: string | null };
@@ -102,7 +106,8 @@ export function ReconciliationView() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const load = useCallback(async () => {
+  /** 成功时返回这次结果是否被截断;失败返回 false(错误在页面上显示) */
+  const load = useCallback(async (): Promise<false | { truncated: boolean }> => {
     setLoading(true);
     setError("");
     const params = new URLSearchParams({ from, to });
@@ -112,8 +117,10 @@ export function ReconciliationView() {
       );
       setLines(r.lines);
       setTruncated(r.truncated);
+      return { truncated: r.truncated };
     } catch (err) {
       setError(errorText(err));
+      return false;
     } finally {
       setLoading(false);
     }
@@ -121,6 +128,17 @@ export function ReconciliationView() {
   useEffect(() => {
     void load();
   }, [load]);
+  /**
+   * 点「刷新」:表格原地换成占位,结果到了直接出现,提示「已刷新」(被截断时说明);
+   * 改起止日期按筛选处理:旧表格留着,新结果到了直接替换(motion.md)
+   */
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    const r = await load();
+    setRefreshing(false);
+    if (r) toast.success(r.truncated ? "已刷新，结果被截断" : "已刷新");
+  };
 
   function download() {
     if (!lines) return;
@@ -132,137 +150,151 @@ export function ReconciliationView() {
     URL.revokeObjectURL(a.href);
   }
 
+  const cols = [
+    "日期",
+    "提供者",
+    "运行数",
+    "输入 tokens",
+    "输出 tokens",
+    "缓存读取",
+    "缓存写入",
+    "成本估算（元）",
+    "应扣（积分）",
+    "实际扣除",
+    "不完整数据",
+  ];
   return (
-    <section className="mb-6 space-y-3 border-b pb-5" aria-label="对账">
-      <div className="flex flex-wrap items-end gap-2">
-        <h2 className="mr-auto text-sm font-semibold">对账</h2>
-        <label className="space-y-1 text-xs">
-          <span>从</span>
-          <Input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className="h-8"
-          />
+    // 原型 admin-billing 对账:一行工具条(起止日期、刷新、导出),下面一张卡片装表格,刷新时原地换成占位
+    <section aria-label="对账">
+      <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
+        <label htmlFor="recon-from" className="text-[13px] text-muted-foreground">
+          起
         </label>
-        <label className="space-y-1 text-xs">
-          <span>到</span>
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8" />
+        <Input
+          id="recon-from"
+          type="date"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+          className="w-[170px]"
+        />
+        <label htmlFor="recon-to" className="text-[13px] text-muted-foreground">
+          止
         </label>
-        <Button
-          variant="ghost"
-          size="icon"
-          title="刷新对账"
-          disabled={loading}
-          onClick={() => void load()}
-        >
-          <RefreshCw className="size-4" />
+        <Input
+          id="recon-to"
+          type="date"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          className="w-[170px]"
+        />
+        <Button variant="outline" size="sm" disabled={loading} onClick={() => void refresh()}>
+          <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
+          刷新
         </Button>
-        <Button variant="outline" size="sm" disabled={!lines?.length} onClick={download}>
-          <Download className="size-4" />
+        <Button
+          variant="outline"
+          size="sm"
+          className="ml-auto"
+          disabled={!lines?.length}
+          onClick={download}
+        >
+          <Download className="size-3.5" />
           导出 CSV
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        成本估算按每次运行受理时锁定的价目版本、用成本单价计算，用于与上游账单核对；日期按数据库时钟。
+      {truncated && (
+        <Banner tone="warn" icon={<AlertTriangle />}>
+          这个时间段运行太多，只汇总了最近的 50,000 次。请缩短时间段后分段导出。
+        </Banner>
+      )}
+      <div className="overflow-hidden rounded-lg border border-line-soft bg-card shadow-card">
+        {error ? (
+          <div className="p-4">
+            <LoadError compact what="对账" message={error} onRetryAction={() => void refresh()} />
+          </div>
+        ) : refreshing || !lines ? (
+          <SkeletonTable rows={6} cols={8} />
+        ) : lines.length === 0 ? (
+          <EmptyState title="这段时间没有运行">换一个时间段再看。</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table
+              className="owa-tb w-full min-w-[1080px] border-collapse"
+              data-testid="reconciliation"
+            >
+              <caption className="sr-only">对账</caption>
+              <thead>
+                <tr>
+                  {cols.map((t, i) => (
+                    <th scope="col" key={t} className={i < 2 ? "text-left" : "text-right"}>
+                      {t}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((l) => (
+                  <tr key={`${l.day}-${l.providerId}`} data-testid="recon-line">
+                    <td className="text-muted-foreground">{l.day}</td>
+                    <td>{l.providerName ?? "（无锁定价目）"}</td>
+                    <td className={NUM} title={`完整 ${fmt(l.counts.complete)} 次`}>
+                      {fmt(l.runs)}
+                    </td>
+                    <td className={NUM}>{fmt(l.tokens.input)}</td>
+                    <td className={NUM}>{fmt(l.tokens.output)}</td>
+                    <td className={NUM}>{fmt(l.tokens.cacheRead)}</td>
+                    <td className={NUM}>{fmt(l.tokens.cacheWrite)}</td>
+                    <td className={NUM}>{formatYuan(l.costMicro)}</td>
+                    <td className={NUM}>{creditsAmount(l.estimatedMicro)}</td>
+                    <td
+                      className={cn(
+                        NUM,
+                        // 实际扣除少于应扣(欠款或没扣齐)标红,原型同款
+                        BigInt(l.chargedMicro) < BigInt(l.estimatedMicro) && "text-destructive",
+                      )}
+                    >
+                      {creditsAmount(l.chargedMicro)}
+                    </td>
+                    <td className="text-right" title={gapsText(l)}>
+                      <GapTags line={l} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <ReconTotalRow lines={lines} />
+            </table>
+          </div>
+        )}
+      </div>
+      <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+        成本估算按每次运行受理时锁定的价目版本、用成本单价计算，用于与上游账单核对；日期按北京时间。
         用量未知、未观察到用量、未开始、进行中只计条数，不计入估算，不代表已核实为零；
         无法完整计价与快照的运行只计入能算的部分。
       </p>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {truncated && (
-        <p className="text-xs text-warning">
-          区间内运行太多，只汇总了最近的 50,000 次，请缩小区间。
-        </p>
-      )}
-      {lines && lines.length === 0 && !error && (
-        <p className="py-3 text-sm text-muted-foreground">区间内没有运行</p>
-      )}
-      {lines && lines.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="owa-tb w-full text-left text-xs" data-testid="reconciliation">
-            <caption className="sr-only">对账</caption>
-            <thead>
-              <tr className="border-b text-muted-foreground">
-                {[
-                  "日期",
-                  "提供者",
-                  "运行数",
-                  "输入 / 输出 token",
-                  "缓存读 / 写 token",
-                  "成本估算（元）",
-                  "应扣",
-                  "实际扣除",
-                  "未完整的数据",
-                ].map((t) => (
-                  <th scope="col" key={t} className="px-2 py-2">
-                    {t}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((l) => (
-                <tr
-                  key={`${l.day}-${l.providerId}`}
-                  className="border-b align-top"
-                  data-testid="recon-line"
-                >
-                  <td className="whitespace-nowrap px-2 py-2">{l.day}</td>
-                  <td className="px-2 py-2">{l.providerName ?? "（无锁定价目）"}</td>
-                  <td className="px-2 py-2 font-mono">
-                    {l.runs}
-                    <p className="text-muted-foreground">完整 {l.counts.complete}</p>
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 font-mono">
-                    {fmt(l.tokens.input)} / {fmt(l.tokens.output)}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 font-mono">
-                    {fmt(l.tokens.cacheRead)} / {fmt(l.tokens.cacheWrite)}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 font-mono">
-                    {formatYuan(l.costMicro)}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 font-mono">
-                    {creditsAmount(l.estimatedMicro)}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 font-mono">
-                    {creditsAmount(l.chargedMicro)}
-                  </td>
-                  <td className="min-w-48 px-2 py-2" title={gapsText(l)}>
-                    <GapTags line={l} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <ReconTotalRow lines={lines} />
-          </table>
-        </div>
-      )}
     </section>
   );
 }
+
+/** 数字列:靠右、等宽数字 */
+const NUM = "text-right tabular-nums";
 
 function ReconTotalRow({ lines }: { lines: Line[] }) {
   const t = reconTotals(lines);
   return (
     <tfoot>
       <tr className="font-semibold" data-testid="recon-total">
-        <td className="px-2 py-2" colSpan={2}>
-          合计
-        </td>
-        <td className="px-2 py-2 font-mono">{fmt(t.runs)}</td>
-        <td className="whitespace-nowrap px-2 py-2 font-mono">
-          {fmt(t.tokens.input)} / {fmt(t.tokens.output)}
-        </td>
-        <td className="whitespace-nowrap px-2 py-2 font-mono">
-          {fmt(t.tokens.cacheRead)} / {fmt(t.tokens.cacheWrite)}
-        </td>
-        <td className="whitespace-nowrap px-2 py-2 font-mono">{formatYuan(t.costMicro)}</td>
-        <td className="whitespace-nowrap px-2 py-2 font-mono">{creditsAmount(t.estimatedMicro)}</td>
-        <td className="whitespace-nowrap px-2 py-2 font-mono">{creditsAmount(t.chargedMicro)}</td>
-        <td className="px-2 py-2">
+        <td colSpan={2}>合计</td>
+        <td className={NUM}>{fmt(t.runs)}</td>
+        <td className={NUM}>{fmt(t.tokens.input)}</td>
+        <td className={NUM}>{fmt(t.tokens.output)}</td>
+        <td className={NUM}>{fmt(t.tokens.cacheRead)}</td>
+        <td className={NUM}>{fmt(t.tokens.cacheWrite)}</td>
+        <td className={NUM}>{formatYuan(t.costMicro)}</td>
+        <td className={NUM}>{creditsAmount(t.estimatedMicro)}</td>
+        <td className={NUM}>{creditsAmount(t.chargedMicro)}</td>
+        <td className={NUM}>
           {t.incomplete > 0 ? (
-            <Badge variant="warning">{t.incomplete} 次不完整</Badge>
+            `${fmt(t.incomplete)} 次`
           ) : (
             <span className="font-normal text-muted-foreground">—</span>
           )}
