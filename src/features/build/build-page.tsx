@@ -43,7 +43,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AccessStage } from "./access-stage";
 import {
@@ -94,6 +94,9 @@ const clock = (ms: number) => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 };
 
+/** 左栏的滚动位置(跨智能体保留) */
+let railScrollTop = 0;
+
 export function BuildPage({
   agentId: routeId,
   designerSession,
@@ -138,6 +141,11 @@ export function BuildPage({
   const [evalAsk, setEvalAsk] = useState(0);
   const [evalProgress, setEvalProgress] = useState<{ done: number; total: number } | null>(null);
   const [railQuery, setRailQuery] = useState("");
+  // 换智能体时整页重新挂载:左栏滚到哪儿还停在哪儿,不跳回顶部
+  const railRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (railRef.current) railRef.current.scrollTop = railScrollTop;
+  }, []);
   const [designerOpen, setDesignerOpen] = useState<boolean | null>(null);
   const [wide, setWide] = useState(false);
   const [mobileDesigner, setMobileDesigner] = useState(false);
@@ -473,14 +481,20 @@ export function BuildPage({
   };
 
   // ───────────── 左栏:我的智能体 ─────────────
-  const rail = studioAgents(list.agents);
+  const rail = studioAgents(list.railAgents);
   const q = railQuery.trim().toLowerCase();
   const railShown = q
     ? rail.filter((a) => a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q))
     : rail;
   const leftList = (
     <aside className="flex w-[232px] shrink-0 flex-col border-r border-border max-xl:hidden">
-      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3.5 py-4">
+      <div
+        ref={railRef}
+        onScroll={(e) => {
+          railScrollTop = e.currentTarget.scrollTop;
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3.5 py-4"
+      >
         <div className="flex items-center justify-between px-2 pt-1 pb-2.5 text-[13px] text-muted-foreground">
           <span>我的智能体（{rail.length}）</span>
           <Link
@@ -514,7 +528,9 @@ export function BuildPage({
             </div>
           </div>
         )}
-        {!list.loaded && <p className="px-2 text-[13px] text-muted-foreground">正在加载…</p>}
+        {!list.loaded && rail.length === 0 && (
+          <p className="px-2 text-[13px] text-muted-foreground">正在加载…</p>
+        )}
         {q && railShown.length === 0 && (
           <p className="px-2 text-[13px] text-muted-foreground">没有匹配的智能体</p>
         )}
@@ -532,10 +548,10 @@ export function BuildPage({
                 on && "border border-transparent bg-card shadow-xs hover:bg-card active:bg-card",
               )}
             >
-              <AgentAvatar id={a.id} icon={on && !readOnly ? icon : a.icon} size={34} />
+              <AgentAvatar id={a.id} icon={on && !readOnly && agent ? icon : a.icon} size={34} />
               <div className="min-w-0">
                 <div className="truncate text-sm leading-[1.3] font-medium">
-                  {on && !readOnly ? name : a.name}
+                  {on && !readOnly && agent ? name : a.name}
                 </div>
                 <div
                   className={cn(

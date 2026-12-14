@@ -6,6 +6,7 @@ import type { StudioAgent } from "@/features/studio/studio-model";
 import { AGENT_CATALOG_CHANGED } from "@/lib/agent-catalog";
 import { errorText, fetchJson } from "@/lib/fetch-json";
 import type { SnapshotChange } from "@/lib/modules/agent/domain/snapshot-diff";
+import { peekMe } from "@/lib/use-me";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type EvalSummary, runStats } from "./build-model";
 
@@ -16,11 +17,26 @@ export type BuildAgent = StudioAgent & {
   author?: string | null;
 };
 
+/**
+ * 左栏列表的上一份结果(按登录账号区分,换了账号不用)。构建页按智能体 key 重新挂载,
+ * 换一个智能体时整页是新的:没有这份缓存,左栏会先清空成「正在加载…」再整列重新出现。
+ * 有了它,左栏直接用上一份列表画出来,最新的取到后原地替换。
+ */
+let lastList: { owner: string; agents: BuildAgent[] } | null = null;
+const ownerId = () => peekMe()?.user?.id ?? "";
+
+/** 本月已用积分的上一份结果(同上:换智能体时左栏底部不再闪「读取中」) */
+let lastMonthUsed: { owner: string; micro: string | false } | null = null;
+
 export function useAgentList() {
   const [agents, setAgents] = useState<BuildAgent[]>([]);
   const [stdio, setStdio] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 只给左栏用的上一份列表;编辑区、找不到判断仍然只认这次取到的最新数据,不会拿旧配置去改
+  const [railCache] = useState(() =>
+    lastList && ownerId() && lastList.owner === ownerId() ? lastList.agents : null,
+  );
   const seq = useRef(0);
   const reload = useCallback(async () => {
     const s = ++seq.current;
@@ -29,9 +45,12 @@ export function useAgentList() {
         "/api/agents",
       );
       if (s !== seq.current) return;
-      setAgents(d.agents ?? []);
+      const next = d.agents ?? [];
+      // 内容没变就沿用旧数组,左栏和依赖它的整页都不重画
+      setAgents((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
       setStdio(d.capabilities?.stdioMcp === true);
       setError(null);
+      if (ownerId()) lastList = { owner: ownerId(), agents: next };
     } catch (e) {
       if (s === seq.current) setError(errorText(e));
     } finally {
@@ -44,7 +63,9 @@ export function useAgentList() {
     window.addEventListener(AGENT_CATALOG_CHANGED, on);
     return () => window.removeEventListener(AGENT_CATALOG_CHANGED, on);
   }, [reload]);
-  return { agents, stdio, loaded, error, reload };
+  /** 左栏要画的列表:最新的到了用最新的,没到之前用上一份(换智能体时不清空重画) */
+  const railAgents = loaded ? agents : (railCache ?? agents);
+  return { agents, railAgents, stdio, loaded, error, reload };
 }
 
 export interface VersionMeta {
@@ -242,15 +263,21 @@ export function useAgentUsage(agentId: string | null) {
  * 本月已用积分:null = 读取中;false = 没读到(接口出错等),左栏不显示这一行
  */
 export function useMonthUsed(enabled: boolean) {
-  const [micro, setMicro] = useState<string | null | false>(null);
+  const [micro, setMicro] = useState<string | null | false>(() =>
+    lastMonthUsed && ownerId() && lastMonthUsed.owner === ownerId() ? lastMonthUsed.micro : null,
+  );
   useEffect(() => {
     if (!enabled) return;
     let live = true;
+    const keep = (v: string | false) => {
+      if (ownerId()) lastMonthUsed = { owner: ownerId(), micro: v };
+      if (live) setMicro(v);
+    };
     void fetchJson<{ total?: { usedMicro?: string } }>(
       "/api/billing/summary?window=this_month&by=source",
     ).then(
-      (r) => live && setMicro(r.total?.usedMicro ?? false),
-      () => live && setMicro(false),
+      (r) => keep(r.total?.usedMicro ?? false),
+      () => live && setMicro((cur) => (cur === null ? false : cur)),
     );
     return () => {
       live = false;
