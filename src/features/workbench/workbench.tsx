@@ -429,7 +429,9 @@ export function Workbench() {
       const res = await fetch("/api/sessions");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = (await res.json()) as { sessions?: SessionSummary[] };
-      setSessions(d.sessions ?? []);
+      const next = d.sessions ?? [];
+      // 别的会话在跑时每 10 秒刷一次:列表没变就沿用旧数组,整个对话页不跟着重画
+      setSessions((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
     } catch (e) {
       setSessionsError(e instanceof Error ? e.message : String(e));
     } finally {

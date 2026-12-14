@@ -168,8 +168,13 @@ export function ApprovalBar({
         `/api/sessions/${sessionId}/approvals`,
       );
       if (seq !== pollSeqRef.current || !mountedRef.current) return;
-      setPending(data.pending ?? []);
-      setGrants(data.grants ?? []);
+      // 每 2 秒一次:内容没变就沿用旧数组,不让审批条(和展开着的拒绝输入框)白白重画
+      const nextPending = data.pending ?? [];
+      const nextGrants = data.grants ?? [];
+      setPending((cur) =>
+        JSON.stringify(cur) === JSON.stringify(nextPending) ? cur : nextPending,
+      );
+      setGrants((cur) => (JSON.stringify(cur) === JSON.stringify(nextGrants) ? cur : nextGrants));
       setPollError(null);
     } catch (error) {
       if (seq === pollSeqRef.current && mountedRef.current) setPollError(errorText(error));

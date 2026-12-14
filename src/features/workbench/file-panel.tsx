@@ -210,13 +210,14 @@ export function FilePanel({
   );
 
   const loadDir = useCallback(
-    async (target: string) => {
+    /** silent:后台自动刷新(运行中轮询、运行结束)不点亮加载圈 —— 否则路径条上的圈每 2.5 秒闪一下 */
+    async (target: string, silent = false) => {
       if (!sessionId) return;
       const requestSession = sessionId;
       const requestKey = `${requestSession}:${target}`;
       if (inFlightRef.current.has(requestKey)) return;
       inFlightRef.current.add(requestKey);
-      setLoading((s) => new Set(s).add(target));
+      if (!silent) setLoading((s) => new Set(s).add(target));
       try {
         const res = await fetch(
           `/api/sessions/${requestSession}/files?dir=${encodeURIComponent(target)}`,
@@ -240,7 +241,7 @@ export function FilePanel({
         }
       } finally {
         inFlightRef.current.delete(requestKey);
-        if (sessionRef.current === requestSession) {
+        if (!silent && sessionRef.current === requestSession) {
           setLoading((s) => {
             const next = new Set(s);
             next.delete(target);
@@ -277,7 +278,7 @@ export function FilePanel({
    */
   useEffect(() => {
     if (!sessionId || refreshKey === 0) return;
-    for (const dir of new Set([ROOT, ...dirsRef.current.keys()])) void loadDir(dir);
+    for (const dir of new Set([ROOT, ...dirsRef.current.keys()])) void loadDir(dir, true);
     // 只在 refreshKey 变化时重拉 —— 展开新目录由展开动作自己负责
   }, [refreshKey, sessionId, loadDir]);
 
@@ -292,7 +293,7 @@ export function FilePanel({
     if (!sessionId || !live) return;
     const refreshVisible = () => {
       if (document.visibilityState !== "visible") return;
-      for (const dir of new Set([ROOT, ...dirsRef.current.keys()])) void loadDir(dir);
+      for (const dir of new Set([ROOT, ...dirsRef.current.keys()])) void loadDir(dir, true);
     };
     const timer = window.setInterval(refreshVisible, 2_500);
     document.addEventListener("visibilitychange", refreshVisible);
